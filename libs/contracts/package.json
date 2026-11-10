@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./generated/ts/tumble/v1/tumble_pb.ts",
-    "./rgs": "./generated/ts/rgs/v1/rgs_pb.ts"
+    "./rgs": "./generated/ts/rgs/v1/rgs_pb.ts",
+    "./plinko": "./generated/ts/plinko/v1/plinko_pb.ts"
   }
 }

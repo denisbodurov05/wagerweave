@@ -1,0 +1,15 @@
+{
+  "name": "plinko-math",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:server"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go test -race ./libs/games/plinko/math/...", "cwd": "." }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go vet ./libs/games/plinko/math/...", "cwd": "." }
+    }
+  }
+}

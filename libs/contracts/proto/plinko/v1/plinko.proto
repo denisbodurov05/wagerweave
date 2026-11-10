@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package plinko.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/plinko/v1;plinkov1";
+
+service PlinkoService {
+  rpc GetBoard(GetBoardRequest) returns (Board);
+  rpc Drop(DropRequest) returns (DropResponse);
+}
+
+service PlinkoSettlementService {
+  rpc Quote(QuoteRequest) returns (Board);
+  rpc Resolve(ResolveRequest) returns (Resolution);
+}
+
+message GetBoardRequest {}
+enum Risk {
+  RISK_UNSPECIFIED = 0;
+  RISK_LOW = 1;
+  RISK_MEDIUM = 2;
+  RISK_HIGH = 3;
+}
+message DropOptions {
+  uint32 rows = 1;
+  Risk risk = 2;
+  uint32 balls = 3;
+}
+message Paytable {
+  uint32 rows = 1;
+  Risk risk = 2;
+  repeated uint32 multipliers_hundredths = 3;
+}
+message Board {
+  uint32 rows = 1;
+  repeated uint32 multipliers_hundredths = 2;
+  string math_version = 3;
+  string math_fingerprint = 4;
+  Risk risk = 5;
+  repeated Paytable paytables = 6;
+}
+message DropRequest {
+  int64 bet_minor = 1;
+  DropOptions options = 2;
+}
+message Ball {
+  repeated bool right_steps = 1;
+  uint32 bucket = 2;
+  int64 payout_minor = 3;
+}
+message DropResponse {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  int64 payout_minor = 3;
+  repeated bool right_steps = 4;
+  uint32 bucket = 5;
+  Board board = 6;
+  repeated Ball balls = 7;
+}
+
+message QuoteRequest {
+  int64 bet_minor = 1;
+  string math_fingerprint = 2;
+}
+message ResolveRequest {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  string math_fingerprint = 3;
+  bool void_round = 4;
+  DropOptions options = 5;
+}
+message Resolution {
+  DropResponse outcome = 1;
+  bool voided = 2;
+}
