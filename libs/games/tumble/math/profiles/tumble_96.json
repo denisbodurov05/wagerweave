@@ -1,0 +1,204 @@
+{
+  "_meta": {
+    "version": "tumble-96-v1.0.0",
+    "created_at": "2026-06-06T14:59:46Z",
+    "config_checksum": "5ad754b3a2230960"
+  },
+  "profile": "96%",
+  "rtp_target": 96,
+  "grid": {
+    "cols": 6,
+    "rows": 5,
+    "min_cluster_size": 8
+  },
+  "paytable": [
+    [
+      2,
+      0.75,
+      0.25
+    ],
+    [
+      4,
+      0.9,
+      0.4
+    ],
+    [
+      5,
+      1,
+      0.5
+    ],
+    [
+      8,
+      1.2,
+      0.8
+    ],
+    [
+      10,
+      1.5,
+      1
+    ],
+    [
+      12,
+      2,
+      1.5
+    ],
+    [
+      15,
+      5,
+      2
+    ],
+    [
+      25,
+      10,
+      2.5
+    ],
+    [
+      50,
+      25,
+      10
+    ]
+  ],
+  "symbols": {
+    "standard": [
+      {
+        "id": 1,
+        "base_weight": 17892,
+        "ante_weight": 21355,
+        "free_spin_weight": 16745
+      },
+      {
+        "id": 2,
+        "base_weight": 13800,
+        "ante_weight": 9840,
+        "free_spin_weight": 14000
+      },
+      {
+        "id": 3,
+        "base_weight": 11500,
+        "ante_weight": 9040,
+        "free_spin_weight": 11825
+      },
+      {
+        "id": 4,
+        "base_weight": 10000,
+        "ante_weight": 8240,
+        "free_spin_weight": 10000
+      },
+      {
+        "id": 5,
+        "base_weight": 8000,
+        "ante_weight": 7445,
+        "free_spin_weight": 7810
+      },
+      {
+        "id": 6,
+        "base_weight": 6002,
+        "ante_weight": 6645,
+        "free_spin_weight": 5910
+      },
+      {
+        "id": 7,
+        "base_weight": 4602,
+        "ante_weight": 5845,
+        "free_spin_weight": 4810
+      },
+      {
+        "id": 8,
+        "base_weight": 3402,
+        "ante_weight": 5145,
+        "free_spin_weight": 3710
+      },
+      {
+        "id": 9,
+        "base_weight": 2302,
+        "ante_weight": 4445,
+        "free_spin_weight": 2695
+      }
+    ],
+    "scatter": {
+      "id": 10,
+      "base_weight": 1233,
+      "ante_weight": 1627,
+      "free_spin_weight": 1200
+    },
+    "multipliers": [
+      {
+        "id": 11,
+        "value": 2,
+        "free_spin_weight": 100
+      },
+      {
+        "id": 12,
+        "value": 3,
+        "free_spin_weight": 200
+      },
+      {
+        "id": 13,
+        "value": 4,
+        "free_spin_weight": 350
+      },
+      {
+        "id": 14,
+        "value": 5,
+        "free_spin_weight": 500
+      },
+      {
+        "id": 15,
+        "value": 6,
+        "free_spin_weight": 600
+      },
+      {
+        "id": 16,
+        "value": 8,
+        "free_spin_weight": 700
+      },
+      {
+        "id": 17,
+        "value": 10,
+        "free_spin_weight": 700
+      },
+      {
+        "id": 18,
+        "value": 12,
+        "free_spin_weight": 650
+      },
+      {
+        "id": 19,
+        "value": 15,
+        "free_spin_weight": 400
+      },
+      {
+        "id": 20,
+        "value": 20,
+        "free_spin_weight": 250
+      },
+      {
+        "id": 21,
+        "value": 25,
+        "free_spin_weight": 150
+      },
+      {
+        "id": 22,
+        "value": 50,
+        "free_spin_weight": 50
+      },
+      {
+        "id": 23,
+        "value": 100,
+        "free_spin_weight": 10
+      }
+    ],
+    "standard_symbol_count": 9,
+    "multiplier_symbol_count": 13,
+    "notes": "multipliers are standalone symbols in free-spin pool, base_weight=0 ante_weight=0"
+  },
+  "free_spins": {
+    "start_count": 10,
+    "retrigger_adds": 5,
+    "scatters_for_entry": 4,
+    "scatters_for_retrigger": 3,
+    "meter_start": 1
+  },
+  "double_chance_cost": 1.25,
+  "feature_buy_cost": 100
+}

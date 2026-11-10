@@ -1,0 +1,33 @@
+{
+  "name": "tumble-math",
+  "root": "libs/games/tumble/math",
+  "sourceRoot": "libs/games/tumble/math",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:server"],
+  "implicitDependencies": [],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test -race ./libs/games/tumble/math/...",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go vet ./libs/games/tumble/math/...",
+        "cwd": "."
+      }
+    },
+    "export": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "outputs": ["{workspaceRoot}/libs/games/tumble/frontend/generated/rules.json"],
+      "options": {
+        "command": "node tools/generate-game-info.mjs",
+        "cwd": "."
+      }
+    }
+  }
+}

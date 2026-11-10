@@ -1,0 +1,24 @@
+{
+  "name": "engine-runtime",
+  "root": "libs/engine-runtime",
+  "sourceRoot": "libs/engine-runtime",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:server"],
+  "implicitDependencies": [],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test -race ./libs/engine-runtime/...",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go vet ./libs/engine-runtime/...",
+        "cwd": "."
+      }
+    }
+  }
+}
