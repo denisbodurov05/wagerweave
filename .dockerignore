@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+dist
+**/target
+.nx
+.tools
+.git
+.env
+**/.env*
+test-results
+playwright-report
+**/.DS_Store

@@ -1,0 +1,16 @@
+FROM node:24-alpine AS build
+WORKDIR /workspace
+ENV NX_DAEMON=false NX_ISOLATE_PLUGINS=false
+COPY package.json package-lock.json ./
+COPY apps/client/package.json apps/client/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/frontend-runtime/package.json libs/frontend-runtime/package.json
+COPY libs/games/tumble/frontend/package.json libs/games/tumble/frontend/package.json
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npx nx build client
+
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY infra/deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /workspace/dist/apps/client /usr/share/nginx/html
+EXPOSE 8080

@@ -1,0 +1,46 @@
+name: wagerweave-demo
+services:
+  tumble-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+    environment:
+      ENGINE_MODE: demo
+    expose:
+      - '9091'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  rgs:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.rgs
+    environment:
+      TUMBLE_ENGINE_URL: http://tumble-engine:9091
+    expose:
+      - '9090'
+    depends_on:
+      - tumble-engine
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  client:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.client
+    ports:
+      - '127.0.0.1:${CLIENT_PORT:-8080}:8080'
+    depends_on:
+      - rgs
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

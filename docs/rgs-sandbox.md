@@ -1,0 +1,84 @@
+# RGS Sandbox
+
+The RGS authenticates operators and players, accepts wagers, and settles them against a virtual USD wallet. The Tumble engine owns the math and determines each outcome over a private gRPC connection. A game offer is the operator's launch configuration for a skin. You can publish Tropical Treats and Frosted Feast as separate offers while both use the same Tumble engine. Every launch pins an offer revision with its skin release, math fingerprint, modes, and prices.
+
+## Start the sandbox
+
+Run these commands from the workspace root with Docker Compose. Keep the three generated values in your local secret storage if you plan to reuse the database volume. Use a different client port if another local stack already uses 8080.
+
+```sh
+export RGS_SANDBOX_DB_PASSWORD="$(openssl rand -hex 32)"
+export TUMBLE_ENGINE_TOKEN="$(openssl rand -hex 32)"
+export RGS_SANDBOX_OPERATOR_KEY="$(openssl rand -hex 32)"
+
+compose_sandbox() {
+  docker compose --parallel 1 -f infra/local/compose.yaml -f infra/local/sandbox.yaml "$@"
+}
+
+compose_sandbox up -d --build
+compose_sandbox run --rm --no-deps -e RGS_SANDBOX_OPERATOR_KEY migrate db bootstrap-sandbox
+```
+
+The `migrate` service uses the RGS image to apply Flyway migrations before Compose starts the Spring Boot RGS and Go engine. The migrator recognizes existing Goose versions and preserves data on existing sandbox volumes. Check readiness at [sandbox readiness](http://127.0.0.1:8080/rpc/readyz). Use `compose_sandbox down` to stop the services and keep the volume.
+
+For native development, export `RGS_DATABASE_URL` and `TUMBLE_DATABASE_URL` with the same PostgreSQL URL and export the engine and operator tokens. Build the RGS with `mvn -B -ntp -f apps/rgs/pom.xml package`, then run `java -jar apps/rgs/target/rgs.jar db migrate` and `java -jar apps/rgs/target/rgs.jar db bootstrap-sandbox`. Set `ENGINE_MODE=sandbox` and `RGS_MODE=sandbox`, then run `npm run dev` with JDK 21 and Maven available. The native client's default port is 5174.
+
+## Publish an offer and open a game
+
+This example uses Connect JSON. Amounts in the API are USD cents encoded as strings. Run it in the same shell as bootstrap. Use `BROWSER_URL=http://127.0.0.1:5174` for native development, or change the port if you set `CLIENT_PORT`.
+
+```sh
+BROWSER_URL=http://127.0.0.1:8080
+operator_rpc() {
+  curl -fsS "$BROWSER_URL/rpc/rgs.v1.OperatorService/$1" \
+    -H "Authorization: Bearer $RGS_SANDBOX_OPERATOR_KEY" \
+    -H 'Content-Type: application/json' -H 'Connect-Protocol-Version: 1' \
+    --data "$2"
+}
+
+operator_rpc PublishOffer '{"key":"tropical","title":"Tropical Treats","skin":"tropical-treats","baseBetsMinor":["20","50","100","200","500","1000"],"modes":["GAME_MODE_NORMAL","GAME_MODE_DOUBLE_CHANCE","GAME_MODE_FEATURE_BUY"]}'
+
+launch=$(operator_rpc Launch '{"offerKey":"tropical","playerReference":"local-player"}')
+token=$(printf '%s' "$launch" | jq -er '.launchToken')
+open "$BROWSER_URL/#launch=$token"
+```
+
+The last two lines use `jq` and the macOS `open` command. The launch token is single-use and expires after five minutes. The browser removes it from the URL and retains the eight-hour player session in that tab. Launch the same player reference again to return to the same wallet and round history. A new sandbox player starts with $10,000 in virtual credits.
+
+The [mock operator](../stubs/operator/README.md) can also issue these launch links and settle wagers through its own wallet when configured for the dedicated seamless operator.
+
+Buy a feature and play it through. Open **Settings → Open round history** to see each round's start time in your local time zone. Select **Replay** to play the recorded sequence with the original skin. Replay leaves the wallet unchanged. If a wager request is interrupted, use **Check pending round** to look up its status or resubmit its original request ID.
+
+## Data and recovery
+
+| PostgreSQL schema | Stores                                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rgs`             | Operator credentials, players, launch and session records, skin and math releases, offer revisions and wager quotes, rounds, replay payloads, and operator events |
+| `sandbox_wallet`  | Virtual balances and the opening, debit, credit, and rollback journal                                                                                             |
+| `tumble_engine`   | The engine's durable resolve or void decision for each round ID                                                                                                   |
+
+With the database wallet, the RGS records the wager and debit in one transaction and stores the outcome and payout in another. With the seamless wallet, the RGS journals each operation before sending it and uses the same transaction ID on recovery. Tumble commits its decision before replying, and the RGS calls it only after confirming the debit. A worker recovers pending rounds after transport failures or RGS restarts. Operator voids require a reason and confirmation from the engine that it has sealed the round as void. This prevents refunding a wager whose outcome has already been decided.
+
+The contract includes `ListOffers`, `SetOfferEnabled`, `ListOperatorRounds`, `GetOperatorRound`, and `VoidRound` for operator tooling. Disable an offer to block new wagers and launches while preserving access to historical rounds. The sandbox uses a shared database instance with separate schemas and a single local role. See [production readiness](production-readiness.md) for real-money integration work.
+
+Operator and player routes require their own bearer credentials. The player can call `EndSession` to close the current session. An operator can call `RevokePlayerSessions` with a `playerReference` to revoke that player's sessions and outstanding launch links under its own account. The player can receive a fresh launch, and accepted rounds continue through recovery.
+
+Use `RotateCredential` with the current operator bearer and a fresh `replacementCredential`, for example one generated by `openssl rand -hex 32`. The replacement takes effect when the request commits. Keep the new value before sending the request so you can use it if the response is interrupted. `ListOperatorEvents` gives operators paginated access to their own audit entries, including offer changes, void requests, revocations, and key rotations. The audit records actions without storing the raw credentials.
+
+Before replacing the active engine profile, disable its offers and settle or void their pending rounds. Publish and re-enable offers for the new profile, then issue fresh launches. The engine retains already committed results across profile changes.
+
+To run the Java access and recovery integration tests, export `RGS_TEST_DATABASE_URL` with a disposable PostgreSQL database and supply a compiled engine binary. The tests apply the migrations, verify session revocation and credential rotation, and simulate a lost response after the engine commits a Feature Buy outcome.
+
+```sh
+go build -o /tmp/wagerweave-test-tumble ./apps/engine/tumble
+RGS_TEST_ENGINE_BINARY=/tmp/wagerweave-test-tumble npx nx test rgs
+```
+
+Build the mock operator with `mvn -B -ntp -f stubs/operator/pom.xml package` and set `RGS_TEST_MOCK_OPERATOR_JAR` to the absolute path of `stubs/operator/target/mock-operator.jar` to also test lost debit, credit, and refund responses against the real stub.
+
+With the sandbox running, the browser regression test covers a dropped spin response, recovery after a reload, and a Feature Buy replay. Use a disposable sandbox, since the test creates its own player and offer.
+
+```sh
+PLAYWRIGHT_BASE_URL="$BROWSER_URL" PLAYWRIGHT_SANDBOX_OPERATOR_KEY="$RGS_SANDBOX_OPERATOR_KEY" \
+  npx playwright test tests/e2e/sandbox.spec.ts --workers=1
+```

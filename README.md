@@ -1,10 +1,10 @@
 # Wagerweave
 
-Nx monorepo for the existing Tumble slot, its shared math implementation, and simulation tools. React/PixiJS render the game; generated Protobuf clients use gRPC-Web to call Go. This is a **demo runtime, not a real-money casino backend**.
+Nx monorepo for the Tumble slot, its shared Go math implementation, simulation tools, and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
 
 ## Run Locally
 
-Requirements: Node.js 24, npm, and Go 1.26. Use the committed npm and Go lockfiles.
+Install Node.js 24, npm, Go 1.26, JDK 21, and Maven 3.9. Set `JAVA_HOME` to your JDK if Maven needs it.
 
 ```sh
 npm ci
@@ -12,11 +12,13 @@ npm run dev
 ```
 
 - Game: http://127.0.0.1:5174
-- Skins: `/?skin=tropical-treats` (default), `/?skin=frosted-feast`, or `/?skin=harvest-haven`
-- Engine: http://127.0.0.1:9091/healthz
-- gRPC / gRPC-Web / Connect: `127.0.0.1:9091`, service `tumble.v1.TumbleService`
+- Skins: `/?skin=tropical-treats` (default), `/?skin=frosted-feast`, `/?skin=harvest-haven`, or `/?skin=blossom-bounty`
+- RGS: http://127.0.0.1:9090/healthz and http://127.0.0.1:9090/readyz
+- Tumble engine: http://127.0.0.1:9091/healthz
 
-The frontend proxies `/rpc` to the engine. There is no wildcard CORS policy and the engine binds loopback by default. Override the host and port with `ENGINE_ADDR`; use `ENGINE_PROXY_TARGET` for the Vite proxy. If a port is occupied, override the Nx command or stop the conflicting server. `.env.example` documents the settings; Go reads environment variables, not dotenv files.
+The client proxies `/rpc` to the Spring Boot RGS, which calls the Go Tumble engine over native gRPC. Both servers bind loopback by default. Use `RGS_ADDR` and `ENGINE_ADDR` to override the listeners, `TUMBLE_ENGINE_URL` for the RGS upstream, and `RGS_PROXY_TARGET` for the Vite proxy. Vite also honors `ENGINE_PROXY_TARGET` as a fallback for existing configurations. See `.env.example` for defaults.
+
+For authenticated game launches, persisted balances, and Feature Buy replays, follow the [RGS sandbox setup](docs/rgs-sandbox.md).
 
 ## Workspace Commands
 
@@ -25,7 +27,9 @@ npm run check                       # Format, lint, TypeScript, tests, builds
 npm run test:e2e                    # Browser tests; starts dev servers if needed
 npx playwright install chromium     # One-time browser installation
 npx nx simulate math --iters=100000 --seed=123 --mode=all
-npx nx build engine
+npx nx build engine-tumble
+npx nx build rgs
+npx nx run rgs:format               # Apply the Java formatter
 npx nx build client
 npm run generate                    # Public rules + Go/TypeScript RPC bindings
 npx nx graph
@@ -33,7 +37,7 @@ npx nx graph
 
 `math:simulate` accepts `normal`, `double_chance`, `feature_buy`, or `all`. Reports are JSON lines with actual wager-based RTP, volatility, approximate 95% confidence intervals, hit rate, and observed maximum returns. Short simulation runs do not certify RTP or establish a theoretical maximum. The CLI accepts only validated profiles; it does not advertise nonexistent RTP variants.
 
-Generated RPC files are committed, so ordinary builds do not require code generation or network access after dependency installation. `npm run generate` downloads pinned Go generators into `.tools`; TypeScript generation uses the locked npm generator. All eight implemented projects have explicit Nx targets and dependency relationships. Build/test/lint tasks are cached; servers and simulations are not.
+The Maven build generates Java bindings from the shared Protobuf contracts. Go and TypeScript bindings are included in the source tree and can be regenerated with `npm run generate`.
 
 For restricted execution environments that cannot create Nx worker sockets, set `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`. Cache directories can be redirected with `GOCACHE` and `XDG_CACHE_HOME`. This does not require weakening application security.
 
@@ -42,13 +46,15 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | Location                     | Owns                                                             |
 | ---------------------------- | ---------------------------------------------------------------- |
 | `apps/client`                | Browser entry point and Vite configuration                       |
-| `apps/engine`                | RPC handlers, request policy, server lifecycle                   |
+| `apps/rgs`                   | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
+| `apps/engine/tumble`         | Tumble RPC handlers, wager checks, outcome evaluation            |
 | `apps/math`                  | Simulation CLI and reporting                                     |
 | `libs/games/tumble/math`     | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend` | Tumble state, playback, rendering, dialogs, seasonal skins       |
 | `libs/frontend-runtime`      | Skin schema/resolution, asset loading, audio, translations       |
-| `libs/engine-runtime`        | Secure runtime randomness and deterministic simulation sources   |
+| `libs/engine-runtime`        | Randomness, opaque credentials, and PostgreSQL connections       |
 | `libs/contracts`             | Versioned Protobuf schema and generated bindings                 |
+| `stubs/operator`             | Local mock operator for player launches and wallet scenarios     |
 | `infra`                      | Local container setup and deployment build definitions           |
 
 Backoffice, crash, and plinko remain placeholders. Original sibling repositories were not changed or imported as nested Git repositories. No frontend code imports the private weight profile: the build exports only the public paytable, version, and RTP target to the rules screen.
@@ -61,4 +67,4 @@ See [Architecture](docs/architecture.md), [Skin Configuration](docs/skins.md), a
 docker compose -f infra/local/compose.yaml up --build
 ```
 
-This exposes the client on http://127.0.0.1:8080 and keeps the engine on the container network. Images run as non-root. TLS termination, deployment-specific limits, and image-digest pinning belong to the eventual deployment environment.
+This exposes the client on http://127.0.0.1:8080. The RGS and Go engine listen on the container network. Images run as non-root.

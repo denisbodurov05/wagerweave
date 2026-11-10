@@ -1,0 +1,50 @@
+name: wagerweave-sandbox
+
+x-database-url: &database-url postgres://wagerweave:${RGS_SANDBOX_DB_PASSWORD:?Set a generated hexadecimal database password}@postgres/wagerweave_sandbox?sslmode=disable
+x-engine-token: &engine-token ${TUMBLE_ENGINE_TOKEN:?Set a shared Tumble engine token}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: wagerweave
+      POSTGRES_DB: wagerweave_sandbox
+      POSTGRES_PASSWORD: ${RGS_SANDBOX_DB_PASSWORD:?Set a generated hexadecimal database password}
+    volumes:
+      - sandbox_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'wagerweave', '-d', 'wagerweave_sandbox']
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.rgs
+    command: ['db', 'migrate']
+    environment:
+      RGS_DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+  tumble-engine:
+    environment:
+      ENGINE_MODE: sandbox
+      TUMBLE_DATABASE_URL: *database-url
+      TUMBLE_ENGINE_TOKEN: *engine-token
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  rgs:
+    environment:
+      RGS_MODE: sandbox
+      RGS_DATABASE_URL: *database-url
+      TUMBLE_ENGINE_TOKEN: *engine-token
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      tumble-engine:
+        condition: service_started
+
+volumes:
+  sandbox_pgdata:

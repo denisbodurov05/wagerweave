@@ -1,0 +1,14 @@
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /workspace
+COPY apps/rgs/pom.xml apps/rgs/.springjavaformatconfig ./apps/rgs/
+COPY libs/contracts/proto ./libs/contracts/proto
+COPY apps/rgs/src ./apps/rgs/src
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -f apps/rgs/pom.xml package
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /workspace/apps/rgs/target/rgs.jar /app/rgs.jar
+USER 65532:65532
+ENV RGS_ADDR=0.0.0.0:9090 RGS_MODE=demo
+EXPOSE 9090
+ENTRYPOINT ["java", "-jar", "/app/rgs.jar"]
