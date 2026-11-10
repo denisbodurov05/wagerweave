@@ -26,9 +26,11 @@ class Database {
     HikariDataSource sandboxPool(Environment env) {
         HikariDataSource pool = openPool(env.getProperty("RGS_DATABASE_URL", ""));
         try {
-            new JdbcTemplate(pool).execute("""
-                    SELECT 1 FROM rgs.rounds, sandbox_wallet.accounts, rgs.seamless_wallet_operations LIMIT 0
-                    """);
+            new JdbcTemplate(pool).execute(
+                    """
+                            SELECT rgs.rounds.plinko_options FROM rgs.rounds, sandbox_wallet.accounts, rgs.seamless_wallet_operations,
+                                plinko_engine.round_resolutions LIMIT 0
+                            """);
             return pool;
         }
         catch (RuntimeException error) {

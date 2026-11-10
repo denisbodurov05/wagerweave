@@ -2,6 +2,7 @@ package com.wagerweave.rgs.rounds.services;
 
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
+import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import com.wagerweave.rgs.rounds.api.RoundSettlement;
 import com.wagerweave.rgs.rounds.repositories.RoundReadRepository;
@@ -14,6 +15,7 @@ import com.wagerweave.rgs.sessions.api.PlayerSessions;
 import com.wagerweave.rgs.wallet.api.Wallet;
 import io.grpc.Status;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,6 +25,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import plinko.v1.Plinko.DropOptions;
+import plinko.v1.Plinko.ResolveRequest;
 import rgs.v1.Rgs.Round;
 import rgs.v1.Rgs.RoundStatus;
 import rgs.v1.Rgs.RoundSummary;
@@ -52,10 +56,13 @@ class RoundSettlementService implements RoundSettlement {
 
     private final TumbleGateway engine;
 
+    private final PlinkoGateway plinko;
+
     private final OperatorAudit audit;
 
     RoundSettlementService(RoundWriteRepository rounds, TransactionTemplate transactions, RoundReadRepository history,
-            PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, OperatorAudit audit) {
+            PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, PlinkoGateway plinko,
+            OperatorAudit audit) {
         this.rounds = rounds;
         this.transactions = transactions;
         this.history = history;
@@ -63,6 +70,7 @@ class RoundSettlementService implements RoundSettlement {
         this.offers = offers;
         this.wallet = wallet;
         this.engine = engine;
+        this.plinko = plinko;
         this.audit = audit;
     }
 
@@ -80,11 +88,14 @@ class RoundSettlementService implements RoundSettlement {
 
     private UUID accept(PlayerIdentity actor, SpinRequest request, UUID requestId) {
         sessions.lockPlayer(actor);
+        DropOptions options = request.hasPlinkoOptions() ? PlinkoWager.canonical(request.getPlinkoOptions()) : null;
+        byte[] encodedOptions = options == null ? null : options.toByteArray();
         Optional<Previous> previous = rounds.previous(actor, requestId);
         if (previous.isPresent()) {
             Previous saved = previous.get();
             if (!saved.offer().equals(actor.offer()) || saved.mode() != request.getModeValue()
-                    || saved.bet() != request.getBaseBetMinor()) {
+                    || saved.bet() != request.getBaseBetMinor()
+                    || !Arrays.equals(saved.plinkoOptions(), encodedOptions)) {
                 throw Status.ALREADY_EXISTS.withDescription("request ID is bound to a different wager")
                     .asRuntimeException();
             }
@@ -102,7 +113,16 @@ class RoundSettlementService implements RoundSettlement {
         long wager = offers.lockWagerPrice(actor.operator(), actor.offer(), actor.revision(), mode, baseBet)
             .orElseThrow(() -> Status.FAILED_PRECONDITION.withDescription("wager is unavailable for this session")
                 .asRuntimeException());
-        UUID round = rounds.open(actor, requestId, mode, baseBet, wager);
+        if (options != null) {
+            var offer = offers.revision(actor.operator(), actor.offer(), actor.revision());
+            if (!offer.hasPlinkoBoard() || !offer.getGame().equals("plinko")) {
+                throw Status.INVALID_ARGUMENT.withDescription("Plinko options require a Plinko offer")
+                    .asRuntimeException();
+            }
+            PlinkoWager.selectedBoard(offer.getPlinkoBoard(), options);
+            wager = Math.multiplyExact(wager, options.getBalls());
+        }
+        UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions);
         if (!wallet.isSeamless(actor.operator())) {
             recordDebit(round, wallet.debit(actor.operator(), actor.player(), round, wager));
         }
@@ -135,7 +155,7 @@ class RoundSettlementService implements RoundSettlement {
                 stored = history.find(operator.get(), null, round);
             }
             if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
-                finalizeRound(stored, engine.resolve(engineInput(stored.summary())));
+                finalizeRound(stored, resolve(stored, false));
             }
         }
         catch (RuntimeException error) {
@@ -173,16 +193,21 @@ class RoundSettlementService implements RoundSettlement {
                 .asRuntimeException();
         }
         audit.record(operator, "round.void_requested", round, Map.of("reason", reason));
-        RoundResolution resolution = engine.voidRound(engineInput(stored.summary()));
+        Outcome resolution = resolve(stored, true);
         finalizeRound(stored, resolution);
-        if (!resolution.getVoided()) {
+        if (!resolution.voided()) {
             throw Status.FAILED_PRECONDITION.withDescription("engine already resolved the round").asRuntimeException();
         }
         return history.read(history.find(operator, null, round));
     }
 
-    private void finalizeRound(StoredRound stored, RoundResolution result) {
+    private Outcome resolve(StoredRound stored, boolean voidRound) {
         RoundSummary accepted = stored.summary();
+        if (accepted.getGame().equals("plinko")) {
+            return resolvePlinko(stored, voidRound);
+        }
+        RoundInput input = engineInput(accepted);
+        RoundResolution result = voidRound ? engine.voidRound(input) : engine.resolve(input);
         SpinResponse playback = result.getPlayback();
         if (result.getVoided()) {
             if (result.hasPlayback() || result.getPayoutMinor() != 0) {
@@ -197,12 +222,40 @@ class RoundSettlementService implements RoundSettlement {
                 || playback.getTotalWin() != result.getPayoutMinor() / 100.0) {
             throw new IllegalStateException("engine result does not match the accepted wager");
         }
+        return new Outcome(result.getVoided(), result.getPayoutMinor(), playback.toByteArray());
+    }
 
-        Long remoteBalance = wallet.isSeamless(stored.operator())
-                ? (result.getVoided()
-                        ? wallet.rollback(stored.operator(), stored.player(), stored.id(), accepted.getWagerMinor())
-                        : wallet.credit(stored.operator(), stored.player(), stored.id(), result.getPayoutMinor()))
-                : null;
+    private Outcome resolvePlinko(StoredRound stored, boolean voidRound) {
+        RoundSummary accepted = stored.summary();
+        DropOptions options = accepted.hasPlinkoOptions() ? accepted.getPlinkoOptions() : null;
+        var input = ResolveRequest.newBuilder()
+            .setRoundId(accepted.getId())
+            .setBetMinor(accepted.getBaseBetMinor())
+            .setMathFingerprint(accepted.getMathFingerprint())
+            .setVoidRound(voidRound);
+        if (options != null) {
+            input.setOptions(options);
+        }
+        var result = plinko.resolve(input.build());
+        if (result.getVoided() && !result.hasOutcome()) {
+            return new Outcome(true, 0, null);
+        }
+        var release = offers.revision(stored.operator(), stored.offer(), accepted.getOfferRevision()).getPlinkoBoard();
+        var board = PlinkoWager.selectedBoard(release, options);
+        var drop = result.getOutcome();
+        if (result.getVoided() || !drop.getRoundId().equals(accepted.getId()) || !drop.getBoard().equals(board)
+                || drop.getBetMinor() != accepted.getBaseBetMinor()) {
+            throw new IllegalStateException("Plinko outcome does not match the accepted wager");
+        }
+        PlinkoWager.verifyPayout(accepted, drop);
+        return new Outcome(false, drop.getPayoutMinor(), drop.toByteArray());
+    }
+
+    private void finalizeRound(StoredRound stored, Outcome result) {
+        RoundSummary accepted = stored.summary();
+        Long remoteBalance = wallet.isSeamless(stored.operator()) ? (result.voided()
+                ? wallet.rollback(stored.operator(), stored.player(), stored.id(), accepted.getWagerMinor())
+                : wallet.credit(stored.operator(), stored.player(), stored.id(), result.payout())) : null;
         transactions.executeWithoutResult(transaction -> {
             Settlement current = rounds.lockForSettlement(stored.id());
             if (!current.status().equals("pending")) {
@@ -210,7 +263,7 @@ class RoundSettlementService implements RoundSettlement {
             }
             long balance = remoteBalance == null ? current.balance() : remoteBalance;
             String status = "settled";
-            if (result.getVoided()) {
+            if (result.voided()) {
                 if (remoteBalance == null) {
                     balance = wallet.rollback(stored.operator(), stored.player(), stored.id(),
                             accepted.getWagerMinor());
@@ -218,13 +271,16 @@ class RoundSettlementService implements RoundSettlement {
                 status = "voided";
             }
             else {
-                if (remoteBalance == null && result.getPayoutMinor() > 0) {
-                    balance = wallet.credit(stored.operator(), stored.player(), stored.id(), result.getPayoutMinor());
+                if (remoteBalance == null && result.payout() > 0) {
+                    balance = wallet.credit(stored.operator(), stored.player(), stored.id(), result.payout());
                 }
-                rounds.savePlayback(stored.id(), playback.toByteArray());
+                rounds.savePlayback(stored.id(), result.playback());
             }
-            rounds.complete(stored.id(), status, result.getPayoutMinor(), balance);
+            rounds.complete(stored.id(), status, result.payout(), balance);
         });
+    }
+
+    private record Outcome(boolean voided, long payout, byte[] playback) {
     }
 
     private static RoundInput engineInput(RoundSummary summary) {

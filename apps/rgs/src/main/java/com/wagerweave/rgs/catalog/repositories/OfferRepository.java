@@ -3,6 +3,7 @@ package com.wagerweave.rgs.catalog.repositories;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.util.JsonFormat;
 import com.wagerweave.rgs.catalog.api.OfferCatalog.Revision;
+import io.grpc.Status;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import plinko.v1.Plinko.Board;
 import rgs.v1.Rgs.Offer;
 import rgs.v1.Rgs.WagerOption;
 
@@ -21,7 +23,7 @@ public class OfferRepository {
     private static final String SELECT_OFFER = """
             SELECT o.key, v.title, o.game_key, v.skin_key, v.skin_version, v.currency, v.revision,
                    o.enabled AND active.math_fingerprint = v.math_fingerprint AS available,
-                   m.version AS math_version, v.math_fingerprint,
+                   m.version AS math_version, v.math_fingerprint, m.plinko_board,
                    (SELECT jsonb_agg(jsonb_build_object('mode', w.mode, 'base_bet_minor', w.base_bet_minor,
                              'wager_minor', w.wager_minor) ORDER BY w.base_bet_minor, w.mode)
                     FROM rgs.offer_wagers w WHERE w.offer_id = v.offer_id AND w.revision = v.revision) AS wagers
@@ -57,29 +59,35 @@ public class OfferRepository {
                 """).params(operator, key).query(OfferRepository::revisionRow).optional();
     }
 
-    public Optional<String> latestSkinVersion(String skin) {
+    public Optional<String> latestSkinVersion(String game, String skin) {
         return db.sql("""
-                SELECT version FROM rgs.skin_releases WHERE game_key = 'tumble' AND key = ?
+                SELECT version FROM rgs.skin_releases WHERE game_key = ? AND key = ?
                 ORDER BY released_at DESC, version DESC LIMIT 1
-                """).param(skin).query(String.class).optional();
+                """).params(game, skin).query(String.class).optional();
     }
 
-    public Revision publish(UUID operator, String key, String title, String skin, String skinVersion,
-            String mathVersion, String fingerprint, List<WagerOption> wagers) {
+    public Revision publish(UUID operator, String key, String title, String game, String skin, String skinVersion,
+            String mathVersion, String fingerprint, Board board, List<WagerOption> wagers) {
         db.sql("""
-                INSERT INTO rgs.math_releases (game_key, fingerprint, version) VALUES ('tumble', ?, ?)
+                INSERT INTO rgs.math_releases (game_key, fingerprint, version, plinko_board) VALUES (?, ?, ?, ?)
                 ON CONFLICT DO NOTHING
-                """).params(fingerprint, mathVersion).update();
+                """).params(game, fingerprint, mathVersion, board == null ? null : board.toByteArray()).update();
         Revision next = db.sql("""
-                INSERT INTO rgs.offers (operator_id, key, game_key) VALUES (?, ?, 'tumble')
+                INSERT INTO rgs.offers (operator_id, key, game_key) VALUES (?, ?, ?)
                 ON CONFLICT (operator_id, key) DO UPDATE SET key = EXCLUDED.key
+                WHERE rgs.offers.game_key = EXCLUDED.game_key
                 RETURNING id, COALESCE(active_revision, 0) + 1
-                """).params(operator, key).query(OfferRepository::revisionRow).single();
+                """)
+            .params(operator, key, game)
+            .query(OfferRepository::revisionRow)
+            .optional()
+            .orElseThrow(() -> Status.ALREADY_EXISTS.withDescription("offer key belongs to another game")
+                .asRuntimeException());
         db.sql("""
                 INSERT INTO rgs.offer_revisions (offer_id, revision, game_key, title, skin_key, skin_version, math_fingerprint, currency)
-                VALUES (?, ?, 'tumble', ?, ?, ?, ?, 'USD')
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'USD')
                 """)
-            .params(next.id(), next.number(), title, skin, skinVersion, fingerprint)
+            .params(next.id(), next.number(), game, title, skin, skinVersion, fingerprint)
             .update();
         for (WagerOption wager : wagers) {
             db.sql("""
@@ -131,6 +139,10 @@ public class OfferRepository {
             .setMathFingerprint(rs.getString("math_fingerprint"));
         try {
             JsonFormat.parser().merge("{\"wagers\":" + rs.getString("wagers") + "}", offer);
+            byte[] board = rs.getBytes("plinko_board");
+            if (board != null) {
+                offer.setPlinkoBoard(Board.parseFrom(board));
+            }
         }
         catch (InvalidProtocolBufferException error) {
             throw new SQLException("Invalid stored offer wagers", error);

@@ -4,6 +4,7 @@ package rgs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
+import "plinko/v1/plinko.proto";
 import "tumble/v1/tumble.proto";
 
 option go_package = "wagerweave/libs/contracts/generated/go/rgs/v1;rgsv1";
@@ -48,6 +49,7 @@ message Offer {
   string math_version = 9;
   string math_fingerprint = 10;
   repeated WagerOption wagers = 11;
+  plinko.v1.Board plinko_board = 12;
 }
 
 message ListOffersRequest {}
@@ -58,6 +60,7 @@ message PublishOfferRequest {
   string skin = 3;
   repeated int64 base_bets_minor = 4;
   repeated tumble.v1.GameMode modes = 5;
+  string game = 6;
 }
 message PublishOfferResponse { Offer offer = 1; }
 message SetOfferEnabledRequest {
@@ -111,16 +114,20 @@ message RoundSummary {
   google.protobuf.Timestamp created_at = 12;
   google.protobuf.Timestamp completed_at = 13;
   string math_fingerprint = 14;
+  string game = 15;
+  plinko.v1.DropOptions plinko_options = 16;
 }
 message Round {
   RoundSummary summary = 1;
   tumble.v1.SpinResponse playback = 2;
   optional int64 balance_after_minor = 3;
+  plinko.v1.DropResponse plinko_playback = 4;
 }
 message SpinRequest {
   string request_id = 1;
   tumble.v1.GameMode mode = 2;
   int64 base_bet_minor = 3;
+  plinko.v1.DropOptions plinko_options = 4;
 }
 message SpinResponse { Round round = 1; }
 message ListRoundsRequest {

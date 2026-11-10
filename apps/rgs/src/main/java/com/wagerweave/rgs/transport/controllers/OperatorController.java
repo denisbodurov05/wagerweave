@@ -77,7 +77,7 @@ class OperatorController {
     @PostMapping("/ListOperatorRounds")
     ResponseEntity<byte[]> listRounds(HttpServletRequest http, @AuthenticationPrincipal OperatorIdentity operator) {
         return rpc.handle(http, ListOperatorRoundsRequest.getDefaultInstance(), request -> {
-            var page = history.list(operator.id(), null, request.getPlayerReference(), request.getBeforeRoundId(),
+            var page = history.list(operator.id(), null, request.getPlayerReference(), "", request.getBeforeRoundId(),
                     request.getLimit());
             return ListOperatorRoundsResponse.newBuilder()
                 .addAllRounds(page.rounds())

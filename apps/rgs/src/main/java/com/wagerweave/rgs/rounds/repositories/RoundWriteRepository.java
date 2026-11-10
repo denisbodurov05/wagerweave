@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
 public class RoundWriteRepository {
 
-    public record Previous(UUID id, UUID offer, int mode, long bet) {
+    public record Previous(UUID id, UUID offer, int mode, long bet, byte[] plinkoOptions) {
     }
 
     public record Settlement(String status, Long balance) {
@@ -26,12 +26,12 @@ public class RoundWriteRepository {
 
     public Optional<Previous> previous(PlayerIdentity actor, UUID requestId) {
         return db.sql("""
-                SELECT id, offer_id, mode, base_bet_minor FROM rgs.rounds
+                SELECT id, offer_id, mode, base_bet_minor, plinko_options FROM rgs.rounds
                 WHERE operator_id = ? AND player_id = ? AND request_id = ?
                 """)
             .params(actor.operator(), actor.player(), requestId)
             .query((rs, n) -> new Previous(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3),
-                    rs.getLong(4)))
+                    rs.getLong(4), rs.getBytes(5)))
             .optional();
     }
 
@@ -41,15 +41,15 @@ public class RoundWriteRepository {
                 """).params(actor.operator(), actor.player()).query(Boolean.class).single();
     }
 
-    public UUID open(PlayerIdentity actor, UUID requestId, int mode, long baseBet, long wager) {
+    public UUID open(PlayerIdentity actor, UUID requestId, int mode, long baseBet, long wager, byte[] plinkoOptions) {
         return db
             .sql("""
                     INSERT INTO rgs.rounds
-                        (operator_id, player_id, session_id, offer_id, offer_revision, request_id, mode, base_bet_minor, wager_minor)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                        (operator_id, player_id, session_id, offer_id, offer_revision, request_id, mode, base_bet_minor, wager_minor, plinko_options)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                     """)
             .params(actor.operator(), actor.player(), actor.id(), actor.offer(), actor.revision(), requestId, mode,
-                    baseBet, wager)
+                    baseBet, wager, plinkoOptions)
             .query(UUID.class)
             .single();
     }

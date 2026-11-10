@@ -73,7 +73,8 @@ class PlayerController {
     @PostMapping("/ListRounds")
     ResponseEntity<byte[]> listRounds(HttpServletRequest http, @AuthenticationPrincipal PlayerIdentity player) {
         return rpc.handle(http, ListRoundsRequest.getDefaultInstance(), request -> {
-            var page = history.list(player.operator(), player.player(), "", request.getBeforeRoundId(),
+            String game = offers.revision(player.operator(), player.offer(), player.revision()).getGame();
+            var page = history.list(player.operator(), player.player(), "", game, request.getBeforeRoundId(),
                     request.getLimit());
             return ListRoundsResponse.newBuilder()
                 .addAllRounds(page.rounds())

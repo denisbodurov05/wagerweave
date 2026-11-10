@@ -18,6 +18,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import plinko.v1.Plinko.DropOptions;
+import plinko.v1.Plinko.Risk;
 import rgs.v1.Rgs.*;
 import tumble.v1.Tumble;
 import tumble.v1.Tumble.GameMode;
@@ -307,6 +309,96 @@ class RgsIntegrationTests {
                         SELECT count(*) FROM sandbox_wallet.accounts a
                         JOIN rgs.operators o ON o.id = a.operator_id WHERE o.seamless_wallet
                         """).query(Long.class).single());
+            }
+        }
+    }
+
+    @Test
+    void plinkoPublishesSettlesAndReplaysItsRecordedPath() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_PLINKO_ENGINE_BINARY");
+        assumeTrue(binary != null && !binary.isBlank(), "Set RGS_TEST_PLINKO_ENGINE_BINARY to the Plinko engine");
+        String engineToken = Tokens.issue();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            String operator = operator(JdbcClient.create(pool));
+            try (var tumble = sandbox.startEngine();
+                    var plinko = RgsTestSupport.Engine.startPlinko(binary, sandbox.databaseUrl(), engineToken);
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                            sandbox.engineToken(), "--PLINKO_ENGINE_URL=" + plinko.endpoint(),
+                            "--PLINKO_ENGINE_TOKEN=" + engineToken)) {
+                var publish = PublishOfferRequest.newBuilder()
+                    .setGame("plinko")
+                    .setSkin("plinko")
+                    .setKey("plinko")
+                    .setTitle("Plinko")
+                    .addBaseBetsMinor(100)
+                    .addBaseBetsMinor(200)
+                    .addBaseBetsMinor(210)
+                    .addModes(GameMode.GAME_MODE_NORMAL)
+                    .build();
+                var offer = rgs.call(getPublishOfferMethod(), operator, publish).getOffer();
+                assertEquals(12, offer.getPlinkoBoard().getRows());
+                var issued = rgs.call(getLaunchMethod(), operator,
+                        LaunchRequest.newBuilder().setOfferKey("plinko").setPlayerReference("plinko-player").build());
+                var launched = redeem(rgs, issued);
+                assertEquals(offer, launched.getSession().getOffer());
+                String session = launched.getSessionToken();
+                var request = standardSpin();
+                Round round = spin(rgs, session, request);
+                String id = round.getSummary().getId();
+                var lookup = GetRoundRequest.newBuilder().setRoundId(id).build();
+                if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                    round = awaitSettlement(rgs, session, lookup);
+                }
+                assertEquals(RoundStatus.ROUND_STATUS_SETTLED, round.getSummary().getStatus());
+                assertEquals("plinko", round.getSummary().getGame());
+                assertTrue(round.hasPlinkoPlayback());
+                var drop = round.getPlinkoPlayback();
+                assertEquals(drop.getBucket(), drop.getRightStepsList().stream().filter(Boolean::booleanValue).count());
+                assertEquals(offer.getPlinkoBoard().getMultipliersHundredths(drop.getBucket()), drop.getPayoutMinor());
+                assertEquals(999_900 + drop.getPayoutMinor(), round.getBalanceAfterMinor());
+                assertEquals(round, spin(rgs, session, request));
+                assertEquals(round, rgs.call(getGetRoundMethod(), session, lookup).getRound());
+                assertWalletEntries(rgs, operator, id, List.of("debit", "credit"));
+                var options = DropOptions.newBuilder().setRows(16).setRisk(Risk.RISK_HIGH).setBalls(10).build();
+                var batchRequest = standardSpin().toBuilder().setBaseBetMinor(210).setPlinkoOptions(options).build();
+                var offStep = batchRequest.toBuilder().setBaseBetMinor(205).build();
+                assertCode(Status.Code.FAILED_PRECONDITION, () -> spin(rgs, session, offStep));
+                var invalid = batchRequest.toBuilder().setPlinkoOptions(options.toBuilder().setBalls(3)).build();
+                assertCode(Status.Code.INVALID_ARGUMENT, () -> spin(rgs, session, invalid));
+                Round batch = spin(rgs, session, batchRequest);
+                String batchId = batch.getSummary().getId();
+                var batchLookup = GetRoundRequest.newBuilder().setRoundId(batchId).build();
+                if (batch.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                    batch = awaitSettlement(rgs, session, batchLookup);
+                }
+                assertEquals(RoundStatus.ROUND_STATUS_SETTLED, batch.getSummary().getStatus());
+                assertEquals(options, batch.getSummary().getPlinkoOptions());
+                assertEquals(2100, batch.getSummary().getWagerMinor());
+                var playback = batch.getPlinkoPlayback();
+                assertEquals(10, playback.getBallsCount());
+                long total = 0;
+                for (var ball : playback.getBallsList()) {
+                    assertEquals(16, ball.getRightStepsCount());
+                    assertEquals(ball.getBucket(),
+                            ball.getRightStepsList().stream().filter(Boolean::booleanValue).count());
+                    long tenths = 21L * playback.getBoard().getMultipliersHundredths(ball.getBucket());
+                    assertTrue(ball.getPayoutMinor() >= tenths / 10 && ball.getPayoutMinor() <= (tenths + 9) / 10);
+                    total += ball.getPayoutMinor();
+                }
+                assertEquals(total, playback.getPayoutMinor());
+                assertEquals(round.getBalanceAfterMinor() - 2100 + total, batch.getBalanceAfterMinor());
+                assertEquals(batch, spin(rgs, session, batchRequest));
+                assertEquals(batch, rgs.call(getGetRoundMethod(), session, batchLookup).getRound());
+                assertWalletEntries(rgs, operator, batchId, List.of("debit", "credit"));
+                var conflict = batchRequest.toBuilder().setPlinkoOptions(options.toBuilder().setBalls(2)).build();
+                assertCode(Status.Code.ALREADY_EXISTS, () -> spin(rgs, session, conflict));
+
+                publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL));
+                String tumbleSession = launch(rgs, operator, "plinko-player").getSessionToken();
+                assertEquals(0, rgs.call(getListRoundsMethod(), tumbleSession, ListRoundsRequest.getDefaultInstance())
+                    .getRoundsCount());
             }
         }
     }

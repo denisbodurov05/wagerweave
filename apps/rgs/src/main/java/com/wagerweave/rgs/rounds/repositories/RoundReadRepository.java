@@ -12,6 +12,8 @@ import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import plinko.v1.Plinko.DropOptions;
+import plinko.v1.Plinko.DropResponse;
 import rgs.v1.Rgs.Round;
 import rgs.v1.Rgs.RoundStatus;
 import rgs.v1.Rgs.RoundSummary;
@@ -22,9 +24,9 @@ import tumble.v1.Tumble.SpinResponse;
 public class RoundReadRepository {
 
     private static final String SELECT_ROUND = """
-            SELECT r.id, r.operator_id, r.player_id, p.external_reference, o.key AS offer_key, r.offer_revision,
+            SELECT r.id, r.operator_id, r.player_id, p.external_reference, r.offer_id, o.key AS offer_key, r.offer_revision, v.game_key,
                    v.skin_key, v.skin_version, r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor,
-                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor
+                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor, r.plinko_options
             FROM rgs.rounds r
             JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
             JOIN rgs.offers o ON o.id = r.offer_id
@@ -34,9 +36,10 @@ public class RoundReadRepository {
     private static final String HISTORY_SCOPE = """
             WHERE r.operator_id = :operator AND r.player_id = COALESCE(CAST(:player AS uuid), r.player_id)
               AND (:reference = '' OR p.external_reference = :reference)
+              AND (:game = '' OR v.game_key = :game)
             """;
 
-    public record StoredRound(UUID id, UUID operator, UUID player, String reference, RoundSummary summary,
+    public record StoredRound(UUID id, UUID operator, UUID player, UUID offer, String reference, RoundSummary summary,
             Long balance) {
     }
 
@@ -55,13 +58,14 @@ public class RoundReadRepository {
             .orElse(null);
     }
 
-    public List<RoundSummary> list(UUID operator, UUID player, String reference, UUID cursor, int limit) {
+    public List<RoundSummary> list(UUID operator, UUID player, String reference, String game, UUID cursor, int limit) {
         OffsetDateTime created = null;
         if (cursor != null) {
             created = db.sql(SELECT_ROUND + HISTORY_SCOPE + " AND r.id = :cursor")
                 .param("operator", operator)
                 .param("player", player)
                 .param("reference", reference)
+                .param("game", game)
                 .param("cursor", cursor)
                 .query((rs, n) -> rs.getObject("created_at", OffsetDateTime.class))
                 .optional()
@@ -74,6 +78,7 @@ public class RoundReadRepository {
             .param("operator", operator)
             .param("player", player)
             .param("reference", reference)
+            .param("game", game)
             .param("created", created)
             .param("cursor", cursor)
             .param("limit", limit)
@@ -100,21 +105,26 @@ public class RoundReadRepository {
             response.setBalanceAfterMinor(stored.balance());
         }
         if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED) {
-            SpinResponse playback = db.sql("SELECT format_version, playback FROM rgs.round_results WHERE round_id = ?")
+            byte[] playback = db.sql("SELECT format_version, playback FROM rgs.round_results WHERE round_id = ?")
                 .param(stored.id())
                 .query((rs, n) -> {
                     if (rs.getInt("format_version") != 1) {
                         throw new SQLException("Unsupported playback format");
                     }
-                    try {
-                        return SpinResponse.parseFrom(rs.getBytes("playback"));
-                    }
-                    catch (InvalidProtocolBufferException error) {
-                        throw new SQLException("Invalid stored playback", error);
-                    }
+                    return rs.getBytes("playback");
                 })
                 .single();
-            response.setPlayback(playback);
+            try {
+                if (stored.summary().getGame().equals("plinko")) {
+                    response.setPlinkoPlayback(DropResponse.parseFrom(playback));
+                }
+                else {
+                    response.setPlayback(SpinResponse.parseFrom(playback));
+                }
+            }
+            catch (InvalidProtocolBufferException error) {
+                throw new IllegalStateException("Invalid stored playback", error);
+            }
         }
         return response.build();
     }
@@ -130,6 +140,7 @@ public class RoundReadRepository {
         };
         RoundSummary.Builder summary = RoundSummary.newBuilder()
             .setId(id.toString())
+            .setGame(rs.getString("game_key"))
             .setOfferKey(rs.getString("offer_key"))
             .setOfferRevision(rs.getInt("offer_revision"))
             .setSkin(rs.getString("skin_key"))
@@ -142,12 +153,22 @@ public class RoundReadRepository {
             .setStatus(status)
             .setMathFingerprint(rs.getString("math_fingerprint"))
             .setCreatedAt(ProtoTime.from(rs.getObject("created_at", OffsetDateTime.class)));
+        byte[] options = rs.getBytes("plinko_options");
+        if (options != null) {
+            try {
+                summary.setPlinkoOptions(DropOptions.parseFrom(options));
+            }
+            catch (InvalidProtocolBufferException error) {
+                throw new SQLException("Invalid stored Plinko options", error);
+            }
+        }
         OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
         if (completed != null) {
             summary.setCompletedAt(ProtoTime.from(completed));
         }
         return new StoredRound(id, rs.getObject("operator_id", UUID.class), rs.getObject("player_id", UUID.class),
-                rs.getString("external_reference"), summary.build(), rs.getObject("balance_after_minor", Long.class));
+                rs.getObject("offer_id", UUID.class), rs.getString("external_reference"), summary.build(),
+                rs.getObject("balance_after_minor", Long.class));
     }
 
 }

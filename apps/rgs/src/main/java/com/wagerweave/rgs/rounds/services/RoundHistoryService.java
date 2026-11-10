@@ -49,13 +49,13 @@ class RoundHistoryService implements RoundHistory {
     }
 
     @Override
-    public Page list(UUID operator, UUID player, String reference, String before, int requestedLimit) {
+    public Page list(UUID operator, UUID player, String reference, String game, String before, int requestedLimit) {
         int limit = requestedLimit == 0 ? 20 : requestedLimit;
         if (limit < 0 || limit > 100 || (!reference.isEmpty() && !PlayerSessions.validPlayerReference(reference))) {
             throw Status.INVALID_ARGUMENT.withDescription("invalid history filter or limit").asRuntimeException();
         }
         UUID cursor = before.isEmpty() ? null : requireId(before, "invalid history cursor");
-        List<RoundSummary> rows = rounds.list(operator, player, reference, cursor, limit + 1);
+        List<RoundSummary> rows = rounds.list(operator, player, reference, game, cursor, limit + 1);
         return rows.size() > limit ? new Page(rows.subList(0, limit), rows.get(limit - 1).getId()) : new Page(rows, "");
     }
 

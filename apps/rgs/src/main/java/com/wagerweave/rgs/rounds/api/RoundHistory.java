@@ -18,6 +18,6 @@ public interface RoundHistory {
 
     RoundSummary pending(PlayerIdentity identity);
 
-    Page list(UUID operator, UUID player, String reference, String before, int limit);
+    Page list(UUID operator, UUID player, String reference, String game, String before, int limit);
 
 }

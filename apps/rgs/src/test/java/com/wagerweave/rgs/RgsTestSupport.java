@@ -201,6 +201,14 @@ final class RgsTestSupport implements AutoCloseable {
     record Engine(String endpoint, Process process) implements AutoCloseable {
 
         static Engine start(String binary, String databaseUrl, String token) throws Exception {
+            return start(binary, databaseUrl, token, false);
+        }
+
+        static Engine startPlinko(String binary, String databaseUrl, String token) throws Exception {
+            return start(binary, databaseUrl, token, true);
+        }
+
+        private static Engine start(String binary, String databaseUrl, String token, boolean plinko) throws Exception {
             int port;
             try (var listener = new ServerSocket(0)) {
                 port = listener.getLocalPort();
@@ -208,8 +216,9 @@ final class RgsTestSupport implements AutoCloseable {
             String address = "127.0.0.1:" + port;
             var command = new ProcessBuilder(binary).redirectError(ProcessBuilder.Redirect.INHERIT);
             command.environment()
-                .putAll(java.util.Map.of("ENGINE_MODE", "sandbox", "ENGINE_ADDR", address, "TUMBLE_DATABASE_URL",
-                        databaseUrl, "TUMBLE_ENGINE_TOKEN", token, "MATH_PROFILE", ""));
+                .putAll(java.util.Map.of("ENGINE_MODE", "sandbox", plinko ? "PLINKO_ENGINE_ADDR" : "ENGINE_ADDR",
+                        address, plinko ? "PLINKO_DATABASE_URL" : "TUMBLE_DATABASE_URL", databaseUrl,
+                        plinko ? "PLINKO_ENGINE_TOKEN" : "TUMBLE_ENGINE_TOKEN", token, "MATH_PROFILE", ""));
             var engine = new Engine("http://" + address, command.start());
             try {
                 for (int attempt = 0; attempt < 100 && engine.process.isAlive(); attempt++) {
@@ -224,7 +233,7 @@ final class RgsTestSupport implements AutoCloseable {
                     }
                     Thread.sleep(50);
                 }
-                throw new IllegalStateException("Tumble engine did not start");
+                throw new IllegalStateException("Game engine did not start");
             }
             catch (Exception error) {
                 engine.close();

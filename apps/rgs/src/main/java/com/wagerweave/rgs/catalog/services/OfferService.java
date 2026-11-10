@@ -3,6 +3,7 @@ package com.wagerweave.rgs.catalog.services;
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
 import com.wagerweave.rgs.catalog.repositories.OfferRepository;
+import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import io.grpc.Status;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import plinko.v1.Plinko.Board;
+import plinko.v1.Plinko.QuoteRequest;
 import rgs.v1.Rgs.Offer;
 import rgs.v1.Rgs.PublishOfferRequest;
 import rgs.v1.Rgs.WagerOption;
@@ -33,12 +36,16 @@ class OfferService implements OfferCatalog {
 
     private final TumbleGateway engine;
 
+    private final PlinkoGateway plinko;
+
     private final OperatorAudit audit;
 
-    OfferService(OfferRepository offers, TransactionTemplate transactions, TumbleGateway engine, OperatorAudit audit) {
+    OfferService(OfferRepository offers, TransactionTemplate transactions, TumbleGateway engine, PlinkoGateway plinko,
+            OperatorAudit audit) {
         this.offers = offers;
         this.transactions = transactions;
         this.engine = engine;
+        this.plinko = plinko;
         this.audit = audit;
     }
 
@@ -55,30 +62,54 @@ class OfferService implements OfferCatalog {
     @Override
     public Offer publish(UUID operator, PublishOfferRequest request) {
         String title = request.getTitle().strip();
+        String game = request.getGame().isEmpty() ? "tumble" : request.getGame();
+        boolean plinkoOffer = game.equals("plinko");
         List<Long> bets = request.getBaseBetsMinorList().stream().distinct().sorted().toList();
         List<Integer> modes = request.getModesValueList().stream().distinct().sorted().toList();
-        if (!OfferCatalog.validKey(request.getKey()) || !OfferCatalog.validKey(request.getSkin()) || title.isEmpty()
-                || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty() || bets.size() > 6
-                || bets.size() != request.getBaseBetsMinorCount() || modes.isEmpty()
-                || modes.size() != request.getModesCount() || modes.getFirst() != GameMode.GAME_MODE_NORMAL_VALUE
-                || modes.getLast() > GameMode.GAME_MODE_FEATURE_BUY_VALUE) {
+        if ((!game.equals("tumble") && !plinkoOffer) || !OfferCatalog.validKey(request.getKey())
+                || !OfferCatalog.validKey(request.getSkin()) || title.isEmpty()
+                || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty()
+                || bets.size() > (plinkoOffer ? 91 : 6) || bets.size() != request.getBaseBetsMinorCount()
+                || modes.isEmpty() || modes.size() != request.getModesCount()
+                || modes.getFirst() != GameMode.GAME_MODE_NORMAL_VALUE || modes.getLast() > (plinkoOffer
+                        ? GameMode.GAME_MODE_NORMAL_VALUE : GameMode.GAME_MODE_FEATURE_BUY_VALUE)) {
             throw Status.INVALID_ARGUMENT
                 .withDescription("provide an offer key, title, skin, distinct stakes, and modes including normal")
                 .asRuntimeException();
         }
-        String skinVersion = offers.latestSkinVersion(request.getSkin())
-            .orElseThrow(() -> Status.INVALID_ARGUMENT.withDescription("unknown Tumble skin").asRuntimeException());
+        String skinVersion = offers.latestSkinVersion(game, request.getSkin())
+            .orElseThrow(() -> Status.INVALID_ARGUMENT.withDescription("unknown skin for game").asRuntimeException());
 
         List<WagerOption> wagers = new ArrayList<>();
         String version = "";
         String fingerprint = "";
+        Board board = null;
         for (long bet : bets) {
             for (int mode : modes) {
-                QuoteWagerResponse quote = engine.quote(QuoteWagerRequest.newBuilder()
-                    .setModeValue(mode)
-                    .setBaseBetMinor(bet)
-                    .setMathFingerprint(fingerprint)
-                    .build());
+                QuoteWagerResponse quote;
+                if (plinkoOffer) {
+                    Board quoted = plinko
+                        .quote(QuoteRequest.newBuilder().setBetMinor(bet).setMathFingerprint(fingerprint).build());
+                    if (quoted.getRows() == 0 || quoted.getRows() > 32
+                            || quoted.getMultipliersHundredthsCount() != quoted.getRows() + 1
+                            || (board != null && !board.equals(quoted))) {
+                        throw Status.UNAVAILABLE.withDescription("engine returned an inconsistent board")
+                            .asRuntimeException();
+                    }
+                    board = quoted;
+                    quote = QuoteWagerResponse.newBuilder()
+                        .setWagerMinor(bet)
+                        .setMathVersion(board.getMathVersion())
+                        .setMathFingerprint(board.getMathFingerprint())
+                        .build();
+                }
+                else {
+                    quote = engine.quote(QuoteWagerRequest.newBuilder()
+                        .setModeValue(mode)
+                        .setBaseBetMinor(bet)
+                        .setMathFingerprint(fingerprint)
+                        .build());
+                }
                 if (quote.getWagerMinor() <= 0 || quote.getMathFingerprint().length() != 64
                         || quote.getMathVersion().isEmpty()
                         || (!fingerprint.isEmpty() && (!fingerprint.equals(quote.getMathFingerprint())
@@ -98,9 +129,10 @@ class OfferService implements OfferCatalog {
 
         String mathVersion = version;
         String mathFingerprint = fingerprint;
+        Board publishedBoard = board;
         Revision revision = transactions.execute(transaction -> {
-            Revision next = offers.publish(operator, request.getKey(), title, request.getSkin(), skinVersion,
-                    mathVersion, mathFingerprint, wagers);
+            Revision next = offers.publish(operator, request.getKey(), title, game, request.getSkin(), skinVersion,
+                    mathVersion, mathFingerprint, publishedBoard, wagers);
             audit.record(operator, "offer.published", next.id(), Map.of("revision", next.number()));
             return next;
         });
