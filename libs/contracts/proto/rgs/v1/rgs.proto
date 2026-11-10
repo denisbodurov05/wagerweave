@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package rgs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "tumble/v1/tumble.proto";
+
+option go_package = "wagerweave/libs/contracts/generated/go/rgs/v1;rgsv1";
+
+service OperatorService {
+  rpc ListOffers(ListOffersRequest) returns (ListOffersResponse);
+  rpc PublishOffer(PublishOfferRequest) returns (PublishOfferResponse);
+  rpc SetOfferEnabled(SetOfferEnabledRequest) returns (SetOfferEnabledResponse);
+  rpc Launch(LaunchRequest) returns (LaunchResponse);
+  rpc ListOperatorRounds(ListOperatorRoundsRequest) returns (ListOperatorRoundsResponse);
+  rpc GetOperatorRound(GetOperatorRoundRequest) returns (GetOperatorRoundResponse);
+  rpc VoidRound(VoidRoundRequest) returns (VoidRoundResponse);
+  rpc RotateCredential(RotateCredentialRequest) returns (RotateCredentialResponse);
+  rpc RevokePlayerSessions(RevokePlayerSessionsRequest) returns (RevokePlayerSessionsResponse);
+  rpc ListOperatorEvents(ListOperatorEventsRequest) returns (ListOperatorEventsResponse);
+}
+
+service PlayerService {
+  rpc RedeemLaunch(RedeemLaunchRequest) returns (RedeemLaunchResponse);
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc Spin(SpinRequest) returns (SpinResponse);
+  rpc ListRounds(ListRoundsRequest) returns (ListRoundsResponse);
+  rpc GetRound(GetRoundRequest) returns (GetRoundResponse);
+  rpc EndSession(EndSessionRequest) returns (EndSessionResponse);
+}
+
+message WagerOption {
+  tumble.v1.GameMode mode = 1;
+  int64 base_bet_minor = 2;
+  int64 wager_minor = 3;
+}
+
+message Offer {
+  string key = 1;
+  string title = 2;
+  string game = 3;
+  string skin = 4;
+  string skin_version = 5;
+  string currency = 6;
+  uint32 revision = 7;
+  bool enabled = 8;
+  string math_version = 9;
+  string math_fingerprint = 10;
+  repeated WagerOption wagers = 11;
+}
+
+message ListOffersRequest {}
+message ListOffersResponse { repeated Offer offers = 1; }
+message PublishOfferRequest {
+  string key = 1;
+  string title = 2;
+  string skin = 3;
+  repeated int64 base_bets_minor = 4;
+  repeated tumble.v1.GameMode modes = 5;
+}
+message PublishOfferResponse { Offer offer = 1; }
+message SetOfferEnabledRequest {
+  string key = 1;
+  bool enabled = 2;
+}
+message SetOfferEnabledResponse { Offer offer = 1; }
+
+message LaunchRequest {
+  string offer_key = 1;
+  string player_reference = 2;
+}
+message LaunchResponse {
+  string launch_token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+message RedeemLaunchRequest { string launch_token = 1; }
+message RedeemLaunchResponse {
+  string session_token = 1;
+  Session session = 2;
+}
+message GetSessionRequest {}
+message GetSessionResponse { Session session = 1; }
+message Session {
+  Offer offer = 1;
+  int64 balance_minor = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  RoundSummary pending_round = 4;
+}
+
+enum RoundStatus {
+  ROUND_STATUS_UNSPECIFIED = 0;
+  ROUND_STATUS_PENDING = 1;
+  ROUND_STATUS_SETTLED = 2;
+  ROUND_STATUS_REJECTED = 3;
+  ROUND_STATUS_VOIDED = 4;
+}
+
+message RoundSummary {
+  string id = 1;
+  string offer_key = 2;
+  uint32 offer_revision = 3;
+  string skin = 4;
+  string skin_version = 5;
+  tumble.v1.GameMode mode = 6;
+  int64 base_bet_minor = 7;
+  int64 wager_minor = 8;
+  int64 payout_minor = 9;
+  string currency = 10;
+  RoundStatus status = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp completed_at = 13;
+  string math_fingerprint = 14;
+}
+message Round {
+  RoundSummary summary = 1;
+  tumble.v1.SpinResponse playback = 2;
+  optional int64 balance_after_minor = 3;
+}
+message SpinRequest {
+  string request_id = 1;
+  tumble.v1.GameMode mode = 2;
+  int64 base_bet_minor = 3;
+}
+message SpinResponse { Round round = 1; }
+message ListRoundsRequest {
+  uint32 limit = 1;
+  string before_round_id = 2;
+}
+message ListRoundsResponse {
+  repeated RoundSummary rounds = 1;
+  string next_before_round_id = 2;
+}
+message GetRoundRequest { string round_id = 1; }
+message GetRoundResponse { Round round = 1; }
+
+message ListOperatorRoundsRequest {
+  uint32 limit = 1;
+  string before_round_id = 2;
+  string player_reference = 3;
+}
+message ListOperatorRoundsResponse {
+  repeated RoundSummary rounds = 1;
+  string next_before_round_id = 2;
+}
+message GetOperatorRoundRequest { string round_id = 1; }
+message GetOperatorRoundResponse {
+  Round round = 1;
+  string player_reference = 2;
+  repeated WalletEntry wallet_entries = 3;
+}
+message WalletEntry {
+  string reference = 1;
+  string kind = 2;
+  int64 amount_minor = 3;
+  int64 balance_after_minor = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+message VoidRoundRequest {
+  string round_id = 1;
+  string reason = 2;
+}
+message VoidRoundResponse { Round round = 1; }
+
+message RotateCredentialRequest { string replacement_credential = 1; }
+message RotateCredentialResponse {}
+
+message RevokePlayerSessionsRequest { string player_reference = 1; }
+message RevokePlayerSessionsResponse { uint32 revoked_count = 1; }
+
+message ListOperatorEventsRequest {
+  uint32 limit = 1;
+  int64 before_event_id = 2;
+}
+message ListOperatorEventsResponse {
+  repeated OperatorEvent events = 1;
+  int64 next_before_event_id = 2;
+}
+message OperatorEvent {
+  int64 id = 1;
+  string action = 2;
+  string subject_id = 3;
+  google.protobuf.Struct details = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message EndSessionRequest {}
+message EndSessionResponse {}
+

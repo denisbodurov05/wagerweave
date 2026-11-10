@@ -1,0 +1,24 @@
+{
+  "name": "contracts",
+  "root": "libs/contracts",
+  "sourceRoot": "libs/contracts",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:shared"],
+  "implicitDependencies": [],
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/generate-contracts.mjs",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "buf lint",
+        "cwd": "libs/contracts"
+      }
+    }
+  }
+}

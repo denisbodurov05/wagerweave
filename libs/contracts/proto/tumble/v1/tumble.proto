@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package tumble.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/tumble/v1;tumblev1";
+
+service TumbleService {
+  rpc Spin(SpinRequest) returns (SpinResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+// Private contract between the RGS and the durable Tumble engine.
+service TumbleSettlementService {
+  rpc QuoteWager(QuoteWagerRequest) returns (QuoteWagerResponse);
+  rpc ResolveRound(ResolveRoundRequest) returns (ResolveRoundResponse);
+  rpc VoidRound(VoidRoundRequest) returns (VoidRoundResponse);
+}
+
+message QuoteWagerRequest {
+  GameMode mode = 1;
+  int64 base_bet_minor = 2;
+  string math_fingerprint = 3;
+}
+
+message QuoteWagerResponse {
+  int64 wager_minor = 1;
+  string math_version = 2;
+  string math_fingerprint = 3;
+}
+
+message RoundInput {
+  string round_id = 1;
+  GameMode mode = 2;
+  int64 base_bet_minor = 3;
+  int64 wager_minor = 4;
+  string math_fingerprint = 5;
+}
+
+message RoundResolution {
+  SpinResponse playback = 1;
+  int64 payout_minor = 2;
+  bool voided = 3;
+}
+
+message ResolveRoundRequest { RoundInput round = 1; }
+message ResolveRoundResponse { RoundResolution resolution = 1; }
+message VoidRoundRequest { RoundInput round = 1; }
+message VoidRoundResponse { RoundResolution resolution = 1; }
+
+enum GameMode {
+  GAME_MODE_NORMAL = 0;
+  GAME_MODE_DOUBLE_CHANCE = 1;
+  GAME_MODE_FEATURE_BUY = 2;
+}
+
+// Outcome randomness is exclusively server-owned. Client seeds are not accepted.
+message SpinRequest {
+  GameMode mode = 1;
+  double bet = 2;
+  reserved 3;
+  reserved "seed";
+}
+
+message SpinResponse {
+  string spin_id = 1;
+  double total_win = 2;
+  double bet_charged = 3;
+  WinBreakdown breakdown = 4;
+  repeated TumbleTick base_timeline = 5;
+  BonusResult bonus = 6;
+  double scatter_win = 7;
+  double terminal_mult_sum = 8;
+  uint32 terminal_scatters = 9;
+  double base_bet = 10;
+  string math_version = 11;
+  string math_fingerprint = 12;
+}
+
+message WinBreakdown {
+  double base_win = 1;
+  double bonus_win = 2;
+}
+
+message TumbleTick {
+  Grid grid = 1;
+  // Wager-scaled amount, before the terminal multiplier.
+  double frame_win = 2;
+  repeated double bomb_values = 3;
+  repeated CellCoord explosions = 4;
+}
+
+message Grid { repeated Column columns = 1; }
+message Column { repeated int32 symbols = 1; }
+message CellCoord { int32 col = 1; int32 row = 2; }
+
+message BonusResult {
+  bool triggered = 1;
+  bool natural_trigger = 2;
+  uint32 scatters_hit = 3;
+  repeated FreeSpinRound rounds = 4;
+  uint32 awarded_spins = 5;
+}
+
+message FreeSpinRound {
+  repeated TumbleTick timeline = 1;
+  double total_win = 2;
+  double scatter_win = 3;
+  double terminal_mult_sum = 4;
+  uint32 awarded_spins = 5;
+}
+
+message HealthRequest {}
+message HealthResponse {
+  bool ok = 1;
+  string version = 2;
+  string fingerprint = 3;
+  bool demo = 4;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@wagerweave/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./generated/ts/tumble/v1/tumble_pb.ts",
+    "./rgs": "./generated/ts/rgs/v1/rgs_pb.ts"
+  }
+}
