@@ -7,7 +7,7 @@ import type { SkinManifest, SpriteLayout } from '@wagerweave/frontend-runtime/sk
 import { Scene } from './renderer/Scene';
 import { GameControls } from './components/GameControls';
 import { FreeSpinsCounter } from './components/FreeSpinsCounter';
-import { dollars, openSandbox } from './api/sandbox';
+import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
 import { useGame } from './store/game';
 import './game.css';
 
@@ -49,8 +49,7 @@ function RoundStatusControls({ stopReplay }: { stopReplay: () => void }) {
   );
 }
 
-export async function prepareSandboxGame() {
-  const sandbox = await openSandbox();
+export function prepareSandboxGame(sandbox: SandboxAccount | null) {
   if (!sandbox) return undefined;
   useGame.setState({
     sandbox,

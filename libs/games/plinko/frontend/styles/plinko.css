@@ -1,0 +1,726 @@
+.plinko-game {
+  --plinko-text: #f7f2ff;
+  --plinko-muted: #bcb1db;
+  --plinko-line: #bfb0f52e;
+  --plinko-coral: #ff839e;
+  --plinko-tool-size: 2.45rem;
+  --plinko-tool-gap: 0.45rem;
+  height: 100%;
+  display: grid;
+  grid-template:
+    'controls stage' minmax(0, 1fr) /
+    calc(clamp(14rem, 28vw, 19rem) + var(--plinko-tool-size) + var(--plinko-tool-gap)) minmax(
+      0,
+      1fr
+    );
+  gap: clamp(0.85rem, 2vw, 1.5rem);
+  overflow: auto;
+  padding: clamp(0.75rem, 2vw, 1.5rem) max(clamp(0.75rem, 2vw, 1.5rem), calc((100% - 78rem) / 2));
+  color: var(--plinko-text);
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 68% 36%, #29204d, #171335 65%, #110d26);
+  font-family: system-ui, sans-serif;
+}
+
+.plinko-stage {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  min-height: 12rem;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+
+.plinko-board {
+  width: min(100%, 50rem);
+  height: 100%;
+  display: block;
+}
+
+.plinko-launcher rect {
+  fill: var(--plinko-coral);
+}
+
+.plinko-launcher path {
+  fill: none;
+  stroke: #bb9fdd;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.32;
+  animation: plinko-launcher-glow 2.4s linear infinite;
+}
+
+.plinko-launcher path:nth-of-type(2) {
+  animation-delay: 0.8s;
+}
+
+.plinko-launcher path:nth-of-type(3) {
+  animation-delay: 1.6s;
+}
+
+@keyframes plinko-launcher-glow {
+  0%,
+  33.333%,
+  100% {
+    opacity: 0.32;
+    filter: drop-shadow(0 0 2px transparent);
+  }
+
+  5%,
+  28% {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px #d9b5f4);
+  }
+}
+
+.plinko-peg {
+  fill: #e1d3ff;
+  stroke: #b4a0df;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 3px #b9a4f086);
+}
+
+.plinko-ball {
+  filter: drop-shadow(0 0 6px #ff789e98);
+}
+
+.plinko-trail {
+  fill: #ff91ac;
+  opacity: 0.38;
+}
+
+.plinko-trail-faint {
+  opacity: 0.2;
+}
+
+.plinko-bucket-face {
+  fill: hsl(var(--bucket-hue) 62% 26%);
+  stroke: hsl(var(--bucket-hue) 75% 57%);
+}
+
+.plinko-bucket text {
+  fill: #fff3fb;
+  font-weight: 800;
+}
+
+.plinko-bucket[data-won='true'] .plinko-bucket-face {
+  fill: hsl(var(--bucket-hue) 78% 64%);
+  stroke: hsl(var(--bucket-hue) 88% 83%);
+  animation: plinko-bucket-glow 320ms ease-out both;
+}
+
+@keyframes plinko-bucket-glow {
+  from {
+    filter: drop-shadow(0 0 6px hsl(var(--bucket-hue) 85% 64% / 0.55));
+  }
+
+  to {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
+.plinko-bucket[data-won='true'] text {
+  fill: #2b1234;
+}
+
+.plinko-bucket-beam {
+  fill: hsl(var(--bucket-hue) 82% 65%);
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: plinko-beam 320ms ease-out both;
+}
+
+@keyframes plinko-beam {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
+  22% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1.15);
+  }
+}
+
+.plinko-sidebar {
+  grid-area: controls;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--plinko-tool-size);
+  gap: var(--plinko-tool-gap);
+  min-height: 0;
+}
+
+.plinko-controls {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0.9rem;
+  overflow: auto;
+  padding: clamp(0.8rem, 1.6vw, 1.15rem);
+  border: 1px solid var(--plinko-line);
+  border-radius: 1.1rem;
+  background: #211936;
+  box-shadow: 0 14px 36px #0d082944;
+}
+
+.plinko-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--plinko-line);
+  border-radius: 0.75rem;
+  background: #141025;
+}
+
+.plinko-panel:not([hidden]),
+.plinko-controls fieldset {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.plinko-controls fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+.plinko-sidebar label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: var(--plinko-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.plinko-sidebar button,
+.plinko-sidebar select,
+.plinko-sidebar input {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--plinko-line);
+  border-radius: 0.58rem;
+  color: var(--plinko-text);
+  background: #2a2043;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.plinko-sidebar select,
+.plinko-sidebar input {
+  background: #171127;
+  font-variant-numeric: tabular-nums;
+}
+
+.plinko-sidebar button {
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.plinko-sidebar button:hover:not(:disabled) {
+  background: #382a52;
+}
+
+.plinko-sidebar :is(button, select, input):focus-visible {
+  outline: 2px solid var(--plinko-coral);
+  outline-offset: 2px;
+}
+
+.plinko-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.45rem;
+  border-color: transparent;
+  color: var(--plinko-muted);
+  background: transparent;
+}
+
+.plinko-tabs svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.plinko-tabs button[aria-selected='true'] {
+  border-color: #ef9fbe42;
+  color: #ffdeeb;
+  background: #422749;
+}
+
+.plinko-controls .plinko-drop {
+  color: #2c122c;
+  border-color: transparent;
+  background: var(--plinko-coral);
+}
+
+.plinko-controls .plinko-drop:hover:not(:disabled) {
+  background: #ff9bb3;
+}
+
+.plinko-sidebar :is(button, input, select):disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.plinko-menu-footer {
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--plinko-line);
+}
+
+.plinko-menu-tools {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 0.4rem;
+}
+
+.plinko-sidebar .plinko-menu-tools button,
+.plinko-sidebar .plinko-dialog-heading button {
+  display: grid;
+  place-items: center;
+  width: var(--plinko-tool-size);
+  min-height: var(--plinko-tool-size);
+  padding: 0;
+  color: var(--plinko-muted);
+}
+
+.plinko-menu-tools svg,
+.plinko-dialog-heading svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.plinko-speed-arrows {
+  display: flex;
+}
+
+.plinko-speed-arrows svg {
+  width: 0.75rem;
+  height: 0.95rem;
+  stroke-width: 3;
+  opacity: 0.32;
+}
+
+.plinko-speed-arrows svg + svg {
+  margin-left: -0.32rem;
+}
+
+.plinko-speed-arrows svg[data-filled='true'] {
+  color: var(--plinko-coral);
+  opacity: 1;
+}
+
+.plinko-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.plinko-summary dt {
+  color: var(--plinko-muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.plinko-summary dd {
+  margin-top: 0.18rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.plinko-win dd {
+  color: var(--plinko-coral);
+}
+
+.plinko-speed-notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.plinko-speed-notice span {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #a25783;
+  border-radius: 0.55rem;
+  background: #281937;
+  box-shadow: 0 3px 10px #140a2699;
+  color: #ffe0eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.plinko-speed-notice small {
+  margin-left: 0.2em;
+  color: var(--plinko-coral);
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+}
+
+.plinko-dialog {
+  width: min(28rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  margin: auto;
+  border: 1px solid var(--plinko-line);
+  border-radius: 1.1rem;
+  color: var(--plinko-text);
+  background: #211936;
+  box-shadow: 0 18px 48px #090514a6;
+}
+
+.plinko-dialog::backdrop {
+  background: #0b081a9e;
+  backdrop-filter: blur(3px);
+}
+
+.plinko-dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--plinko-line);
+}
+
+.plinko-dialog-heading h2 {
+  font-size: 1.15rem;
+}
+
+.plinko-dialog-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.plinko-dialog-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--plinko-line);
+  border-radius: 0.75rem;
+  background: #ffffff08;
+}
+
+.plinko-dialog-card h3 {
+  font-size: 0.9rem;
+}
+
+.plinko-dialog-card p {
+  color: var(--plinko-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.plinko-history {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.plinko-history-meta,
+.plinko-history-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.plinko-history-meta {
+  color: var(--plinko-muted);
+  font-size: 0.75rem;
+}
+
+.plinko-history-amounts {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.plinko-volume-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.plinko-volume-label strong,
+.plinko-dialog-card input {
+  accent-color: var(--plinko-coral);
+  color: var(--plinko-coral);
+}
+
+.plinko-dialog-card input[type='range'] {
+  min-height: 1.7rem;
+  padding: 0;
+}
+
+.plinko-dialog-card .plinko-mute-setting {
+  display: flex;
+  align-items: center;
+}
+
+.plinko-mute-setting input[type='checkbox'] {
+  width: 1rem;
+  min-height: 1rem;
+}
+
+.plinko-auto-status,
+.plinko-error {
+  color: var(--plinko-muted);
+  font-size: 0.8rem;
+}
+
+.plinko-error {
+  color: #ffb4c8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plinko-launcher path,
+  .plinko-bucket[data-won='true'] .plinko-bucket-face {
+    animation: none;
+  }
+
+  .plinko-launcher path:first-of-type {
+    opacity: 1;
+  }
+
+  .plinko-trail,
+  .plinko-bucket-beam {
+    display: none;
+  }
+}
+
+.plinko-options {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--plinko-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.plinko-options > span,
+.plinko-option-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.plinko-options small,
+.plinko-option-heading small {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.plinko-segments {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--plinko-line);
+  border-radius: 0.65rem;
+  background: #141025;
+}
+
+.plinko-segments button {
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.1rem;
+  border-color: transparent;
+  color: var(--plinko-muted);
+  background: transparent;
+  font-size: 0.8rem;
+}
+
+.plinko-segments button[aria-pressed='true'] {
+  border-color: #ef9fbe42;
+  color: #ffdeeb;
+  background: #422749;
+}
+
+.plinko-bet-field,
+.plinko-select {
+  position: relative;
+  display: block;
+}
+
+.plinko-bet-field > span,
+.plinko-select > svg {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.plinko-bet-field > span {
+  left: 0.75rem;
+}
+
+.plinko-bet-field > input {
+  padding-left: 1.65rem;
+}
+
+.plinko-bet-field > input[aria-invalid='true'] {
+  border-color: #e3798d;
+}
+
+.plinko-select > select {
+  appearance: none;
+  padding-right: 2rem;
+}
+
+.plinko-select > svg {
+  right: 0.7rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.plinko-segments button[data-risk] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.plinko-segments button[data-risk] svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.plinko-segments button[data-risk='low'] svg {
+  color: #60d98b;
+}
+
+.plinko-segments button[data-risk='medium'] svg {
+  color: #f1cf66;
+}
+
+.plinko-segments button[data-risk='high'] svg {
+  color: #ff817d;
+}
+
+@media (max-width: 640px) {
+  .plinko-game {
+    grid-template:
+      'stage' minmax(clamp(9rem, 30vh, 16rem), 1fr)
+      'controls' max-content / minmax(0, 1fr);
+  }
+
+  .plinko-stage {
+    min-height: 0;
+  }
+
+  .plinko-controls {
+    gap: 0.65rem;
+    overflow: visible;
+  }
+
+  .plinko-controls .plinko-config-trigger {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    text-align: left;
+  }
+
+  .plinko-config-trigger span {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .plinko-config-trigger small {
+    color: var(--plinko-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .plinko-config-trigger svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    color: var(--plinko-coral);
+  }
+
+  .plinko-controls .plinko-drop {
+    min-height: 2.75rem;
+  }
+
+  .plinko-menu-footer {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .plinko-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding-block: 0.45rem;
+    border: 1px solid var(--plinko-line);
+    border-radius: 0.6rem;
+    background: #171127;
+    text-align: center;
+  }
+
+  .plinko-summary > div {
+    padding-inline: 0.25rem;
+  }
+
+  .plinko-summary > div + div {
+    border-inline-start: 1px solid var(--plinko-line);
+  }
+
+  .plinko-summary dt {
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .plinko-summary dd {
+    margin-top: 0.1rem;
+    font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .plinko-config-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    width: min(30rem, 100%);
+    max-width: 100%;
+    max-height: calc(100% - 0.75rem);
+    margin: 0 auto;
+    border-radius: 1.1rem 1.1rem 0 0;
+  }
+
+  .plinko-config-dialog .plinko-dialog-heading {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: #211936;
+  }
+
+  .plinko-config-form {
+    display: grid;
+    gap: 0.8rem;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .plinko-config-form :is(input, select) {
+    font-size: 1rem;
+  }
+}

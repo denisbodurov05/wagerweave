@@ -1,0 +1,12 @@
+{
+  "name": "plinko-frontend",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": ["contracts", "frontend-runtime"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint libs/games/plinko/frontend", "cwd": "." }
+    }
+  }
+}

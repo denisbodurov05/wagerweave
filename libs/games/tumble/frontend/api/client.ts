@@ -1,18 +1,8 @@
 import { createClient } from '@connectrpc/connect';
-import { createGrpcWebTransport } from '@connectrpc/connect-web';
+import { gameTransport } from '@wagerweave/frontend-runtime/rpc';
 import { GameMode, TumbleService } from '@wagerweave/contracts';
 import type { SpinRequest, SpinResponse, TumbleTick } from './types';
 import type { SpinResponse as ProtoSpin, TumbleTick as ProtoTick } from '@wagerweave/contracts';
-
-export function rpcBaseURL() {
-  return new URL(import.meta.env.VITE_RPC_BASE_URL || '/rpc', window.location.origin).href;
-}
-
-export function gameTransport() {
-  return createGrpcWebTransport({
-    baseUrl: rpcBaseURL(),
-  });
-}
 
 function tick(t: ProtoTick): TumbleTick {
   if (!t.grid || t.grid.columns.length !== 6 || t.grid.columns.some((c) => c.symbols.length !== 5))

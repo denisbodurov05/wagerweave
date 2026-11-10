@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@wagerweave/frontend-runtime": "*",
+    "@wagerweave/plinko-frontend": "*",
     "@wagerweave/tumble-frontend": "*"
   }
 }

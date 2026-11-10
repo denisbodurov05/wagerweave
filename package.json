@@ -10,10 +10,11 @@
     "apps/client",
     "libs/contracts",
     "libs/frontend-runtime",
+    "libs/games/plinko/frontend",
     "libs/games/tumble/frontend"
   ],
   "scripts": {
-    "dev": "nx run-many -t serve -p engine-tumble rgs client --parallel=3",
+    "dev": "nx run-many -t serve -p engine-tumble engine-plinko rgs client --parallel=4",
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",

@@ -3,7 +3,7 @@ import type { AudioMix } from '@wagerweave/frontend-runtime/audio';
 import { GameMode } from '@wagerweave/contracts';
 import { RoundStatus, type Round } from '@wagerweave/contracts/rgs';
 import { decodeSpin, spin as requestSpin } from '../api/client';
-import { dollars, type SandboxAccount } from '../api/sandbox';
+import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
 import type { SpinResponse } from '../api/types';
 
 export const BET_STEPS = [0.2, 0.5, 1, 2, 5, 10] as const;
@@ -108,6 +108,9 @@ function sandboxResult(round: Round, credits: number): Partial<GameState> {
       playbackSkin: summary.skin,
       error: null,
     };
+  }
+  if (summary.status === RoundStatus.SETTLED && summary.game === 'plinko' && round.plinkoPlayback) {
+    return { credits, phase: 'idle', pendingSandboxRound: false, error: null };
   }
   if (summary.status === RoundStatus.PENDING) {
     return {

@@ -3,7 +3,7 @@ import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { GameMode } from '@wagerweave/contracts';
 import { RoundStatus, type RoundSummary } from '@wagerweave/contracts/rgs';
 import { decodeSpin } from '../api/client';
-import { dollars } from '../api/sandbox';
+import { dollars } from '@wagerweave/frontend-runtime/sandbox';
 import { useGame } from '../store/game';
 import { Dialog } from './Dialog';
 

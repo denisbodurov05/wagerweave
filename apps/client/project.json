@@ -4,7 +4,7 @@
   "sourceRoot": "apps/client",
   "projectType": "application",
   "tags": ["type:app", "platform:browser"],
-  "implicitDependencies": ["tumble-frontend"],
+  "implicitDependencies": ["tumble-frontend", "plinko-frontend", "frontend-runtime"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",

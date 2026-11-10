@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "@wagerweave/contracts": "*"
+  },
   "exports": {
     "./skin": "./skin/types.ts",
     "./skin/loader": "./skin/loader.ts",
     "./assets": "./assets.ts",
     "./audio": "./audio.ts",
-    "./i18n": "./i18n.ts"
+    "./i18n": "./i18n.ts",
+    "./rpc": "./rpc.ts",
+    "./sandbox": "./sandbox.ts"
   }
 }

@@ -1,5 +1,6 @@
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
+import type { DropOptions } from '@wagerweave/contracts/plinko';
 import {
   PlayerService,
   RoundStatus,
@@ -7,13 +8,18 @@ import {
   type Round,
   type Session,
 } from '@wagerweave/contracts/rgs';
-import { gameTransport, rpcBaseURL } from './client';
-import type { SpinRequest } from './types';
+import { gameTransport, rpcBaseURL } from './rpc';
 
 const sessionKey = 'wagerweave.sandbox.session';
 const pendingKey = 'wagerweave.sandbox.pending';
 
-type Intent = { requestId: string; mode: GameMode; baseBetMinor: number };
+type PlinkoOptions = Pick<DropOptions, 'rows' | 'risk' | 'balls'>;
+type Intent = {
+  requestId: string;
+  mode: GameMode;
+  baseBetMinor: number;
+  plinkoOptions?: PlinkoOptions;
+};
 
 function storedIntent(): Intent | null {
   const raw = sessionStorage.getItem(pendingKey);
@@ -29,9 +35,19 @@ function storedIntent(): Intent | null {
         value.mode === GameMode.FEATURE_BUY) &&
       typeof value.baseBetMinor === 'number' &&
       Number.isSafeInteger(value.baseBetMinor) &&
-      value.baseBetMinor > 0
+      value.baseBetMinor > 0 &&
+      (value.plinkoOptions === undefined ||
+        (value.plinkoOptions &&
+          Number.isInteger(value.plinkoOptions.rows) &&
+          Number.isInteger(value.plinkoOptions.risk) &&
+          Number.isInteger(value.plinkoOptions.balls)))
     ) {
-      return { requestId: value.requestId, mode: value.mode, baseBetMinor: value.baseBetMinor };
+      return {
+        requestId: value.requestId,
+        mode: value.mode,
+        baseBetMinor: value.baseBetMinor,
+        plinkoOptions: value.plinkoOptions,
+      };
     }
   } catch {
     // A stale browser entry can be recovered through server-side round history.
@@ -105,13 +121,14 @@ function account(token: string, session: Session & { offer: Offer }) {
       );
       return wager ? dollars(wager.wagerMinor) : undefined;
     },
-    spin: async (request: SpinRequest) => {
+    spin: async (request: { mode: number; bet: number; plinkoOptions?: PlinkoOptions }) => {
       if (pendingRoundId || storedIntent())
         throw new Error('Check the pending round before starting another spin.');
       const intent: Intent = {
         requestId: crypto.randomUUID(),
         mode: request.mode as GameMode,
         baseBetMinor: Math.round(request.bet * 100),
+        plinkoOptions: request.plinkoOptions,
       };
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
       return submit(intent);
