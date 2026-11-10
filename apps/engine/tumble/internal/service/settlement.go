@@ -1,7 +1,6 @@
 package service
 
 import (
-	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/hex"
@@ -10,7 +9,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 	pb "wagerweave/libs/contracts/generated/go/tumble/v1"
@@ -107,41 +105,20 @@ func (s *Settlement) resolve(ctx context.Context, input *pb.RoundInput, void boo
 	digest := credentials.Digest(fmt.Sprintf("%d:%d:%d:%s", input.Mode, input.BaseBetMinor, input.WagerMinor, input.MathFingerprint))
 	ctx, cancel := context.WithTimeout(ctx, 7*time.Second)
 	defer cancel()
-	var resolution *pb.RoundResolution
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		// Serialize resolution and voiding across engine replicas, including the first write.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text, 8129))`, input.RoundId); err != nil {
-			return err
-		}
-		var storedDigest, payload []byte
-		err := tx.QueryRow(ctx, `SELECT input_digest, resolution FROM tumble_engine.round_resolutions WHERE round_id = $1`, input.RoundId).Scan(&storedDigest, &payload)
-		switch {
-		case err == nil:
-			if !bytes.Equal(digest, storedDigest) {
-				return connect.NewError(connect.CodeAlreadyExists, errors.New("round ID is bound to a different wager"))
-			}
-			resolution = &pb.RoundResolution{}
-			return proto.Unmarshal(payload, resolution)
-		case !errors.Is(err, pgx.ErrNoRows):
-			return err
-		}
-
+	payload, err := postgres.Resolve(ctx, s.db, "tumble_engine", input.RoundId, digest, func() ([]byte, error) {
 		if void {
-			resolution = &pb.RoundResolution{Voided: true}
-		} else {
-			resolution, err = s.evaluate(ctx, input)
-			if err != nil {
-				return err
-			}
+			return proto.Marshal(&pb.RoundResolution{Voided: true})
 		}
-		payload, err = proto.Marshal(resolution)
+		resolution, err := s.evaluate(ctx, input)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO tumble_engine.round_resolutions (round_id, input_digest, resolution) VALUES ($1, $2, $3)`, input.RoundId, digest, payload)
-		return err
+		return proto.Marshal(resolution)
 	})
 	if err != nil {
+		if errors.Is(err, postgres.ErrRoundConflict) {
+			return nil, connect.NewError(connect.CodeAlreadyExists, err)
+		}
 		var rpcErr *connect.Error
 		if errors.As(err, &rpcErr) {
 			return nil, rpcErr
@@ -150,6 +127,11 @@ func (s *Settlement) resolve(ctx context.Context, input *pb.RoundInput, void boo
 			return nil, ctx.Err()
 		}
 		s.game.logger.Error("store engine resolution", "round_id", input.RoundId, "error", err)
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("engine storage unavailable"))
+	}
+	resolution := &pb.RoundResolution{}
+	if err := proto.Unmarshal(payload, resolution); err != nil {
+		s.game.logger.Error("read engine resolution", "round_id", input.RoundId, "error", err)
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("engine storage unavailable"))
 	}
 	return resolution, nil
