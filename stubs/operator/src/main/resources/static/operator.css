@@ -1,0 +1,107 @@
+:root {
+  color-scheme: dark;
+  font:
+    16px / 1.45 system-ui,
+    sans-serif;
+  color: #edf1f6;
+  background: #141922;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: min(100%, 1360px);
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 40px);
+}
+
+h1 {
+  margin: 2px 0 6px;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+p {
+  margin: 0;
+  color: #b8c4d4;
+}
+
+.eyebrow {
+  color: #9dedd0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+label {
+  display: grid;
+  flex: 1 1 220px;
+  max-width: 340px;
+  gap: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+input,
+button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  border: 1px solid #526176;
+  color: inherit;
+  background: #202936;
+}
+
+button {
+  border: 0;
+  color: #122920;
+  background: #9dedd0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+#launch-status {
+  min-height: 1.45em;
+  margin: 12px 0;
+}
+
+#game-preview {
+  display: grid;
+  min-height: 200px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid #394657;
+  border-radius: 12px;
+  background: #0e121a;
+}
+
+iframe {
+  display: block;
+  width: 100%;
+  height: max(560px, 75vh);
+  border: 0;
+}
