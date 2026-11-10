@@ -1,0 +1,15 @@
+node_modules/
+dist/
+/build/
+apps/rgs/target/
+stubs/operator/target/
+.nx/
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+.tools/
+.DS_Store
+*.tsbuildinfo
