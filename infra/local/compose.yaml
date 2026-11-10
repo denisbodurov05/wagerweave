@@ -20,13 +20,29 @@ services:
       dockerfile: infra/deploy/Dockerfile.rgs
     environment:
       TUMBLE_ENGINE_URL: http://tumble-engine:9091
+      PLINKO_ENGINE_URL: http://plinko-engine:9092
     expose:
       - '9090'
     depends_on:
       - tumble-engine
+      - plinko-engine
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  plinko-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: plinko
+    expose:
+      - '9092'
+    read_only: true
     cap_drop:
       - ALL
     security_opt:

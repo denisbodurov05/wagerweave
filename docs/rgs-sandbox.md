@@ -47,6 +47,17 @@ The last two lines use `jq` and the macOS `open` command. The launch token is si
 
 The [mock operator](../stubs/operator/README.md) can also issue these launch links and settle wagers through its own wallet when configured for the dedicated seamless operator.
 
+For Plinko in a native sandbox, set `PLINKO_DATABASE_URL` to the same database URL, set `PLINKO_ENGINE_URL=http://127.0.0.1:9092`, and export a separate `PLINKO_ENGINE_TOKEN` for the RGS and Plinko engine before starting the stack. Apply the database migrations through V6 before startup. In Compose, enable `--profile plinko` and use `PLINKO_ENGINE_URL=http://plinko-engine:9092`.
+
+Publish an offer with the same operator credentials you use to launch:
+
+```sh
+plinko_bets=$(seq 100 10 1000 | paste -sd, -)
+operator_rpc PublishOffer "{\"key\":\"plinko\",\"game\":\"plinko\",\"title\":\"Plinko\",\"skin\":\"plinko\",\"baseBetsMinor\":[$plinko_bets],\"modes\":[\"GAME_MODE_NORMAL\"]}"
+```
+
+Launch the `plinko` offer from the QA lobby. Each new offer pins the paytables for Low, Medium, and High risk across 8–16 lines. Every table has an exact theoretical RTP of 96% at each supported $0.10 increment. When a payout falls between cents, the engine rounds up with probability equal to its fractional cent to preserve the expected return. The selected stake is per ball. Each round debits the total stake for 1, 2, 5, or 10 balls and credits their combined payout. Republish an existing Plinko offer and open a new launch to enable the new options.
+
 Buy a feature and play it through. Open **Settings → Open round history** to see each round's start time in your local time zone. Select **Replay** to play the recorded sequence with the original skin. Replay leaves the wallet unchanged. If a wager request is interrupted, use **Check pending round** to look up its status or resubmit its original request ID.
 
 ## Data and recovery
@@ -76,9 +87,19 @@ RGS_TEST_ENGINE_BINARY=/tmp/wagerweave-test-tumble npx nx test rgs
 
 Build the mock operator with `mvn -B -ntp -f stubs/operator/pom.xml package` and set `RGS_TEST_MOCK_OPERATOR_JAR` to the absolute path of `stubs/operator/target/mock-operator.jar` to also test lost debit, credit, and refund responses against the real stub.
 
+Build `./apps/engine/plinko` and set `RGS_TEST_PLINKO_ENGINE_BINARY` to its binary path to test Plinko offer publication, settlement, and replay alongside Tumble.
+
 With the sandbox running, the browser regression test covers a dropped spin response, recovery after a reload, and a Feature Buy replay. Use a disposable sandbox, since the test creates its own player and offer.
 
 ```sh
 PLAYWRIGHT_BASE_URL="$BROWSER_URL" PLAYWRIGHT_SANDBOX_OPERATOR_KEY="$RGS_SANDBOX_OPERATOR_KEY" \
   npx playwright test tests/e2e/sandbox.spec.ts --workers=1
+```
+
+To test a Plinko launch through the Operator Sandbox, point `PLAYWRIGHT_BASE_URL` at the sandbox game client and use the same operator key as the mock operator. The test publishes a temporary offer and verifies batch recovery and round history.
+
+```sh
+PLAYWRIGHT_BASE_URL="$BROWSER_URL" PLAYWRIGHT_SANDBOX_OPERATOR_KEY="$RGS_SANDBOX_OPERATOR_KEY" \
+  PLAYWRIGHT_OPERATOR_SANDBOX_URL=http://127.0.0.1:5175 \
+  npx playwright test tests/e2e/plinko-sandbox.spec.ts --workers=1
 ```

@@ -1,17 +1,18 @@
 FROM golang:1.26-alpine AS build
+ARG GAME=tumble
 WORKDIR /workspace
 COPY go.mod go.sum ./
 RUN go mod download
-COPY apps/engine/tumble ./apps/engine/tumble
+COPY apps/engine/${GAME} ./apps/engine/${GAME}
 COPY libs/contracts/generated/go ./libs/contracts/generated/go
 COPY libs/engine-runtime ./libs/engine-runtime
-COPY libs/games/tumble/math ./libs/games/tumble/math
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./apps/engine/tumble
+COPY libs/games/${GAME}/math ./libs/games/${GAME}/math
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./apps/engine/${GAME}
 
 FROM scratch
 COPY --from=build /server /server
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65532:65532
-ENV ENGINE_ADDR=0.0.0.0:9091 ENGINE_MODE=demo
-EXPOSE 9091
+ENV ENGINE_ADDR=0.0.0.0:9091 PLINKO_ENGINE_ADDR=0.0.0.0:9092 ENGINE_MODE=demo
+EXPOSE 9091 9092
 ENTRYPOINT ["/server"]

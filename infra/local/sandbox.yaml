@@ -40,11 +40,25 @@ services:
       RGS_MODE: sandbox
       RGS_DATABASE_URL: *database-url
       TUMBLE_ENGINE_TOKEN: *engine-token
+      PLINKO_ENGINE_URL: ${PLINKO_ENGINE_URL:-}
+      PLINKO_ENGINE_TOKEN: ${PLINKO_ENGINE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
       tumble-engine:
         condition: service_started
+      plinko-engine:
+        condition: service_started
+        required: false
+  plinko-engine:
+    profiles: ['plinko']
+    environment:
+      ENGINE_MODE: sandbox
+      PLINKO_DATABASE_URL: *database-url
+      PLINKO_ENGINE_TOKEN: ${PLINKO_ENGINE_TOKEN:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   sandbox_pgdata:

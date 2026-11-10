@@ -46,9 +46,9 @@ The Spring Boot RGS is one deployable application. Spring Modulith discovers its
 | `rounds`    | Wager admission, idempotent settlement, recovery, history, and replay                     |
 | `wallet`    | Virtual balances and append-only wallet entries                                           |
 | `audit`     | Operator events and operator-scoped audit history                                         |
-| `engine`    | The private gRPC connection to Tumble                                                     |
+| `engine`    | Private gRPC connections to Tumble and Plinko                                             |
 | `transport` | Operator and player controllers, Spring Security, Connect and gRPC-Web, and health checks |
 
 The modules share PostgreSQL transactions for operations that update several records together. For wager admission, `rounds` asks `sessions` to lock the player and verify the session, asks `catalog` to lock the wager price, and debits through `wallet`. Repositories stay inside their owning modules. Round history uses a read query across the persisted round, offer, and player tables. The [sandbox setup](rgs-sandbox.md) covers the operator workflow.
 
-`apps/engine/` groups independently deployed game engines. Tumble resolves a complete wager per call and stores the decision before returning. A future Crash engine can own a live room and publish its events to the RGS. The RGS is the boundary for operator sessions, wallet settlement, and replay access.
+`apps/engine/` groups independently deployed game engines. Tumble and Plinko each resolve a complete wager per call and store the decision before returning. A published offer pins the game and math release. Plinko records the peg directions and final bucket, which lets the client animate the settled result or replay it. A future Crash engine can own a live room and publish its events to the RGS. The RGS is the boundary for operator sessions, wallet settlement, and replay access.

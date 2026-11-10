@@ -12,6 +12,7 @@ npm run dev
 ```
 
 - Game: http://127.0.0.1:5174
+- Plinko: http://127.0.0.1:5174/?game=plinko
 - Skins: `/?skin=tropical-treats` (default), `/?skin=frosted-feast`, `/?skin=harvest-haven`, or `/?skin=blossom-bounty`
 - RGS: http://127.0.0.1:9090/healthz and http://127.0.0.1:9090/readyz
 - Tumble engine: http://127.0.0.1:9091/healthz
@@ -19,6 +20,11 @@ npm run dev
 The client proxies `/rpc` to the Spring Boot RGS, which calls the Go Tumble engine over native gRPC. Both servers bind loopback by default. Use `RGS_ADDR` and `ENGINE_ADDR` to override the listeners, `TUMBLE_ENGINE_URL` for the RGS upstream, and `RGS_PROXY_TARGET` for the Vite proxy. Vite also honors `ENGINE_PROXY_TARGET` as a fallback for existing configurations. See `.env.example` for defaults.
 
 For authenticated game launches, persisted balances, and Feature Buy replays, follow the [RGS sandbox setup](docs/rgs-sandbox.md).
+
+## Game Lobbies
+
+- Run `npx nx serve demo` for the public demo lobby at http://127.0.0.1:3000. Start the normal demo stack first. The lobby opens the game client at port 5174 by default. Set `NEXT_PUBLIC_DEMO_GAME_URL` before serving or building the lobby to point to another demo client.
+- Run `npx nx serve operator-sandbox` for the local QA lobby at http://127.0.0.1:5175. Start the [mock operator](stubs/operator/README.md) and publish an offer first. The lobby proxies launches to port 8181 by default. Set `OPERATOR_SANDBOX_MOCK_URL` to use a different mock operator. Staff login and balance editing are pending, so run this lobby on loopback.
 
 ## Workspace Commands
 
@@ -46,18 +52,21 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | Location                     | Owns                                                             |
 | ---------------------------- | ---------------------------------------------------------------- |
 | `apps/client`                | Browser entry point and Vite configuration                       |
+| `apps/demo`                  | Public Next.js game catalog and demo launches                    |
+| `apps/operator-sandbox`      | Local React QA lobby for mock-operator launches                  |
 | `apps/rgs`                   | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/engine/tumble`         | Tumble RPC handlers, wager checks, outcome evaluation            |
+| `apps/engine/`               | Go Tumble and Plinko RPC services                                |
 | `apps/math`                  | Simulation CLI and reporting                                     |
 | `libs/games/tumble/math`     | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend` | Tumble state, playback, rendering, dialogs, seasonal skins       |
+| `libs/games/plinko`          | Plinko math profile and animated pegboard                        |
 | `libs/frontend-runtime`      | Skin schema/resolution, asset loading, audio, translations       |
 | `libs/engine-runtime`        | Randomness, opaque credentials, and PostgreSQL connections       |
 | `libs/contracts`             | Versioned Protobuf schema and generated bindings                 |
 | `stubs/operator`             | Local mock operator for player launches and wallet scenarios     |
 | `infra`                      | Local container setup and deployment build definitions           |
 
-Backoffice, crash, and plinko remain placeholders. Original sibling repositories were not changed or imported as nested Git repositories. No frontend code imports the private weight profile: the build exports only the public paytable, version, and RTP target to the rules screen.
+Backoffice and crash remain placeholders. Original sibling repositories were not changed or imported as nested Git repositories. No frontend code imports the private Tumble weight profile: the build exports only the public paytable, version, and RTP target to the rules screen.
 
 See [Architecture](docs/architecture.md), [Skin Configuration](docs/skins.md), and [Production Readiness](docs/production-readiness.md).
 
