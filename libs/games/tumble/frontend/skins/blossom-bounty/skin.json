@@ -1,0 +1,823 @@
+{
+  "meta": {
+    "name": "blossom-bounty",
+    "version": "1.0.0",
+    "schemaVersion": "2.0.0",
+    "title": "Blossom Bounty"
+  },
+  "assets": {
+    "basePath": "assets",
+    "atlases": {
+      "standardSymbols": "atlases/standard_symbols.json"
+    },
+    "images": {
+      "background": "assets/background.png",
+      "board": "assets/ui/board-cherrywood.svg",
+      "logo": "assets/logo.png",
+      "featureBuyPanel": "assets/ui/panel-feature.svg",
+      "doubleChancePanel": "assets/ui/panel-chance.svg",
+      "spinButton": "assets/ui/button-spin.svg",
+      "autoplayButton": "assets/ui/button-autoplay.svg",
+      "winAmountBox": "",
+      "modalFrame": "",
+      "controlDock": "assets/ui/control-dock.svg",
+      "buyButton": "assets/ui/button-buy.svg",
+      "minusButton": "assets/ui/button-minus.svg",
+      "plusButton": "assets/ui/button-plus.svg",
+      "soundButton": "assets/ui/button-sound.svg",
+      "settingsButton": "assets/ui/button-settings.svg",
+      "infoButton": "assets/ui/button-info.svg",
+      "toggleOff": "assets/ui/toggle-off.svg",
+      "toggleOn": "assets/ui/toggle-on.svg",
+      "controlDockSlim": "assets/ui/control-dock-slim.svg",
+      "mobilePanel": "assets/ui/panel-mobile.svg",
+      "mobileStats": "assets/ui/stats-mobile.svg",
+      "winAnnouncementAmount": "assets/ui/wins/win-amount.svg"
+    }
+  },
+  "grid": {
+    "cols": 6,
+    "rows": 5
+  },
+  "canvas": {
+    "width": 1600,
+    "height": 1060
+  },
+  "theme": {
+    "background": "#173C33",
+    "backgroundImage": "assets/background.png",
+    "font": {
+      "family": "Arial, sans-serif",
+      "color": "#FFF4DE"
+    },
+    "backgroundBlur": 0,
+    "ui": {
+      "surface": "#234A3C",
+      "border": "#D8AC91",
+      "accent": "#F1ACC4",
+      "onAccent": "#173C33"
+    }
+  },
+  "layout": {
+    "board": {
+      "anchor": "center",
+      "offsetX": 140,
+      "offsetY": -14.908450704225345,
+      "image": "assets/ui/board-cherrywood.svg",
+      "width": 948.6,
+      "height": 670.1830985915493,
+      "cells": {
+        "size": 109.03999999999999,
+        "gapX": 41.307042253521146,
+        "gapY": 5.6108732394366285,
+        "offsetX": 43.91239436619712,
+        "offsetY": 51.269802816901404
+      }
+    },
+    "logo": {
+      "image": "assets/logo.png",
+      "anchor": "center",
+      "offsetX": 0,
+      "offsetY": -397.96946778529804,
+      "scale": 0.32673267326732675
+    },
+    "ui": {
+      "sidePanels": {
+        "featureBuy": {
+          "offsetX": -254,
+          "offsetY": -43.9659515534767,
+          "width": 230,
+          "height": 192.66233766233765,
+          "asset": "featureBuyPanel",
+          "priceButton": {
+            "asset": "buyButton"
+          }
+        },
+        "doubleChance": {
+          "offsetX": -254,
+          "offsetY": 166.0340484465233,
+          "width": 230,
+          "height": 342.2721598002497,
+          "asset": "doubleChancePanel",
+          "toggleOff": {
+            "asset": "toggleOff"
+          },
+          "toggleOn": {
+            "asset": "toggleOn"
+          }
+        }
+      },
+      "controls": {
+        "spin": {
+          "anchor": "bottomLeft",
+          "left": 1190,
+          "bottom": 90,
+          "width": 222,
+          "height": 150.6306027820711,
+          "asset": "spinButton"
+        },
+        "betDecrease": {
+          "anchor": "bottomLeft",
+          "left": 650,
+          "bottom": 90,
+          "width": 60,
+          "height": 60,
+          "asset": "minusButton"
+        },
+        "betIncrease": {
+          "anchor": "bottomLeft",
+          "left": 875,
+          "bottom": 90,
+          "width": 60,
+          "height": 60,
+          "asset": "plusButton"
+        },
+        "autoplay": {
+          "anchor": "bottomLeft",
+          "left": 1400,
+          "bottom": 90,
+          "width": 166,
+          "height": 45.81140117208311,
+          "asset": "autoplayButton"
+        },
+        "sound": {
+          "anchor": "bottomLeft",
+          "left": 125,
+          "bottom": 90,
+          "width": 64,
+          "height": 64,
+          "asset": "soundButton"
+        },
+        "settings": {
+          "anchor": "bottomLeft",
+          "left": 210,
+          "bottom": 90,
+          "width": 64,
+          "height": 64,
+          "asset": "settingsButton"
+        },
+        "rules": {
+          "anchor": "bottomLeft",
+          "left": 295,
+          "bottom": 90,
+          "width": 64,
+          "height": 64,
+          "asset": "infoButton"
+        }
+      },
+      "readouts": {
+        "credit": {
+          "label": {
+            "x": 415,
+            "y": 930,
+            "textKey": "hud.credit"
+          },
+          "value": {
+            "x": 415,
+            "y": 963
+          }
+        },
+        "bet": {
+          "label": {
+            "x": 705,
+            "y": 930,
+            "textKey": "hud.bet"
+          },
+          "value": {
+            "x": 705,
+            "y": 963
+          }
+        },
+        "win": {
+          "label": {
+            "x": 970,
+            "y": 930,
+            "textKey": "hud.win"
+          },
+          "value": {
+            "x": 970,
+            "y": 963
+          }
+        }
+      },
+      "winMessage": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "label": {
+          "text": "WIN:",
+          "textKey": "hud.win",
+          "style": "winMessage.label"
+        },
+        "value": {
+          "format": "{value}$",
+          "style": "winMessage.value"
+        }
+      },
+      "dock": {
+        "anchor": "bottomLeft",
+        "left": 800,
+        "bottom": 90,
+        "width": 1480,
+        "height": 137.59375,
+        "asset": "controlDockSlim",
+        "dividers": [
+          20.60810810810811,
+          36.486486486486484,
+          59.32432432432433
+        ]
+      }
+    }
+  },
+  "symbols": {
+    "format": "spritesheet",
+    "map": {
+      "1": {
+        "name": "Strawberry",
+        "category": "standard",
+        "frame": "1.png",
+        "scale": 1.1
+      },
+      "2": {
+        "name": "Cherries",
+        "category": "standard",
+        "frame": "2.png",
+        "scale": 1.1
+      },
+      "3": {
+        "name": "Apricot",
+        "category": "standard",
+        "frame": "3.png",
+        "scale": 1.1
+      },
+      "4": {
+        "name": "Blueberries",
+        "category": "standard",
+        "frame": "4.png",
+        "scale": 1.1
+      },
+      "5": {
+        "name": "Raspberry",
+        "category": "standard",
+        "frame": "5.png",
+        "scale": 1.1
+      },
+      "6": {
+        "name": "Green Apple",
+        "category": "standard",
+        "frame": "6.png",
+        "scale": 1.1
+      },
+      "7": {
+        "name": "Lemon",
+        "category": "standard",
+        "frame": "7.png",
+        "scale": 1.1
+      },
+      "8": {
+        "name": "Purple Plum",
+        "category": "standard",
+        "frame": "8.png",
+        "scale": 1.1
+      },
+      "9": {
+        "name": "Peach",
+        "category": "standard",
+        "frame": "9.png",
+        "scale": 1.1
+      },
+      "10": {
+        "name": "Blossom Bouquet",
+        "category": "scatter",
+        "frame": "10.png",
+        "scale": 1.16
+      },
+      "11": {
+        "name": "X2",
+        "category": "multiplier"
+      },
+      "12": {
+        "name": "X3",
+        "category": "multiplier"
+      },
+      "13": {
+        "name": "X4",
+        "category": "multiplier"
+      },
+      "14": {
+        "name": "X5",
+        "category": "multiplier"
+      },
+      "15": {
+        "name": "X6",
+        "category": "multiplier"
+      },
+      "16": {
+        "name": "X8",
+        "category": "multiplier"
+      },
+      "17": {
+        "name": "X10",
+        "category": "multiplier"
+      },
+      "18": {
+        "name": "X12",
+        "category": "multiplier"
+      },
+      "19": {
+        "name": "X15",
+        "category": "multiplier"
+      },
+      "20": {
+        "name": "X20",
+        "category": "multiplier"
+      },
+      "21": {
+        "name": "X25",
+        "category": "multiplier"
+      },
+      "22": {
+        "name": "X50",
+        "category": "multiplier"
+      },
+      "23": {
+        "name": "X100",
+        "category": "multiplier"
+      }
+    },
+    "atlasUrl": "atlases/standard_symbols.json",
+    "multiplierImage": "assets/multiplier.webp"
+  },
+  "timing": {
+    "explosion": 320,
+    "fall": 260,
+    "drop": 310,
+    "tickPause": 280,
+    "matchFlash": 160
+  },
+  "textStyles": {
+    "readout": {
+      "label": {
+        "fontFamily": "Arial",
+        "fontSize": 19,
+        "fill": "#F1ACC4",
+        "fontWeight": "bold"
+      },
+      "value": {
+        "fontFamily": "Arial",
+        "fontSize": 34,
+        "fill": "#FFF4DE",
+        "fontWeight": "bold"
+      }
+    },
+    "winMessage": {
+      "label": {
+        "fontFamily": "sans-serif",
+        "fontSize": 19,
+        "fill": "#F1ACC4",
+        "stroke": "#234A3C",
+        "strokeWidth": 4,
+        "fontWeight": "bold"
+      },
+      "value": {
+        "fontFamily": "sans-serif",
+        "fontSize": 19,
+        "fill": "#FFF4DE",
+        "stroke": "#234A3C",
+        "strokeWidth": 4,
+        "fontWeight": "bold"
+      }
+    },
+    "tumbleWinPopup": {
+      "fontFamily": "sans-serif",
+      "fontSize": 36,
+      "fill": "#FFF4DE",
+      "stroke": "#173C33",
+      "strokeWidth": 5,
+      "fontWeight": "bold"
+    }
+  },
+  "animations": {
+    "match": {
+      "default": "pulsePopFade"
+    },
+    "drop": {
+      "default": "gravitySettle"
+    },
+    "tumbleWinPopup": {
+      "duration": 700
+    }
+  },
+  "winScreens": {
+    "duration": 3600,
+    "backdropOpacity": 0.28,
+    "defaultAmountBox": {
+      "asset": "winAnnouncementAmount"
+    },
+    "tiers": [
+      {
+        "threshold": 2,
+        "id": "tier1",
+        "color": "#9DAF78",
+        "image": "assets/ui/wins/nice-win.svg"
+      },
+      {
+        "threshold": 5,
+        "id": "tier2",
+        "color": "#E2B47E",
+        "image": "assets/ui/wins/big-win.svg"
+      },
+      {
+        "threshold": 10,
+        "id": "tier3",
+        "color": "#F0ACBD",
+        "image": "assets/ui/wins/mega-win.svg"
+      },
+      {
+        "threshold": 25,
+        "id": "tier4",
+        "color": "#EFA6C4",
+        "image": "assets/ui/wins/epic-win.svg"
+      },
+      {
+        "threshold": 50,
+        "id": "tier5",
+        "color": "#F8CB74",
+        "image": "assets/ui/wins/grand-win.svg"
+      }
+    ]
+  },
+  "modals": {
+    "featureBuyConfirm": {
+      "type": "confirmation",
+      "asset": "modalFrame",
+      "titleKey": "modal.featureBuy.title",
+      "bodyKey": "modal.featureBuy.body",
+      "bodyTemplate": "ARE YOU SURE YOU WANT TO PURCHASE {spins} FREE SPINS AT THE COST OF {cost}?",
+      "yesButton": {
+        "asset": "modalYesButton"
+      },
+      "noButton": {
+        "asset": "modalNoButton"
+      }
+    },
+    "freeSpinsIntro": {
+      "type": "prompt",
+      "asset": "modalFrame",
+      "titleKey": "modal.freeSpinsIntro.title",
+      "bodyKey": "modal.freeSpinsIntro.body",
+      "bodyTemplate": "YOU HAVE WON {spins} FREE SPINS",
+      "continueMode": "clickAnywhere"
+    },
+    "freeSpinsOutro": {
+      "type": "prompt",
+      "asset": "modalFrame",
+      "titleKey": "modal.freeSpinsOutro.title",
+      "bodyKey": "modal.freeSpinsOutro.body",
+      "bodyTemplate": "YOU HAVE WON {amount} IN {spins} FREE SPINS",
+      "continueMode": "clickAnywhere",
+      "amountBox": {
+        "asset": "winAmountBox"
+      }
+    }
+  },
+  "announcements": {
+    "freeSpinsEntry": {
+      "duration": 2000
+    },
+    "bonusTotal": {
+      "duration": 2500
+    }
+  },
+  "sounds": {
+    "soundtrack": {
+      "src": "assets/audio/orchard-picnic.wav",
+      "volume": 0.55
+    },
+    "featureSoundtrack": {
+      "src": "assets/audio/flower-market.wav",
+      "volume": 0.55
+    },
+    "controls": {
+      "hover": {
+        "src": "assets/audio/blossom-hover.wav",
+        "volume": 0.24
+      },
+      "click": {
+        "src": "assets/audio/cherrywood-click.wav",
+        "volume": 0.44
+      }
+    },
+    "spin": {
+      "src": "assets/audio/petal-spin.wav",
+      "volume": 0.43
+    },
+    "match": {
+      "src": "assets/audio/blossom-match.wav",
+      "volume": 0.49
+    },
+    "explosion": {
+      "src": "assets/audio/petal-burst.wav",
+      "volume": 0.43
+    },
+    "multiplierMatch": {
+      "src": "assets/audio/multiplier-gather.wav",
+      "volume": 0.58
+    },
+    "multiplierExplosion": {
+      "src": "assets/audio/multiplier-bloom.wav",
+      "volume": 0.64
+    },
+    "freeSpinsIntro": {
+      "src": "assets/audio/feature-arrival.wav",
+      "volume": 0.5
+    },
+    "freeSpinsOutro": {
+      "src": "assets/audio/feature-complete.wav",
+      "volume": 0.46
+    },
+    "win": {
+      "tier1": {
+        "src": "assets/audio/nice-win.wav",
+        "volume": 0.47
+      },
+      "tier2": {
+        "src": "assets/audio/big-win.wav",
+        "volume": 0.49
+      },
+      "tier3": {
+        "src": "assets/audio/mega-win.wav",
+        "volume": 0.51
+      },
+      "tier4": {
+        "src": "assets/audio/epic-win.wav",
+        "volume": 0.53
+      },
+      "tier5": {
+        "src": "assets/audio/grand-win.wav",
+        "volume": 0.5499999999999999
+      }
+    }
+  },
+  "paytable": {
+    "enabled": false,
+    "pages": []
+  },
+  "responsive": {
+    "compact": {
+      "maxWidth": 759,
+      "priority": 10,
+      "canvas": {
+        "width": 720,
+        "height": 1240
+      },
+      "layout": {
+        "board": {
+          "width": 647.28,
+          "height": 457.30140845070423,
+          "offsetX": 0,
+          "offsetY": -187.34929577464789,
+          "cells": {
+            "size": 74.40376470588235,
+            "gapX": 28.1859817729909,
+            "gapY": 3.828595857497935,
+            "offsetX": 29.963751449875655,
+            "offsetY": 34.98410074565038
+          }
+        },
+        "logo": {
+          "scale": 0.2871287128712871,
+          "offsetY": -286.21008714038777
+        },
+        "ui": {
+          "sidePanels": {
+            "featureBuy": {
+              "offsetX": 2,
+              "offsetY": 476,
+              "width": 311.64,
+              "height": 164,
+              "asset": "mobilePanel"
+            },
+            "doubleChance": {
+              "offsetX": 333.64,
+              "offsetY": 476,
+              "width": 311.64,
+              "height": 164,
+              "asset": "mobilePanel"
+            }
+          },
+          "dock": {
+            "left": 360,
+            "bottom": 310,
+            "width": 680,
+            "height": 120,
+            "dividers": [
+              35.294117647058826,
+              70.58823529411765
+            ],
+            "asset": "mobileStats"
+          },
+          "controls": {
+            "spin": {
+              "left": 360,
+              "bottom": 150,
+              "width": 202,
+              "height": 137.06027820710975
+            },
+            "betDecrease": {
+              "left": 216,
+              "bottom": 150,
+              "width": 84,
+              "height": 84
+            },
+            "betIncrease": {
+              "left": 504,
+              "bottom": 150,
+              "width": 84,
+              "height": 84
+            },
+            "sound": {
+              "left": 70,
+              "bottom": 60,
+              "width": 84,
+              "height": 84
+            },
+            "settings": {
+              "left": 170,
+              "bottom": 60,
+              "width": 84,
+              "height": 84
+            },
+            "rules": {
+              "left": 270,
+              "bottom": 60,
+              "width": 84,
+              "height": 84
+            },
+            "autoplay": {
+              "left": 360,
+              "bottom": 36,
+              "width": 250,
+              "height": 68.99307405434203
+            }
+          },
+          "readouts": {
+            "credit": {
+              "label": {
+                "x": 60,
+                "y": 898
+              },
+              "value": {
+                "x": 60,
+                "y": 930
+              }
+            },
+            "bet": {
+              "label": {
+                "x": 316,
+                "y": 898
+              },
+              "value": {
+                "x": 316,
+                "y": 930
+              }
+            },
+            "win": {
+              "label": {
+                "x": 538,
+                "y": 898
+              },
+              "value": {
+                "x": 538,
+                "y": 930
+              }
+            }
+          }
+        }
+      },
+      "textStyles": {
+        "readout": {
+          "label": {
+            "fontSize": 18
+          },
+          "value": {
+            "fontSize": 28
+          }
+        }
+      }
+    },
+    "shortLandscape": {
+      "minWidth": 760,
+      "maxHeight": 500,
+      "priority": 20,
+      "canvas": {
+        "width": 1600,
+        "height": 800
+      },
+      "layout": {
+        "board": {
+          "width": 725.4,
+          "height": 512.4929577464789,
+          "offsetX": 100,
+          "offsetY": -48.753521126760575,
+          "cells": {
+            "size": 83.3835294117647,
+            "gapX": 31.58773819386911,
+            "gapY": 4.290667771333892,
+            "offsetX": 33.58006628003313,
+            "offsetY": 39.20631980115991
+          }
+        },
+        "logo": {
+          "scale": 0.17326732673267325,
+          "offsetY": -278.01507201162303
+        },
+        "ui": {
+          "sidePanels": {
+            "featureBuy": {
+              "offsetX": -224,
+              "offsetY": -38.833834173874415,
+              "width": 200,
+              "height": 167.53246753246754
+            },
+            "doubleChance": {
+              "offsetX": -224,
+              "offsetY": 151.1661658261256,
+              "width": 200,
+              "height": 297.6279650436954
+            }
+          },
+          "controls": {
+            "betIncrease": {
+              "left": 890,
+              "width": 92,
+              "height": 92
+            },
+            "betDecrease": {
+              "width": 92,
+              "height": 92,
+              "left": 670
+            },
+            "sound": {
+              "width": 92,
+              "height": 92
+            },
+            "settings": {
+              "width": 92,
+              "height": 92
+            },
+            "rules": {
+              "width": 92,
+              "height": 92
+            },
+            "spin": {
+              "left": 1170
+            },
+            "autoplay": {
+              "width": 176,
+              "height": 92
+            }
+          },
+          "readouts": {
+            "credit": {
+              "label": {
+                "x": 415,
+                "y": 670
+              },
+              "value": {
+                "x": 415,
+                "y": 703
+              }
+            },
+            "bet": {
+              "label": {
+                "x": 740,
+                "y": 670
+              },
+              "value": {
+                "x": 740,
+                "y": 703
+              }
+            },
+            "win": {
+              "label": {
+                "x": 980,
+                "y": 670
+              },
+              "value": {
+                "x": 980,
+                "y": 703
+              }
+            }
+          },
+          "dock": {
+            "dividers": [
+              20.60810810810811,
+              36.486486486486484,
+              60.47297297297297
+            ]
+          }
+        }
+      }
+    }
+  }
+}

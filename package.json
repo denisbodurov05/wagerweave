@@ -1,0 +1,58 @@
+{
+  "name": "wagerweave",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "apps/client",
+    "libs/contracts",
+    "libs/frontend-runtime",
+    "libs/games/tumble/frontend"
+  ],
+  "scripts": {
+    "dev": "nx run-many -t serve -p engine-tumble rgs client --parallel=3",
+    "build": "nx run-many -t build",
+    "test": "nx run-many -t test",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "generate": "node tools/generate-game-info.mjs && nx run contracts:generate",
+    "test:e2e": "nx run client:e2e --output-style=stream",
+    "math": "nx run math:simulate",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.10.0",
+    "@connectrpc/connect": "^2.1.1",
+    "@connectrpc/connect-web": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "pixi.js": "8.18.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "zustand": "5.0.14"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.66.0",
+    "@bufbuild/protoc-gen-es": "^2.10.0",
+    "@eslint/js": "10.0.1",
+    "@nx/eslint-plugin": "24.0.3",
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^24.12.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "6.0.1",
+    "eslint": "10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.6.0",
+    "nx": "24.0.3",
+    "prettier": "3.9.10",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.59.2",
+    "vite": "8.0.12",
+    "vitest": "^4.0.0"
+  }
+}

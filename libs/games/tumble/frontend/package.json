@@ -1,0 +1,13 @@
+{
+  "name": "@wagerweave/tumble-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./TumbleGame.tsx"
+  },
+  "dependencies": {
+    "@wagerweave/frontend-runtime": "*",
+    "@wagerweave/contracts": "*"
+  }
+}

@@ -1,0 +1,187 @@
+import { Code, ConnectError, createClient } from '@connectrpc/connect';
+import { GameMode } from '@wagerweave/contracts';
+import {
+  PlayerService,
+  RoundStatus,
+  type Offer,
+  type Round,
+  type Session,
+} from '@wagerweave/contracts/rgs';
+import { gameTransport, rpcBaseURL } from './client';
+import type { SpinRequest } from './types';
+
+const sessionKey = 'wagerweave.sandbox.session';
+const pendingKey = 'wagerweave.sandbox.pending';
+
+type Intent = { requestId: string; mode: GameMode; baseBetMinor: number };
+
+function storedIntent(): Intent | null {
+  const raw = sessionStorage.getItem(pendingKey);
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<Intent> | null;
+    if (
+      value &&
+      typeof value.requestId === 'string' &&
+      /^[\da-f-]{36}$/i.test(value.requestId) &&
+      (value.mode === GameMode.NORMAL ||
+        value.mode === GameMode.DOUBLE_CHANCE ||
+        value.mode === GameMode.FEATURE_BUY) &&
+      typeof value.baseBetMinor === 'number' &&
+      Number.isSafeInteger(value.baseBetMinor) &&
+      value.baseBetMinor > 0
+    ) {
+      return { requestId: value.requestId, mode: value.mode, baseBetMinor: value.baseBetMinor };
+    }
+  } catch {
+    // A stale browser entry can be recovered through server-side round history.
+  }
+  sessionStorage.removeItem(pendingKey);
+  return null;
+}
+
+export function dollars(minor: bigint) {
+  const amount = Number(minor);
+  if (!Number.isSafeInteger(amount)) throw new Error('Balance is outside the display range');
+  return amount / 100;
+}
+
+export type SandboxAccount = ReturnType<typeof account>;
+
+function account(token: string, session: Session & { offer: Offer }) {
+  const api = createClient(PlayerService, gameTransport());
+  const options = { headers: { Authorization: `Bearer ${token}` }, timeoutMs: 13_000 };
+  const bets = session.offer.wagers
+    .filter((w) => w.mode === GameMode.NORMAL)
+    .map((w) => dollars(w.baseBetMinor));
+  if (bets.length === 0) throw new Error('This sandbox offer has no available stakes.');
+  let pendingRoundId = session.pendingRound?.id;
+
+  function observe(round: Round | undefined): Round {
+    if (!round?.summary)
+      throw new Error('Could not verify the round. Check its status before spinning again.');
+    if (round.summary.status === RoundStatus.PENDING) pendingRoundId = round.summary.id;
+    else {
+      pendingRoundId = undefined;
+      sessionStorage.removeItem(pendingKey);
+    }
+    return round;
+  }
+
+  async function submit(intent: Intent): Promise<Round> {
+    try {
+      const response = await api.spin(
+        { ...intent, baseBetMinor: BigInt(intent.baseBetMinor) },
+        options,
+      );
+      return observe(response.round);
+    } catch (error) {
+      if (
+        error instanceof ConnectError &&
+        [
+          Code.InvalidArgument,
+          Code.AlreadyExists,
+          Code.FailedPrecondition,
+          Code.Unauthenticated,
+        ].includes(error.code)
+      ) {
+        sessionStorage.removeItem(pendingKey);
+        if (error.code === Code.FailedPrecondition) {
+          const current = await api.getSession({}, options).catch(() => null);
+          pendingRoundId = current?.session?.pendingRound?.id;
+        }
+      }
+      throw error;
+    }
+  }
+
+  return {
+    session,
+    bets,
+    hasPending: () => !!pendingRoundId || storedIntent() !== null,
+    cost: (bet: number, mode: GameMode) => {
+      const wager = session.offer.wagers.find(
+        (w) => w.mode === mode && dollars(w.baseBetMinor) === bet,
+      );
+      return wager ? dollars(wager.wagerMinor) : undefined;
+    },
+    spin: async (request: SpinRequest) => {
+      if (pendingRoundId || storedIntent())
+        throw new Error('Check the pending round before starting another spin.');
+      const intent: Intent = {
+        requestId: crypto.randomUUID(),
+        mode: request.mode as GameMode,
+        baseBetMinor: Math.round(request.bet * 100),
+      };
+      sessionStorage.setItem(pendingKey, JSON.stringify(intent));
+      return submit(intent);
+    },
+    resume: async () => {
+      if (pendingRoundId)
+        return observe((await api.getRound({ roundId: pendingRoundId }, options)).round);
+      const intent = storedIntent();
+      if (!intent) throw new Error('There is no pending round to check.');
+      return submit(intent);
+    },
+    history: (beforeRoundId: string, signal?: AbortSignal) =>
+      api.listRounds({ beforeRoundId }, { ...options, signal }),
+    getRound: (roundId: string, signal?: AbortSignal) =>
+      api.getRound({ roundId }, { ...options, signal }),
+  };
+}
+
+export async function openSandbox(): Promise<SandboxAccount | null> {
+  const url = new URL(window.location.href);
+  const launch = new URLSearchParams(url.hash.slice(1)).get('launch');
+  if (launch !== null) {
+    sessionStorage.removeItem(sessionKey);
+    sessionStorage.removeItem(pendingKey);
+    const api = createClient(PlayerService, gameTransport());
+    try {
+      const { sessionToken, session } = await api.redeemLaunch(
+        { launchToken: launch },
+        { timeoutMs: 10_000 },
+      );
+      if (!sessionToken || !session?.offer)
+        throw new Error('The launch did not return a valid session.');
+      sessionStorage.setItem(sessionKey, sessionToken);
+      return account(sessionToken, { ...session, offer: session.offer });
+    } finally {
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    }
+  }
+
+  const saved = sessionStorage.getItem(sessionKey);
+  if (!saved) {
+    const response = await fetch(`${rpcBaseURL().replace(/\/$/, '')}/healthz`, {
+      signal: AbortSignal.timeout(1500),
+    })
+      .then((response) => (response.ok ? (response.json() as Promise<{ mode?: string }>) : null))
+      .catch(() => null);
+    if (response?.mode === 'sandbox')
+      throw new Error('Open a sandbox launch link from your operator to play.');
+    return null;
+  }
+
+  const api = createClient(PlayerService, gameTransport());
+  try {
+    const { session } = await api.getSession(
+      {},
+      { headers: { Authorization: `Bearer ${saved}` }, timeoutMs: 10_000 },
+    );
+    if (!session?.offer) throw new Error('The sandbox session is incomplete.');
+    return account(saved, { ...session, offer: session.offer });
+  } catch (error) {
+    if (error instanceof ConnectError && error.code === Code.Unimplemented) {
+      sessionStorage.removeItem(sessionKey);
+      sessionStorage.removeItem(pendingKey);
+      return null;
+    }
+    if (error instanceof ConnectError && error.code === Code.Unauthenticated) {
+      sessionStorage.removeItem(sessionKey);
+      sessionStorage.removeItem(pendingKey);
+      throw new Error('Your sandbox session expired. Open a new launch link.', { cause: error });
+    }
+    throw error;
+  }
+}

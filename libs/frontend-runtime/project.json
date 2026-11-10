@@ -1,0 +1,24 @@
+{
+  "name": "frontend-runtime",
+  "root": "libs/frontend-runtime",
+  "sourceRoot": "libs/frontend-runtime",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": [],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run libs/frontend-runtime",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/frontend-runtime",
+        "cwd": "."
+      }
+    }
+  }
+}

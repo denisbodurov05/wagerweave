@@ -1,0 +1,24 @@
+{
+  "name": "tumble-frontend",
+  "root": "libs/games/tumble/frontend",
+  "sourceRoot": "libs/games/tumble/frontend",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": ["frontend-runtime", "contracts"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run libs/games/tumble/frontend",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/games/tumble/frontend",
+        "cwd": "."
+      }
+    }
+  }
+}

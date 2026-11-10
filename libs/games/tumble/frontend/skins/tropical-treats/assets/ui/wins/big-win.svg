@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="162" viewBox="0 0 468 162" role="img" aria-label="Big Win">
+  <defs>
+    <linearGradient id="frame" x2="0" y2="1">
+      <stop stop-color="#ffe191"/>
+      <stop offset="1" stop-color="#b96419"/>
+    </linearGradient>
+    <linearGradient id="face" x2="0" y2="1">
+      <stop stop-color="#fff8df"/>
+      <stop offset="1" stop-color="#ffe097"/>
+    </linearGradient>
+    <path id="sign" d="M71 23Q234 8 397 23Q420 26 431 45L444 66Q454 81 444 96L431 117Q420 136 397 139Q234 154 71 139Q48 136 37 117L24 96Q14 81 24 66L37 45Q48 26 71 23Z"/>
+    <path id="frond" d="M0 0C2-23 20-41 42-42C31-33 26-21 24-11C19-13 17-15 16-18C13-8 7-2 0 0Z"/>
+    <g id="flower">
+      <path d="M0-2C-21-7-15-20-7-18Q1-20 0-6C5-23 19-18 17-10Q17-5 4-2C24-4 25 9 15 11Q7 13 3 3C14 23 0 26-5 19Q-8 14-2 4C-20 18-29 4-20-2Q-12-8 0-2Z" fill="#fff0bb" stroke="#cc8635" stroke-width="1.4"/>
+      <circle r="4.5" fill="#e5a02f"/>
+    </g>
+    <clipPath id="face-clip"><use href="#sign"/></clipPath>
+  </defs>
+  <use href="#sign" transform="translate(0 4)" fill="#663922" opacity=".58"/>
+  <use href="#sign" fill="url(#face)"/>
+  <g clip-path="url(#face-clip)">
+    <path d="M38 107Q78 93 117 106T198 107T279 107T360 106T440 100V145H38Z" fill="#e5a333" opacity=".21"/>
+    <path d="M78 120Q109 109 145 117T219 118T290 118T385 118M157 43Q179 37 201 43M267 43Q289 37 311 43" fill="none" stroke="#e5a333" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+    <path d="M224 43Q234 33 244 43Q234 51 224 43Z" fill="#e5a333" opacity=".7"/>
+  </g>
+  <use href="#sign" fill="none" stroke="#663922" stroke-width="8" stroke-linejoin="round"/>
+  <use href="#sign" fill="none" stroke="url(#frame)" stroke-width="5.4" stroke-linejoin="round"/>
+  <g>
+    <use href="#frond" transform="translate(47 102) rotate(-45) scale(1.4)" fill="#43876b" stroke="#246249" stroke-width="1"/>
+    <use href="#frond" transform="translate(48 103) rotate(30) scale(1.18)" fill="#79af63" stroke="#36754c" stroke-width="1"/>
+    <use href="#frond" transform="translate(45 105) rotate(-103) scale(.9)" fill="#8dba6c" stroke="#36754c" stroke-width="1"/>
+    <path d="M46 103Q49 67 74 40M45 103Q76 94 94 68" fill="none" stroke="#d9de8b" stroke-width="1.2" opacity=".7"/>
+    <use href="#flower" transform="translate(52 98) rotate(-15) scale(.95)"/>
+    <circle cx="74" cy="113" r="4" fill="#e5a333" stroke="#fff5d4" stroke-width="1"/>
+    
+  </g>
+  <g transform="translate(468 0) scale(-1 1)">
+    <use href="#frond" transform="translate(47 102) rotate(-45) scale(1.4)" fill="#43876b" stroke="#246249" stroke-width="1"/>
+    <use href="#frond" transform="translate(48 103) rotate(30) scale(1.18)" fill="#79af63" stroke="#36754c" stroke-width="1"/>
+    <use href="#frond" transform="translate(45 105) rotate(-103) scale(.9)" fill="#8dba6c" stroke="#36754c" stroke-width="1"/>
+    <path d="M46 103Q49 67 74 40M45 103Q76 94 94 68" fill="none" stroke="#d9de8b" stroke-width="1.2" opacity=".7"/>
+    <use href="#flower" transform="translate(52 98) rotate(-15) scale(.95)"/>
+    <circle cx="74" cy="113" r="4" fill="#e5a333" stroke="#fff5d4" stroke-width="1"/>
+    
+  </g>
+  <text x="234" y="96" text-anchor="middle" font-family="Arial Rounded MT Bold, Trebuchet MS, Arial, sans-serif" font-size="41" font-weight="bold" fill="#17454b" stroke="#fff8df" stroke-width="1.4" paint-order="stroke">BIG WIN</text>
+</svg>

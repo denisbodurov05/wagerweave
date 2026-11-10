@@ -1,0 +1,12 @@
+node_modules
+dist
+.nx
+.tools
+package-lock.json
+libs/contracts/generated
+libs/games/tumble/math/profiles
+libs/games/tumble/frontend/generated
+**/assets/**
+**/atlases/**
+playwright-report
+test-results

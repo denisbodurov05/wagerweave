@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="468" height="162" viewBox="0 0 468 162" role="img" aria-label="Epic Win">
+  <defs>
+    <linearGradient id="frame" x2="0" y2="1">
+      <stop stop-color="#edfaff"/>
+      <stop offset="1" stop-color="#699cc7"/>
+    </linearGradient>
+    <linearGradient id="face" x2="0" y2="1">
+      <stop stop-color="#ecfffb"/>
+      <stop offset="1" stop-color="#a8e5dc"/>
+    </linearGradient>
+    <path id="sign" d="M65 26L113 17L161 20L234 11L307 20L355 17L403 26L436 47L451 81L436 115L403 136L355 145L307 142L234 151L161 142L113 145L65 136L32 115L17 81L32 47Z"/>
+    <g id="branch" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0V-25M-8-18L0-10L8-18M-6-25L0-20L6-25"/>
+    </g>
+    <g id="snow">
+      <use href="#branch"/><use href="#branch" transform="rotate(60)"/>
+      <use href="#branch" transform="rotate(120)"/><use href="#branch" transform="rotate(180)"/>
+      <use href="#branch" transform="rotate(240)"/><use href="#branch" transform="rotate(300)"/>
+    </g>
+    <clipPath id="face-clip"><use href="#sign"/></clipPath>
+  </defs>
+  <use href="#sign" transform="translate(0 4)" fill="#254970" opacity=".58"/>
+  <use href="#sign" fill="url(#face)"/>
+  <g clip-path="url(#face-clip)">
+    <path d="M24 113L115 103L166 122L234 108L308 121L355 104L445 113V151H24Z" fill="#79d5c8" opacity=".24"/>
+    <path d="M79 37L118 31L162 34L234 25L306 34L350 31L389 37M127 121L168 127L234 132L300 127L341 121" fill="none" stroke="#fff" stroke-width="2.4" stroke-opacity=".65" stroke-linecap="round"/>
+    <path d="M229 43L234 35L239 43L234 51Z" fill="#79d5c8"/>
+  </g>
+  <use href="#sign" fill="none" stroke="#254970" stroke-width="8" stroke-linejoin="round"/>
+  <use href="#sign" fill="none" stroke="url(#frame)" stroke-width="5.4" stroke-linejoin="round"/>
+  <g>
+    <path d="M19 105L27 66L47 46L65 61L78 104L60 125L36 125Z" fill="#79afd3" stroke="#f2fbff" stroke-width="2"/>
+    <path d="M27 66L49 76L47 46L65 61L61 95L78 104L60 125L50 107L19 105Z" fill="#bce4f7" opacity=".78"/>
+    <path d="M49 76L61 95L50 107L36 125L36 95Z" fill="#5187b6" opacity=".68"/>
+    <use href="#snow" transform="translate(50 85) scale(.83)" stroke="#315d88" stroke-width="6"/>
+    <use href="#snow" transform="translate(50 85) scale(.83)" stroke="#fcfeff" stroke-width="3.3"/>
+    <use href="#snow" transform="translate(81 38) scale(.41)" stroke="#79d5c8" stroke-width="4"/>
+  </g>
+  <g transform="translate(468 0) scale(-1 1)">
+    <path d="M19 105L27 66L47 46L65 61L78 104L60 125L36 125Z" fill="#79afd3" stroke="#f2fbff" stroke-width="2"/>
+    <path d="M27 66L49 76L47 46L65 61L61 95L78 104L60 125L50 107L19 105Z" fill="#bce4f7" opacity=".78"/>
+    <path d="M49 76L61 95L50 107L36 125L36 95Z" fill="#5187b6" opacity=".68"/>
+    <use href="#snow" transform="translate(50 85) scale(.83)" stroke="#315d88" stroke-width="6"/>
+    <use href="#snow" transform="translate(50 85) scale(.83)" stroke="#fcfeff" stroke-width="3.3"/>
+    <use href="#snow" transform="translate(81 38) scale(.41)" stroke="#79d5c8" stroke-width="4"/>
+  </g>
+  <text x="234" y="96" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="39" font-weight="bold" fill="#183b61" stroke="#ecfffb" stroke-width="1.4" paint-order="stroke">EPIC WIN</text>
+</svg>
