@@ -1,0 +1,153 @@
+package com.wagerweave.rgs.rounds.repositories;
+
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.wagerweave.rgs.ProtoTime;
+import com.wagerweave.rgs.sessions.api.PlayerIdentity;
+import io.grpc.Status;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import rgs.v1.Rgs.Round;
+import rgs.v1.Rgs.RoundStatus;
+import rgs.v1.Rgs.RoundSummary;
+import tumble.v1.Tumble.SpinResponse;
+
+@Repository
+@ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
+public class RoundReadRepository {
+
+    private static final String SELECT_ROUND = """
+            SELECT r.id, r.operator_id, r.player_id, p.external_reference, o.key AS offer_key, r.offer_revision,
+                   v.skin_key, v.skin_version, r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor,
+                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor
+            FROM rgs.rounds r
+            JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
+            JOIN rgs.offers o ON o.id = r.offer_id
+            JOIN rgs.offer_revisions v ON v.offer_id = r.offer_id AND v.revision = r.offer_revision
+            """;
+
+    private static final String HISTORY_SCOPE = """
+            WHERE r.operator_id = :operator AND r.player_id = COALESCE(CAST(:player AS uuid), r.player_id)
+              AND (:reference = '' OR p.external_reference = :reference)
+            """;
+
+    public record StoredRound(UUID id, UUID operator, UUID player, String reference, RoundSummary summary,
+            Long balance) {
+    }
+
+    private final JdbcClient db;
+
+    public RoundReadRepository(JdbcClient db) {
+        this.db = db;
+    }
+
+    public RoundSummary pending(PlayerIdentity identity) {
+        return db.sql(SELECT_ROUND + " WHERE r.operator_id = ? AND r.player_id = ? AND r.status = 'pending'")
+            .params(identity.operator(), identity.player())
+            .query(RoundReadRepository::row)
+            .optional()
+            .map(StoredRound::summary)
+            .orElse(null);
+    }
+
+    public List<RoundSummary> list(UUID operator, UUID player, String reference, UUID cursor, int limit) {
+        OffsetDateTime created = null;
+        if (cursor != null) {
+            created = db.sql(SELECT_ROUND + HISTORY_SCOPE + " AND r.id = :cursor")
+                .param("operator", operator)
+                .param("player", player)
+                .param("reference", reference)
+                .param("cursor", cursor)
+                .query((rs, n) -> rs.getObject("created_at", OffsetDateTime.class))
+                .optional()
+                .orElseThrow(() -> Status.NOT_FOUND.withDescription("history cursor not found").asRuntimeException());
+        }
+        return db.sql(SELECT_ROUND + HISTORY_SCOPE + """
+                AND (CAST(:created AS timestamptz) IS NULL OR (r.created_at, r.id) < (:created, :cursor))
+                ORDER BY r.created_at DESC, r.id DESC LIMIT :limit
+                """)
+            .param("operator", operator)
+            .param("player", player)
+            .param("reference", reference)
+            .param("created", created)
+            .param("cursor", cursor)
+            .param("limit", limit)
+            .query((rs, n) -> row(rs, n).summary())
+            .list();
+    }
+
+    public StoredRound find(UUID operator, UUID player, UUID round) {
+        return db.sql(SELECT_ROUND + """
+                WHERE r.operator_id = :operator AND r.id = :round
+                  AND r.player_id = COALESCE(CAST(:player AS uuid), r.player_id)
+                """)
+            .param("operator", operator)
+            .param("round", round)
+            .param("player", player)
+            .query(RoundReadRepository::row)
+            .optional()
+            .orElseThrow(() -> Status.NOT_FOUND.withDescription("round not found").asRuntimeException());
+    }
+
+    public Round read(StoredRound stored) {
+        Round.Builder response = Round.newBuilder().setSummary(stored.summary());
+        if (stored.balance() != null) {
+            response.setBalanceAfterMinor(stored.balance());
+        }
+        if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED) {
+            SpinResponse playback = db.sql("SELECT format_version, playback FROM rgs.round_results WHERE round_id = ?")
+                .param(stored.id())
+                .query((rs, n) -> {
+                    if (rs.getInt("format_version") != 1) {
+                        throw new SQLException("Unsupported playback format");
+                    }
+                    try {
+                        return SpinResponse.parseFrom(rs.getBytes("playback"));
+                    }
+                    catch (InvalidProtocolBufferException error) {
+                        throw new SQLException("Invalid stored playback", error);
+                    }
+                })
+                .single();
+            response.setPlayback(playback);
+        }
+        return response.build();
+    }
+
+    private static StoredRound row(ResultSet rs, int row) throws SQLException {
+        UUID id = rs.getObject("id", UUID.class);
+        RoundStatus status = switch (rs.getString("status")) {
+            case "pending" -> RoundStatus.ROUND_STATUS_PENDING;
+            case "settled" -> RoundStatus.ROUND_STATUS_SETTLED;
+            case "rejected" -> RoundStatus.ROUND_STATUS_REJECTED;
+            case "voided" -> RoundStatus.ROUND_STATUS_VOIDED;
+            default -> throw new SQLException("Unknown round status");
+        };
+        RoundSummary.Builder summary = RoundSummary.newBuilder()
+            .setId(id.toString())
+            .setOfferKey(rs.getString("offer_key"))
+            .setOfferRevision(rs.getInt("offer_revision"))
+            .setSkin(rs.getString("skin_key"))
+            .setSkinVersion(rs.getString("skin_version"))
+            .setModeValue(rs.getInt("mode"))
+            .setBaseBetMinor(rs.getLong("base_bet_minor"))
+            .setWagerMinor(rs.getLong("wager_minor"))
+            .setPayoutMinor(rs.getLong("payout_minor"))
+            .setCurrency(rs.getString("currency"))
+            .setStatus(status)
+            .setMathFingerprint(rs.getString("math_fingerprint"))
+            .setCreatedAt(ProtoTime.from(rs.getObject("created_at", OffsetDateTime.class)));
+        OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
+        if (completed != null) {
+            summary.setCompletedAt(ProtoTime.from(completed));
+        }
+        return new StoredRound(id, rs.getObject("operator_id", UUID.class), rs.getObject("player_id", UUID.class),
+                rs.getString("external_reference"), summary.build(), rs.getObject("balance_after_minor", Long.class));
+    }
+
+}

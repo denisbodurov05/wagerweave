@@ -1,0 +1,97 @@
+package com.wagerweave.rgs.rounds.repositories;
+
+import com.wagerweave.rgs.sessions.api.PlayerIdentity;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
+public class RoundWriteRepository {
+
+    public record Previous(UUID id, UUID offer, int mode, long bet) {
+    }
+
+    public record Settlement(String status, Long balance) {
+    }
+
+    private final JdbcClient db;
+
+    public RoundWriteRepository(JdbcClient db) {
+        this.db = db;
+    }
+
+    public Optional<Previous> previous(PlayerIdentity actor, UUID requestId) {
+        return db.sql("""
+                SELECT id, offer_id, mode, base_bet_minor FROM rgs.rounds
+                WHERE operator_id = ? AND player_id = ? AND request_id = ?
+                """)
+            .params(actor.operator(), actor.player(), requestId)
+            .query((rs, n) -> new Previous(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3),
+                    rs.getLong(4)))
+            .optional();
+    }
+
+    public boolean hasPending(PlayerIdentity actor) {
+        return db.sql("""
+                SELECT EXISTS (SELECT 1 FROM rgs.rounds WHERE operator_id = ? AND player_id = ? AND status = 'pending')
+                """).params(actor.operator(), actor.player()).query(Boolean.class).single();
+    }
+
+    public UUID open(PlayerIdentity actor, UUID requestId, int mode, long baseBet, long wager) {
+        return db
+            .sql("""
+                    INSERT INTO rgs.rounds
+                        (operator_id, player_id, session_id, offer_id, offer_revision, request_id, mode, base_bet_minor, wager_minor)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                    """)
+            .params(actor.operator(), actor.player(), actor.id(), actor.offer(), actor.revision(), requestId, mode,
+                    baseBet, wager)
+            .query(UUID.class)
+            .single();
+    }
+
+    public void saveDebitBalance(UUID round, long balance) {
+        db.sql("UPDATE rgs.rounds SET balance_after_minor = ? WHERE id = ?").params(balance, round).update();
+    }
+
+    public List<UUID> dueForRecovery() {
+        return db.sql("""
+                SELECT id FROM rgs.rounds WHERE status = 'pending' AND next_attempt_at <= now()
+                ORDER BY next_attempt_at, id LIMIT 8
+                """).query(UUID.class).list();
+    }
+
+    public Optional<UUID> claimAttempt(UUID round) {
+        return db.sql("""
+                UPDATE rgs.rounds SET attempts = attempts + 1,
+                    next_attempt_at = now() + make_interval(secs => LEAST(120, 10 * (1 << LEAST(attempts, 4))))
+                WHERE id = ? AND status = 'pending' AND next_attempt_at <= now()
+                RETURNING operator_id
+                """).param(round).query(UUID.class).optional();
+    }
+
+    public Settlement lockForSettlement(UUID round) {
+        return db.sql("SELECT status, balance_after_minor FROM rgs.rounds WHERE id = ? FOR UPDATE")
+            .param(round)
+            .query((rs, n) -> new Settlement(rs.getString(1), rs.getObject(2, Long.class)))
+            .single();
+    }
+
+    public void savePlayback(UUID round, byte[] playback) {
+        db.sql("INSERT INTO rgs.round_results (round_id, format_version, playback) VALUES (?, 1, ?)")
+            .params(round, playback)
+            .update();
+    }
+
+    public void complete(UUID round, String status, long payout, long balance) {
+        db.sql("""
+                UPDATE rgs.rounds SET status = ?, payout_minor = ?, balance_after_minor = ?, completed_at = now()
+                WHERE id = ?
+                """).params(status, payout, balance, round).update();
+    }
+
+}

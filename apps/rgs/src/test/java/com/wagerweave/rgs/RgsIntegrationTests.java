@@ -1,0 +1,528 @@
+package com.wagerweave.rgs;
+
+import io.grpc.ManagedChannel;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
+import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
+import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
+import io.grpc.stub.MetadataUtils;
+import io.grpc.stub.StreamObserver;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import rgs.v1.Rgs.*;
+import tumble.v1.Tumble;
+import tumble.v1.Tumble.GameMode;
+import tumble.v1.TumbleServiceGrpc;
+import tumble.v1.TumbleSettlementServiceGrpc;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static rgs.v1.OperatorServiceGrpc.*;
+import static rgs.v1.PlayerServiceGrpc.*;
+
+class RgsIntegrationTests {
+
+    @Test
+    void demoRoundPassesThroughRgs() throws Exception {
+        var result = Tumble.SpinResponse.newBuilder()
+            .setSpinId("engine-round")
+            .setBaseBet(2)
+            .setBetCharged(200)
+            .setTotalWin(12)
+            .setMathVersion("test-profile")
+            .setMathFingerprint("test-fingerprint")
+            .setBonus(Tumble.BonusResult.newBuilder()
+                .setTriggered(true)
+                .addRounds(Tumble.FreeSpinRound.newBuilder().setTotalWin(12)))
+            .build();
+        var demo = new TumbleServiceGrpc.TumbleServiceImplBase() {
+            @Override
+            public void health(Tumble.HealthRequest request, StreamObserver<Tumble.HealthResponse> response) {
+                reply(response, () -> Tumble.HealthResponse.newBuilder().setOk(true).setDemo(true).build());
+            }
+
+            @Override
+            public void spin(Tumble.SpinRequest request, StreamObserver<Tumble.SpinResponse> response) {
+                if (request.getBet() != 2 || request.getMode() != GameMode.GAME_MODE_FEATURE_BUY) {
+                    response.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+                    return;
+                }
+                reply(response, () -> result);
+            }
+        };
+        Server engine = NettyServerBuilder.forAddress(new InetSocketAddress("127.0.0.1", 0))
+            .addService(demo)
+            .build()
+            .start();
+        try (var rgs = new RgsTestSupport("demo", "", endpoint(engine), "")) {
+            var request = Tumble.SpinRequest.newBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).setBet(2).build();
+            assertEquals(result, rgs.call(TumbleServiceGrpc.getSpinMethod(), null, request));
+            assertCode(Status.Code.INVALID_ARGUMENT,
+                    () -> rgs.call(TumbleServiceGrpc.getSpinMethod(), null, request.toBuilder().setBet(3).build()));
+            engine.shutdownNow().awaitTermination(3, TimeUnit.SECONDS);
+            assertEquals(200, rgs.status("/healthz"));
+            assertEquals(503, rgs.status("/readyz"));
+            assertCode(Status.Code.UNAVAILABLE, () -> rgs.call(TumbleServiceGrpc.getSpinMethod(), null, request));
+        }
+        finally {
+            engine.shutdownNow();
+        }
+    }
+
+    @Test
+    void sandboxSessionsAndAuditStayScopedToTheOperator() throws Exception {
+        var sandbox = Sandbox.configured();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
+            String otherOperator = operator(jdbc);
+            try (var engine = sandbox.startEngine(); var rgs = sandbox.startRgs(engine.endpoint())) {
+                publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL));
+                publish(rgs, otherOperator, List.of(GameMode.GAME_MODE_NORMAL));
+                String first = launch(rgs, operator, "player-a").getSessionToken();
+                String second = launch(rgs, operator, "player-a").getSessionToken();
+                String other = launch(rgs, otherOperator, "player-a").getSessionToken();
+                var pendingLaunch = issueLaunch(rgs, operator, "player-a");
+
+                assertCode(Status.Code.UNAUTHENTICATED,
+                        () -> rgs.call(getListOffersMethod(), first, ListOffersRequest.getDefaultInstance()));
+                assertCode(Status.Code.UNAUTHENTICATED, () -> session(rgs, operator));
+                rgs.call(getEndSessionMethod(), first, EndSessionRequest.getDefaultInstance());
+                assertCode(Status.Code.UNAUTHENTICATED, () -> session(rgs, first));
+                assertTrue(session(rgs, second).hasSession());
+                assertCode(Status.Code.ALREADY_EXISTS, () -> rotate(rgs, operator, otherOperator));
+                String replacement = Tokens.issue();
+                rotate(rgs, operator, replacement);
+                assertCode(Status.Code.UNAUTHENTICATED,
+                        () -> rgs.call(getListOffersMethod(), operator, ListOffersRequest.getDefaultInstance()));
+
+                var revoked = rgs.call(getRevokePlayerSessionsMethod(), replacement,
+                        RevokePlayerSessionsRequest.newBuilder().setPlayerReference("player-a").build());
+                assertEquals(2, revoked.getRevokedCount());
+                assertCode(Status.Code.UNAUTHENTICATED, () -> session(rgs, second));
+                assertCode(Status.Code.UNAUTHENTICATED, () -> redeem(rgs, pendingLaunch));
+                assertTrue(session(rgs, other).hasSession());
+
+                var page = rgs.call(getListOperatorEventsMethod(), replacement,
+                        ListOperatorEventsRequest.newBuilder().setLimit(1).build());
+                assertEquals(1, page.getEventsCount());
+                assertEquals("player.sessions_revoked", page.getEvents(0).getAction());
+                assertEquals(page.getEvents(0).getId(), page.getNextBeforeEventId());
+                var older = rgs.call(getListOperatorEventsMethod(), replacement,
+                        ListOperatorEventsRequest.newBuilder().setBeforeEventId(page.getNextBeforeEventId()).build());
+                assertEquals(List.of("operator.credential_rotated", "offer.published"),
+                        older.getEventsList().stream().map(OperatorEvent::getAction).toList());
+                assertEquals(0, older.getEvents(0).getDetails().getFieldsCount());
+                var otherAudit = rgs.call(getListOperatorEventsMethod(), otherOperator,
+                        ListOperatorEventsRequest.getDefaultInstance());
+                assertEquals(List.of("offer.published"),
+                        otherAudit.getEventsList().stream().map(OperatorEvent::getAction).toList());
+            }
+        }
+    }
+
+    @Test
+    void sandboxRecoversCommittedOutcomeAndVoidsAnUnresolvedRound() throws Exception {
+        var sandbox = Sandbox.configured();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
+            String otherOperator = operator(jdbc);
+            var request = SpinRequest.newBuilder()
+                .setRequestId(UUID.randomUUID().toString())
+                .setBaseBetMinor(100)
+                .setMode(GameMode.GAME_MODE_FEATURE_BUY)
+                .build();
+            String session;
+            String roundId;
+            Tumble.RoundResolution committed;
+            try (var engine = sandbox.startEngine();
+                    var proxy = new EngineFault(engine.endpoint(), sandbox.engineToken(), true);
+                    var rgs = sandbox.startRgs(proxy.endpoint())) {
+                var offer = publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL, GameMode.GAME_MODE_DOUBLE_CHANCE,
+                        GameMode.GAME_MODE_FEATURE_BUY));
+                assertEquals(1, offer.getRevision());
+                assertTrue(offer.getEnabled());
+                assertTrue(offer.getWagersList()
+                    .stream()
+                    .anyMatch(wager -> wager.getBaseBetMinor() == 50
+                            && wager.getMode() == GameMode.GAME_MODE_DOUBLE_CHANCE && wager.getWagerMinor() == 63));
+                var launch = launch(rgs, operator, "player-a");
+                assertEquals(1_000_000, launch.getSession().getBalanceMinor());
+                assertEquals("blossom-bounty", launch.getSession().getOffer().getSkin());
+                session = launch.getSessionToken();
+                try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+                    var first = threads.submit(() -> spin(rgs, session, request));
+                    var second = threads.submit(() -> spin(rgs, session, request));
+                    var accepted = first.get();
+                    var duplicate = second.get();
+                    assertEquals(accepted, duplicate);
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, accepted.getSummary().getStatus());
+                    assertEquals(990_000, accepted.getBalanceAfterMinor());
+                    roundId = accepted.getSummary().getId();
+                }
+                committed = proxy.committed;
+                assertNotNull(committed);
+                assertTrue(committed.getPlayback().getBonus().getAwardedSpins() >= 10);
+            }
+
+            try (var engine = sandbox.startEngine()) {
+                Round settled;
+                String reissued;
+                var roundRequest = GetRoundRequest.newBuilder().setRoundId(roundId).build();
+                var detailRequest = GetOperatorRoundRequest.newBuilder().setRoundId(roundId).build();
+                try (var rgs = sandbox.startRgs(engine.endpoint())) {
+                    settled = awaitSettlement(rgs, session, roundRequest);
+                    assertEquals(committed.getPlayback(), settled.getPlayback());
+                    assertEquals(990_000 + committed.getPayoutMinor(), settled.getBalanceAfterMinor());
+                    var relaunched = launch(rgs, operator, "player-a");
+                    reissued = relaunched.getSessionToken();
+                    assertEquals(settled.getBalanceAfterMinor(), relaunched.getSession().getBalanceMinor());
+                    assertEquals(settled, spin(rgs, reissued, request));
+                    assertCode(Status.Code.ALREADY_EXISTS,
+                            () -> spin(rgs, reissued, request.toBuilder().setBaseBetMinor(50).build()));
+                    var entries = rgs.call(getGetOperatorRoundMethod(), operator, detailRequest).getWalletEntriesList();
+                    assertEquals(List.of("debit", "credit"), entries.stream().map(WalletEntry::getKind).toList());
+                    assertEquals(-10_000, entries.get(0).getAmountMinor());
+                    assertEquals(committed.getPayoutMinor(), entries.get(1).getAmountMinor());
+                    String stranger = launch(rgs, operator, "player-b").getSessionToken();
+                    assertCode(Status.Code.NOT_FOUND, () -> rgs.call(getGetRoundMethod(), stranger, roundRequest));
+                    assertCode(Status.Code.NOT_FOUND,
+                            () -> rgs.call(getGetOperatorRoundMethod(), otherOperator, detailRequest));
+                    enableOffer(rgs, operator, false);
+                    assertCode(Status.Code.FAILED_PRECONDITION, () -> spin(rgs, reissued, standardSpin()));
+                    enableOffer(rgs, operator, true);
+                }
+                try (var proxy = new EngineFault(engine.endpoint(), sandbox.engineToken(), false);
+                        var rgs = sandbox.startRgs(proxy.endpoint())) {
+                    var pending = spin(rgs, reissued, standardSpin());
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, pending.getSummary().getStatus());
+                    String voidId = pending.getSummary().getId();
+                    var voidRequest = VoidRoundRequest.newBuilder()
+                        .setRoundId(voidId)
+                        .setReason("sandbox engine timeout")
+                        .build();
+                    for (int attempt = 0; attempt < 2; attempt++) {
+                        var voided = rgs.call(getVoidRoundMethod(), operator, voidRequest).getRound();
+                        assertEquals(RoundStatus.ROUND_STATUS_VOIDED, voided.getSummary().getStatus());
+                        assertEquals(settled.getBalanceAfterMinor(), voided.getBalanceAfterMinor());
+                    }
+                    var detail = rgs.call(getGetOperatorRoundMethod(), operator,
+                            detailRequest.toBuilder().setRoundId(voidId).build());
+                    assertEquals(List.of("debit", "rollback"),
+                            detail.getWalletEntriesList().stream().map(WalletEntry::getKind).toList());
+                    var page = rgs.call(getListRoundsMethod(), reissued,
+                            ListRoundsRequest.newBuilder().setLimit(1).build());
+                    assertEquals(List.of(voidId), page.getRoundsList().stream().map(RoundSummary::getId).toList());
+                    assertEquals(voidId, page.getNextBeforeRoundId());
+                    var older = rgs.call(getListRoundsMethod(), reissued,
+                            ListRoundsRequest.newBuilder().setBeforeRoundId(voidId).build());
+                    assertEquals(List.of(roundId), older.getRoundsList().stream().map(RoundSummary::getId).toList());
+                    assertTrue(older.getNextBeforeRoundId().isEmpty());
+                }
+            }
+        }
+    }
+
+    @Test
+    void seamlessWalletRecoversLostDebitPayoutAndRefundResponses() throws Exception {
+        var sandbox = Sandbox.configured();
+        String stubJar = System.getenv("RGS_TEST_MOCK_OPERATOR_JAR");
+        assumeTrue(stubJar != null && !stubJar.isBlank(), "Set RGS_TEST_MOCK_OPERATOR_JAR to the mock operator jar");
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = "test-only-seamless-operator-credential";
+            SandboxDatabaseSetup.bootstrapSeamlessOperator(jdbc, operator);
+            String reference = "Test/José + #" + UUID.randomUUID();
+            var wager = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
+            try (var wallet = RgsTestSupport.MockWallet.start(stubJar); var engine = sandbox.startEngine()) {
+                String session;
+                String roundId;
+                try (var rgs = sandbox.startRgs(engine.endpoint(), wallet)) {
+                    publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL, GameMode.GAME_MODE_FEATURE_BUY));
+                    var launch = launch(rgs, operator, reference);
+                    session = launch.getSessionToken();
+                    assertEquals(1_000_000, launch.getSession().getBalanceMinor());
+                    var pending = spin(rgs, session, wager);
+                    roundId = pending.getSummary().getId();
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, pending.getSummary().getStatus());
+                    assertFalse(pending.hasBalanceAfterMinor());
+                    assertEquals(990_000, wallet.balance(reference));
+                    assertEquals(0, jdbc.sql("""
+                            SELECT count(*) FROM tumble_engine.round_resolutions WHERE round_id = ?
+                            """).param(UUID.fromString(roundId)).query(Long.class).single());
+                }
+
+                Round settled;
+                try (var rgs = sandbox.startRgs(engine.endpoint(), wallet)) {
+                    retryNow(jdbc, roundId);
+                    spin(rgs, session, wager);
+                    awaitWalletOperation(jdbc, roundId, "credit");
+                    retryNow(jdbc, roundId);
+                    settled = awaitSettlement(rgs, session, GetRoundRequest.newBuilder().setRoundId(roundId).build());
+                    assertEquals(990_000 + settled.getSummary().getPayoutMinor(), settled.getBalanceAfterMinor());
+                    assertEquals(settled.getBalanceAfterMinor(), wallet.balance(reference));
+                    assertEquals(settled.getBalanceAfterMinor(), session(rgs, session).getSession().getBalanceMinor());
+                    assertEquals(settled, spin(rgs, session, wager));
+                    assertWalletEntries(rgs, operator, roundId, List.of("debit", "credit"));
+                }
+
+                try (var proxy = new EngineFault(engine.endpoint(), sandbox.engineToken(), false);
+                        var rgs = sandbox.startRgs(proxy.endpoint(), wallet)) {
+                    var request = standardSpin();
+                    String voidId = spin(rgs, session, request).getSummary().getId();
+                    retryNow(jdbc, voidId);
+                    spin(rgs, session, request);
+                    awaitWalletOperation(jdbc, voidId, "debit");
+                    // Wait for the round update as the recovery worker may own the
+                    // attempt.
+                    var detailRequest = GetRoundRequest.newBuilder().setRoundId(voidId).build();
+                    long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+                    while (!rgs.call(getGetRoundMethod(), session, detailRequest).getRound().hasBalanceAfterMinor()) {
+                        assertTrue(System.nanoTime() < deadline, "Debit was not confirmed");
+                        Thread.sleep(50);
+                    }
+                    var voidRequest = VoidRoundRequest.newBuilder().setRoundId(voidId).setReason("test refund").build();
+                    assertCode(Status.Code.UNAVAILABLE, () -> rgs.call(getVoidRoundMethod(), operator, voidRequest));
+                    assertEquals(settled.getBalanceAfterMinor(), wallet.balance(reference));
+                    var voided = rgs.call(getVoidRoundMethod(), operator, voidRequest).getRound();
+                    assertEquals(RoundStatus.ROUND_STATUS_VOIDED, voided.getSummary().getStatus());
+                    assertEquals(settled.getBalanceAfterMinor(), voided.getBalanceAfterMinor());
+                    assertWalletEntries(rgs, operator, voidId, List.of("debit", "rollback"));
+                }
+                assertEquals(0, jdbc.sql("""
+                        SELECT count(*) FROM sandbox_wallet.accounts a
+                        JOIN rgs.operators o ON o.id = a.operator_id WHERE o.seamless_wallet
+                        """).query(Long.class).single());
+            }
+        }
+    }
+
+    private static void retryNow(JdbcClient jdbc, String round) {
+        jdbc.sql("UPDATE rgs.rounds SET next_attempt_at = now() WHERE id = ?").param(UUID.fromString(round)).update();
+    }
+
+    private static void awaitWalletOperation(JdbcClient jdbc, String round, String kind) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (System.nanoTime() < deadline) {
+            if (jdbc.sql("""
+                    SELECT EXISTS (SELECT 1 FROM rgs.seamless_wallet_operations WHERE round_id = ? AND kind = ?)
+                    """).params(UUID.fromString(round), kind).query(Boolean.class).single()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        fail("No wallet operation recorded for " + kind);
+    }
+
+    private static void assertWalletEntries(RgsTestSupport rgs, String operator, String round, List<String> kinds)
+            throws Exception {
+        var request = GetOperatorRoundRequest.newBuilder().setRoundId(round).build();
+        var entries = rgs.call(getGetOperatorRoundMethod(), operator, request).getWalletEntriesList();
+        assertEquals(kinds, entries.stream().map(WalletEntry::getKind).toList());
+        assertEquals(kinds.stream().map(kind -> round + ":" + kind).toList(),
+                entries.stream().map(WalletEntry::getReference).toList());
+    }
+
+    private static String operator(JdbcClient jdbc) {
+        String token = Tokens.issue();
+        SandboxDatabaseSetup.bootstrapOperator(jdbc, "test-" + UUID.randomUUID(), token);
+        return token;
+    }
+
+    private static Offer publish(RgsTestSupport rgs, String operator, List<GameMode> modes) throws Exception {
+        return rgs
+            .call(getPublishOfferMethod(), operator,
+                    PublishOfferRequest.newBuilder()
+                        .setKey("spring")
+                        .setTitle("Spring Tumble")
+                        .setSkin("blossom-bounty")
+                        .addAllBaseBetsMinor(List.of(50L, 100L))
+                        .addAllModes(modes)
+                        .build())
+            .getOffer();
+    }
+
+    private static void enableOffer(RgsTestSupport rgs, String operator, boolean enabled) throws Exception {
+        rgs.call(getSetOfferEnabledMethod(), operator,
+                SetOfferEnabledRequest.newBuilder().setKey("spring").setEnabled(enabled).build());
+    }
+
+    private static LaunchResponse issueLaunch(RgsTestSupport rgs, String operator, String player) throws Exception {
+        return rgs.call(getLaunchMethod(), operator,
+                LaunchRequest.newBuilder().setOfferKey("spring").setPlayerReference(player).build());
+    }
+
+    private static RedeemLaunchResponse launch(RgsTestSupport rgs, String operator, String player) throws Exception {
+        var issued = issueLaunch(rgs, operator, player);
+        var session = redeem(rgs, issued);
+        assertCode(Status.Code.UNAUTHENTICATED, () -> redeem(rgs, issued));
+        return session;
+    }
+
+    private static RedeemLaunchResponse redeem(RgsTestSupport rgs, LaunchResponse issued) throws Exception {
+        return rgs.call(getRedeemLaunchMethod(), null,
+                RedeemLaunchRequest.newBuilder().setLaunchToken(issued.getLaunchToken()).build());
+    }
+
+    private static GetSessionResponse session(RgsTestSupport rgs, String player) throws Exception {
+        return rgs.call(getGetSessionMethod(), player, GetSessionRequest.getDefaultInstance());
+    }
+
+    private static void rotate(RgsTestSupport rgs, String operator, String replacement) throws Exception {
+        rgs.call(getRotateCredentialMethod(), operator,
+                RotateCredentialRequest.newBuilder().setReplacementCredential(replacement).build());
+    }
+
+    private static SpinRequest standardSpin() {
+        return SpinRequest.newBuilder().setRequestId(UUID.randomUUID().toString()).setBaseBetMinor(100).build();
+    }
+
+    private static Round spin(RgsTestSupport rgs, String player, SpinRequest request) throws Exception {
+        return rgs.call(getSpinMethod(), player, request).getRound();
+    }
+
+    private static Round awaitSettlement(RgsTestSupport rgs, String session, GetRoundRequest request) throws Exception {
+        long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (System.nanoTime() < deadline) {
+            var round = rgs.call(getGetRoundMethod(), session, request).getRound();
+            if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED) {
+                return round;
+            }
+            Thread.sleep(150);
+        }
+        return fail("Recovery did not settle the pending round");
+    }
+
+    private static void assertCode(Status.Code code, org.junit.jupiter.api.function.Executable call) {
+        assertEquals(code, assertThrows(StatusRuntimeException.class, call).getStatus().getCode());
+    }
+
+    private static String endpoint(Server server) {
+        return "http://127.0.0.1:" + server.getPort();
+    }
+
+    private static <T> void reply(StreamObserver<T> response, Supplier<T> result) {
+        try {
+            response.onNext(result.get());
+            response.onCompleted();
+        }
+        catch (StatusRuntimeException error) {
+            response.onError(error);
+        }
+    }
+
+    private record Sandbox(String databaseUrl, String engineBinary, String engineToken) {
+
+        static Sandbox configured() {
+            String databaseUrl = System.getenv("RGS_TEST_DATABASE_URL");
+            String engineBinary = System.getenv("RGS_TEST_ENGINE_BINARY");
+            assumeTrue(databaseUrl != null && !databaseUrl.isBlank() && engineBinary != null && !engineBinary.isBlank(),
+                    "Set RGS_TEST_DATABASE_URL and RGS_TEST_ENGINE_BINARY to run sandbox tests");
+            return new Sandbox(databaseUrl, engineBinary, Tokens.issue());
+        }
+
+        RgsTestSupport.Engine startEngine() throws Exception {
+            return RgsTestSupport.Engine.start(engineBinary, databaseUrl, engineToken);
+        }
+
+        RgsTestSupport startRgs(String engine) {
+            return new RgsTestSupport("sandbox", databaseUrl, engine, engineToken);
+        }
+
+        RgsTestSupport startRgs(String engine, RgsTestSupport.MockWallet wallet) {
+            return new RgsTestSupport("sandbox", databaseUrl, engine, engineToken,
+                    "--RGS_SEAMLESS_WALLET_URL=" + wallet.endpoint(), "--RGS_SEAMLESS_WALLET_TOKEN=" + wallet.token());
+        }
+    }
+
+    private static final class EngineFault extends TumbleSettlementServiceGrpc.TumbleSettlementServiceImplBase
+            implements AutoCloseable {
+
+        private final ManagedChannel channel;
+
+        private final TumbleSettlementServiceGrpc.TumbleSettlementServiceBlockingStub upstream;
+
+        private final Server server;
+
+        private final boolean loseResponse;
+
+        private volatile Tumble.RoundResolution committed;
+
+        EngineFault(String endpoint, String token, boolean loseResponse) throws Exception {
+            var uri = URI.create(endpoint);
+            channel = NettyChannelBuilder.forAddress(uri.getHost(), uri.getPort()).usePlaintext().build();
+            var headers = new io.grpc.Metadata();
+            headers.put(io.grpc.Metadata.Key.of("authorization", io.grpc.Metadata.ASCII_STRING_MARSHALLER),
+                    "Bearer " + token);
+            upstream = TumbleSettlementServiceGrpc.newBlockingStub(channel)
+                .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
+            this.loseResponse = loseResponse;
+            try {
+                server = NettyServerBuilder.forAddress(new InetSocketAddress("127.0.0.1", 0))
+                    .addService(this)
+                    .build()
+                    .start();
+            }
+            catch (Exception error) {
+                channel.shutdownNow();
+                throw error;
+            }
+        }
+
+        String endpoint() {
+            return RgsIntegrationTests.endpoint(server);
+        }
+
+        @Override
+        public void quoteWager(Tumble.QuoteWagerRequest request, StreamObserver<Tumble.QuoteWagerResponse> response) {
+            reply(response, () -> upstream.quoteWager(request));
+        }
+
+        @Override
+        public synchronized void resolveRound(Tumble.ResolveRoundRequest request,
+                StreamObserver<Tumble.ResolveRoundResponse> response) {
+            if (!loseResponse) {
+                response.onError(
+                        Status.UNAVAILABLE.withDescription("test: interrupted before evaluation").asRuntimeException());
+                return;
+            }
+            reply(response, () -> {
+                var result = upstream.resolveRound(request);
+                if (committed == null) {
+                    committed = result.getResolution();
+                    throw Status.UNAVAILABLE.withDescription("test: response lost after commit").asRuntimeException();
+                }
+                return result;
+            });
+        }
+
+        @Override
+        public void voidRound(Tumble.VoidRoundRequest request, StreamObserver<Tumble.VoidRoundResponse> response) {
+            reply(response, () -> upstream.voidRound(request));
+        }
+
+        @Override
+        public void close() throws InterruptedException {
+            server.shutdownNow();
+            channel.shutdownNow();
+            server.awaitTermination(3, TimeUnit.SECONDS);
+            channel.awaitTermination(3, TimeUnit.SECONDS);
+        }
+
+    }
+
+}
