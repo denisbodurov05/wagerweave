@@ -10,3 +10,6 @@ libs/games/tumble/frontend/generated
 **/atlases/**
 playwright-report
 test-results
+apps/demo/.next
+apps/demo/out
+apps/demo/next-env.d.ts

@@ -17,6 +17,7 @@
   },
   "include": [
     "apps/client",
+    "apps/operator-sandbox",
     "libs/**/*.ts",
     "libs/**/*.tsx",
     "tools/**/*.ts",

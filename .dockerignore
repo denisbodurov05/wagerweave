@@ -1,6 +1,9 @@
 node_modules
 **/node_modules
 dist
+apps/demo/.next
+apps/demo/out
+apps/demo/next-env.d.ts
 **/target
 .nx
 .tools

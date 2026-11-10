@@ -3,6 +3,8 @@ WORKDIR /workspace
 ENV NX_DAEMON=false NX_ISOLATE_PLUGINS=false
 COPY package.json package-lock.json ./
 COPY apps/client/package.json apps/client/package.json
+COPY apps/demo/package.json apps/demo/package.json
+COPY apps/operator-sandbox/package.json apps/operator-sandbox/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/frontend-runtime/package.json libs/frontend-runtime/package.json
 COPY libs/games/tumble/frontend/package.json libs/games/tumble/frontend/package.json

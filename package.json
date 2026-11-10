@@ -8,6 +8,8 @@
   },
   "workspaces": [
     "apps/client",
+    "apps/demo",
+    "apps/operator-sandbox",
     "libs/contracts",
     "libs/frontend-runtime",
     "libs/games/plinko/frontend",

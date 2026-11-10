@@ -1,6 +1,9 @@
 node_modules/
 dist/
 /build/
+/apps/demo/.next/
+/apps/demo/out/
+/apps/demo/next-env.d.ts
 apps/rgs/target/
 stubs/operator/target/
 .nx/
