@@ -21,11 +21,15 @@ services:
     environment:
       TUMBLE_ENGINE_URL: http://tumble-engine:9091
       PLINKO_ENGINE_URL: http://plinko-engine:9092
+      MINES_ENGINE_URL: http://mines-engine:9093
+      SPIRE_ENGINE_URL: http://spire-engine:9094
     expose:
       - '9090'
     depends_on:
       - tumble-engine
       - plinko-engine
+      - mines-engine
+      - spire-engine
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=64m
@@ -42,6 +46,34 @@ services:
         GAME: plinko
     expose:
       - '9092'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  mines-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: mines
+    expose:
+      - '9093'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  spire-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: spire
+    expose:
+      - '9094'
     read_only: true
     cap_drop:
       - ALL

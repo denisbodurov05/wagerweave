@@ -1,6 +1,6 @@
 # Wagerweave
 
-Nx monorepo for the Tumble slot, its shared Go math implementation, simulation tools, and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
+Nx monorepo for Tumble, Plinko, Casino Mines, and Moon Spire, with independent Go engines and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
 
 ## Run Locally
 
@@ -13,11 +13,16 @@ npm run dev
 
 - Game: http://127.0.0.1:5174
 - Plinko: http://127.0.0.1:5174/?game=plinko
+- Casino Mines: http://127.0.0.1:5174/?game=mines
+- Moon Spire: http://127.0.0.1:5174/?game=spire
 - Skins: `/?skin=tropical-treats` (default), `/?skin=frosted-feast`, `/?skin=harvest-haven`, or `/?skin=blossom-bounty`
 - RGS: http://127.0.0.1:9090/healthz and http://127.0.0.1:9090/readyz
 - Tumble engine: http://127.0.0.1:9091/healthz
+- Plinko engine: http://127.0.0.1:9092/healthz
+- Mines engine: http://127.0.0.1:9093/healthz
+- Spire engine: http://127.0.0.1:9094/healthz
 
-The client proxies `/rpc` to the Spring Boot RGS, which calls the Go Tumble engine over native gRPC. Both servers bind loopback by default. Use `RGS_ADDR` and `ENGINE_ADDR` to override the listeners, `TUMBLE_ENGINE_URL` for the RGS upstream, and `RGS_PROXY_TARGET` for the Vite proxy. Vite also honors `ENGINE_PROXY_TARGET` as a fallback for existing configurations. See `.env.example` for defaults.
+The client proxies `/rpc` to the Spring Boot RGS, which routes to each independent Go engine over native gRPC. Services bind loopback by default. Use `RGS_ADDR` and `ENGINE_ADDR` to override the listeners, `TUMBLE_ENGINE_URL` for the RGS upstream, and `RGS_PROXY_TARGET` for the Vite proxy. Vite also honors `ENGINE_PROXY_TARGET` as a fallback for existing configurations. See `.env.example` for defaults.
 
 For authenticated game launches, persisted balances, and Feature Buy replays, follow the [RGS sandbox setup](docs/rgs-sandbox.md).
 
@@ -55,13 +60,15 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | `apps/demo`                  | Public Next.js game catalog and demo launches                    |
 | `apps/operator-sandbox`      | Local React QA lobby for mock-operator launches                  |
 | `apps/rgs`                   | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/engine/`               | Go Tumble and Plinko RPC services                                |
+| `apps/engine/`               | Independent Tumble, Plinko, Mines, and Spire RPC services        |
 | `apps/math`                  | Simulation CLI and reporting                                     |
 | `libs/games/tumble/math`     | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend` | Tumble state, playback, rendering, dialogs, seasonal skins       |
 | `libs/games/plinko`          | Plinko math profile and animated pegboard                        |
-| `libs/client-common`      | Skin schema/resolution, asset loading, audio, translations       |
-| `libs/engine-common`        | Randomness, opaque credentials, and PostgreSQL connections       |
+| `libs/games/mines`           | Casino Mines client, grid rules, math, and tests                 |
+| `libs/games/spire`           | Moon Spire client, tower rules, math, and tests                  |
+| `libs/client-common`         | Browser sessions, RPC, shared UI, animations, skins, and audio   |
+| `libs/engine-common`         | Shared engine randomness, credentials, storage, and RPC handling |
 | `libs/contracts`             | Versioned Protobuf schema and generated bindings                 |
 | `stubs/operator`             | Local mock operator for player launches and wallet scenarios     |
 | `infra`                      | Local container setup and deployment build definitions           |

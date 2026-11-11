@@ -42,12 +42,22 @@ services:
       TUMBLE_ENGINE_TOKEN: *engine-token
       PLINKO_ENGINE_URL: ${PLINKO_ENGINE_URL:-}
       PLINKO_ENGINE_TOKEN: ${PLINKO_ENGINE_TOKEN:-}
+      MINES_ENGINE_URL: ${MINES_ENGINE_URL:-}
+      MINES_ENGINE_TOKEN: ${MINES_ENGINE_TOKEN:-}
+      SPIRE_ENGINE_URL: ${SPIRE_ENGINE_URL:-}
+      SPIRE_ENGINE_TOKEN: ${SPIRE_ENGINE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
       tumble-engine:
         condition: service_started
       plinko-engine:
+        condition: service_started
+        required: false
+      mines-engine:
+        condition: service_started
+        required: false
+      spire-engine:
         condition: service_started
         required: false
   plinko-engine:
@@ -59,6 +69,18 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  mines-engine:
+    profiles: ['mines']
+    environment:
+      ENGINE_MODE: sandbox
+      MINES_ENGINE_TOKEN: ${MINES_ENGINE_TOKEN:-}
+
+  spire-engine:
+    profiles: ['spire']
+    environment:
+      ENGINE_MODE: sandbox
+      SPIRE_ENGINE_TOKEN: ${SPIRE_ENGINE_TOKEN:-}
 
 volumes:
   sandbox_pgdata:

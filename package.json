@@ -18,7 +18,7 @@
     "libs/games/spire/frontend"
   ],
   "scripts": {
-    "dev": "nx run-many -t serve -p engine-tumble engine-plinko rgs client --parallel=4",
+    "dev": "nx run-many -t serve -p engine-tumble engine-plinko engine-mines engine-spire rgs client --parallel=6",
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",

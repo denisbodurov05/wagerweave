@@ -21,6 +21,22 @@ export default function DemoLobby() {
           Play Plinko
         </Link>
       </article>
+      <article className="game-card">
+        <p className="eyebrow">Arcade</p>
+        <h2>Casino Mines</h2>
+        <p>Reveal gems and decide when to cash out on a five-by-five board.</p>
+        <Link className="button" href="/games/mines">
+          Play Mines
+        </Link>
+      </article>
+      <article className="game-card">
+        <p className="eyebrow">Arcade</p>
+        <h2>Moon Spire</h2>
+        <p>Climb a moonlit tower, choose a safe path, and decide when to take your prize.</p>
+        <Link className="button" href="/games/spire">
+          Climb the Spire
+        </Link>
+      </article>
     </>
   );
 }

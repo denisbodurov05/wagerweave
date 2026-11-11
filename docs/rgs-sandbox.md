@@ -60,6 +60,23 @@ Launch the `plinko` offer from the QA lobby. Each new offer pins the paytables f
 
 Buy a feature and play it through. Open **Settings → Open round history** to see each round's start time in your local time zone. Select **Replay** to play the recorded sequence with the original skin. Replay leaves the wallet unchanged. If a wager request is interrupted, use **Check pending round** to look up its status or resubmit its original request ID.
 
+For Casino Mines, apply migration V7 and set `MINES_ENGINE_URL=http://127.0.0.1:9093` and a shared `MINES_ENGINE_TOKEN` on the sandbox RGS and engine. For Compose, enable `--profile mines` and use `MINES_ENGINE_URL=http://mines-engine:9093`. Publish a Mines offer with normal mode and supported USD stakes.
+
+```sh
+mines_bets=$(seq 100 10 1000 | paste -sd, -)
+operator_rpc PublishOffer "{\"key\":\"mines\",\"game\":\"mines\",\"title\":\"Casino Mines\",\"skin\":\"mines\",\"baseBetsMinor\":[$mines_bets],\"modes\":[\"GAME_MODE_NORMAL\"]}"
+```
+
+Launch the `mines` offer from the QA lobby. The RGS keeps an open board until it settles. Use **Check round** to resume after a refresh or interrupted request.
+
+Moon Spire runs in its own Go service at `apps/engine/spire`. Set `SPIRE_ENGINE_URL=http://127.0.0.1:9094` and a distinct `SPIRE_ENGINE_TOKEN` on the RGS and Spire service. For Compose, enable `--profile spire` and use `SPIRE_ENGINE_URL=http://spire-engine:9094`. Mines and Spire share the versioned reveal RPC schema, but have independent processes, credentials, rules, and math dependencies. Apply migrations through V9 and publish its own game offer. Republish existing Spire offers to use the risk profile. Climbing rounds keep their original layout and payout rules.
+
+```sh
+operator_rpc PublishOffer '{"key":"spire","game":"spire","title":"Moon Spire","skin":"spire","baseBetsMinor":["100","200","500","1000"],"modes":["GAME_MODE_NORMAL"]}'
+```
+
+Launch the `spire` offer from the QA lobby. Low risk has four paths and three safe choices per floor, Medium has three paths and two safe choices, and High has two paths and one safe choice. Choose one path on each floor in order. The eighth safe pick cashes out automatically. Payouts discount the fair odds once by 4% and then round down to cents. Active climbs retain their hidden board in PostgreSQL and resume through **Check round**.
+
 ## Data and recovery
 
 | PostgreSQL schema | Stores                                                                                                                                                            |
