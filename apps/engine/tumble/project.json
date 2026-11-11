@@ -4,7 +4,7 @@
   "sourceRoot": "apps/engine/tumble",
   "projectType": "application",
   "tags": ["type:app", "platform:server"],
-  "implicitDependencies": ["tumble-math", "engine-runtime", "contracts"],
+  "implicitDependencies": ["tumble-math", "engine-common", "contracts"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",

@@ -13,7 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"wagerweave/apps/engine/tumble/internal/service"
 	"wagerweave/libs/contracts/generated/go/tumble/v1/tumblev1connect"
-	"wagerweave/libs/engine-runtime/postgres"
+	"wagerweave/libs/engine-common/postgres"
 	tumble "wagerweave/libs/games/tumble/math"
 )
 

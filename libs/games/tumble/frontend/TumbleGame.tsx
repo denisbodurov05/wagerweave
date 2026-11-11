@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FastForward, Square } from 'lucide-react';
 import { Application } from 'pixi.js';
-import { loadSkin, resolveSkin } from '@wagerweave/frontend-runtime/skin/loader';
-import { loadTextures } from '@wagerweave/frontend-runtime/assets';
-import type { SkinManifest, SpriteLayout } from '@wagerweave/frontend-runtime/skin';
+import { loadSkin, resolveSkin } from '@wagerweave/client-common/skin/loader';
+import { loadTextures } from '@wagerweave/client-common/assets';
+import type { SkinManifest, SpriteLayout } from '@wagerweave/client-common/skin';
 import { Scene } from './renderer/Scene';
 import { GameControls } from './components/GameControls';
 import { FreeSpinsCounter } from './components/FreeSpinsCounter';
-import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import { dollars, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { useGame } from './store/game';
 import './game.css';
 

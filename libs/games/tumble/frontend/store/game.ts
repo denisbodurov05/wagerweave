@@ -1,9 +1,9 @@
 import { create } from 'zustand';
-import type { AudioMix } from '@wagerweave/frontend-runtime/audio';
+import type { AudioMix } from '@wagerweave/client-common/audio';
 import { GameMode } from '@wagerweave/contracts';
 import { RoundStatus, type Round } from '@wagerweave/contracts/rgs';
 import { decodeSpin, spin as requestSpin } from '../api/client';
-import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import { dollars, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import type { SpinResponse } from '../api/types';
 
 export const BET_STEPS = [0.2, 0.5, 1, 2, 5, 10] as const;

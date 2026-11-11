@@ -1,4 +1,4 @@
-import type { SkinManifest } from '@wagerweave/frontend-runtime/skin';
+import type { SkinManifest } from '@wagerweave/client-common/skin';
 import { GameMode } from '@wagerweave/contracts';
 import { placeBoard } from '../renderer/layout';
 import profile from '../generated/rules.json';

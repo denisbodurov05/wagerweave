@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Play, Repeat2, SlidersHorizontal } from 'lucide-react';
-import { dollars } from '@wagerweave/frontend-runtime/sandbox';
+import { dollars } from '@wagerweave/client-common/sandbox';
 import type { PlinkoRoundControls } from '../hooks/usePlinkoRounds';
 import { display } from '../model/rounds';
 import { PlinkoAutoFields } from './PlinkoAutoFields';

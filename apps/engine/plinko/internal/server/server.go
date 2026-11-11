@@ -11,8 +11,8 @@ import (
 
 	"connectrpc.com/connect"
 	"wagerweave/libs/contracts/generated/go/plinko/v1/plinkov1connect"
-	"wagerweave/libs/engine-runtime/credentials"
-	"wagerweave/libs/engine-runtime/postgres"
+	"wagerweave/libs/engine-common/credentials"
+	"wagerweave/libs/engine-common/postgres"
 )
 
 func Run(ctx context.Context, log *slog.Logger) error {

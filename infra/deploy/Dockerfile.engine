@@ -5,7 +5,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY apps/engine/${GAME} ./apps/engine/${GAME}
 COPY libs/contracts/generated/go ./libs/contracts/generated/go
-COPY libs/engine-runtime ./libs/engine-runtime
+COPY libs/engine-common ./libs/engine-common
 COPY libs/games/${GAME}/math ./libs/games/${GAME}/math
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./apps/engine/${GAME}
 

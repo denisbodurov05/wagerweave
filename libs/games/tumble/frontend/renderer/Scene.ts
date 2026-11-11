@@ -1,7 +1,7 @@
 import { Application, BlurFilter, Container, Sprite, Text, TextStyle, Texture } from 'pixi.js';
-import { assetUrl, loadTextures, spriteTexture } from '@wagerweave/frontend-runtime/assets';
-import { AudioEngine } from '@wagerweave/frontend-runtime/audio';
-import type { SkinManifest } from '@wagerweave/frontend-runtime/skin';
+import { assetUrl, loadTextures, spriteTexture } from '@wagerweave/client-common/assets';
+import { AudioEngine } from '@wagerweave/client-common/audio';
+import type { SkinManifest } from '@wagerweave/client-common/skin';
 import { GridRenderer } from './GridRenderer';
 import { WinMessage } from './WinMessage';
 import { Character } from './Character';

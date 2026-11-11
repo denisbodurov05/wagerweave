@@ -1,5 +1,5 @@
 import type { Board, DropOptions, DropResponse } from '@wagerweave/contracts/plinko';
-import { dollars } from '@wagerweave/frontend-runtime/sandbox';
+import { dollars } from '@wagerweave/client-common/sandbox';
 
 export type Selection = Pick<DropOptions, 'rows' | 'risk' | 'balls'>;
 export type Flight = { outcome: DropResponse; balance: bigint; wager: bigint };

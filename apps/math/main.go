@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"wagerweave/libs/engine-runtime/rng"
+	"wagerweave/libs/engine-common/rng"
 	tumble "wagerweave/libs/games/tumble/math"
 )
 

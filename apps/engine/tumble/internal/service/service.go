@@ -10,7 +10,7 @@ import (
 
 	"connectrpc.com/connect"
 	pb "wagerweave/libs/contracts/generated/go/tumble/v1"
-	"wagerweave/libs/engine-runtime/rng"
+	"wagerweave/libs/engine-common/rng"
 	tumble "wagerweave/libs/games/tumble/math"
 )
 

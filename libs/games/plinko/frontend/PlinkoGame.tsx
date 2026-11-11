@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import type { SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { PlinkoBoard } from './components/PlinkoBoard';
 import { PlinkoControls } from './components/PlinkoControls';
 import { PlinkoMenuTools } from './components/PlinkoMenuTools';

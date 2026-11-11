@@ -1,22 +1,22 @@
 {
-  "name": "engine-runtime",
-  "root": "libs/engine-runtime",
-  "sourceRoot": "libs/engine-runtime",
+  "name": "engine-common",
+  "root": "libs/engine-common",
+  "sourceRoot": "libs/engine-common",
   "projectType": "library",
   "tags": ["type:lib", "platform:server"],
-  "implicitDependencies": [],
+  "implicitDependencies": ["contracts"],
   "targets": {
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "go test -race ./libs/engine-runtime/...",
+        "command": "go test -race ./libs/engine-common/...",
         "cwd": "."
       }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "go vet ./libs/engine-runtime/...",
+        "command": "go vet ./libs/engine-common/...",
         "cwd": "."
       }
     }

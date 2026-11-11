@@ -1,5 +1,5 @@
 import { createClient } from '@connectrpc/connect';
-import { gameTransport } from '@wagerweave/frontend-runtime/rpc';
+import { gameTransport } from '@wagerweave/client-common/rpc';
 import { GameMode, TumbleService } from '@wagerweave/contracts';
 import type { SpinRequest, SpinResponse, TumbleTick } from './types';
 import type { SpinResponse as ProtoSpin, TumbleTick as ProtoTick } from '@wagerweave/contracts';

@@ -7,7 +7,7 @@
     ".": "./TumbleGame.tsx"
   },
   "dependencies": {
-    "@wagerweave/frontend-runtime": "*",
+    "@wagerweave/client-common": "*",
     "@wagerweave/contracts": "*"
   }
 }

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { validateSkin } from '@wagerweave/frontend-runtime/skin/loader';
+import { validateSkin } from '@wagerweave/client-common/skin/loader';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../skins');
 

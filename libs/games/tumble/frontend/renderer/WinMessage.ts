@@ -1,6 +1,6 @@
 import { Container, Text, TextStyle } from 'pixi.js';
-import type { SkinManifest, TextStyleDef } from '@wagerweave/frontend-runtime/skin';
-import { t } from '@wagerweave/frontend-runtime/i18n';
+import type { SkinManifest, TextStyleDef } from '@wagerweave/client-common/skin';
+import { t } from '@wagerweave/client-common/i18n';
 
 function style(config: TextStyleDef | undefined, fill: string) {
   return new TextStyle({

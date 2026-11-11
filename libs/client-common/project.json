@@ -1,22 +1,22 @@
 {
-  "name": "frontend-runtime",
-  "root": "libs/frontend-runtime",
-  "sourceRoot": "libs/frontend-runtime",
+  "name": "client-common",
+  "root": "libs/client-common",
+  "sourceRoot": "libs/client-common",
   "projectType": "library",
   "tags": ["type:lib", "platform:browser"],
-  "implicitDependencies": [],
+  "implicitDependencies": ["contracts"],
   "targets": {
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "vitest run libs/frontend-runtime",
+        "command": "vitest run libs/client-common",
         "cwd": "."
       }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint libs/frontend-runtime",
+        "command": "eslint libs/client-common",
         "cwd": "."
       }
     }

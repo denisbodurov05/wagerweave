@@ -4,7 +4,7 @@
   "sourceRoot": "apps/rgs/src/main/java",
   "projectType": "application",
   "tags": ["type:app", "platform:server"],
-  "implicitDependencies": ["contracts", "engine-runtime"],
+  "implicitDependencies": ["contracts", "engine-common"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",

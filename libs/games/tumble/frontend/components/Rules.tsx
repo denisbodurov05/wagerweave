@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { SkinManifest } from '@wagerweave/frontend-runtime/skin';
+import type { SkinManifest } from '@wagerweave/client-common/skin';
 import profile from '../generated/rules.json';
 import { BET_STEPS, wagerCost } from '../store/game';
 import type { Artwork } from './ControlButton';

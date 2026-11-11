@@ -15,7 +15,7 @@ import {
   Texture,
   type Application,
 } from 'pixi.js';
-import type { SkinManifest, SymbolDef } from '@wagerweave/frontend-runtime/skin';
+import type { SkinManifest, SymbolDef } from '@wagerweave/client-common/skin';
 import { fallPose, gravitySources, LANDING_MS, matchPose, tween } from '../animation/motion';
 import { playMultiplierEffect, type MultiplierPayout } from './MultiplierEffect';
 

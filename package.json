@@ -11,7 +11,7 @@
     "apps/demo",
     "apps/operator-sandbox",
     "libs/contracts",
-    "libs/frontend-runtime",
+    "libs/client-common",
     "libs/games/plinko/frontend",
     "libs/games/tumble/frontend"
   ],

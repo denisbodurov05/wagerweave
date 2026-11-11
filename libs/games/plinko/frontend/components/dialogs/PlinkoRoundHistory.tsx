@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { Risk } from '@wagerweave/contracts/plinko';
 import { RoundStatus, type RoundSummary } from '@wagerweave/contracts/rgs';
-import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import { dollars, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import type { DemoRound } from '../../model/rounds';
 
 const riskNames = {

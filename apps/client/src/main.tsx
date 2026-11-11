@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { prepareSandboxGame, TumbleGame } from '@wagerweave/tumble-frontend';
 import { PlinkoGame } from '@wagerweave/plinko-frontend';
-import { openSandbox } from '@wagerweave/frontend-runtime/sandbox';
+import { openSandbox } from '@wagerweave/client-common/sandbox';
 import './style.css';
 
 const query = new URLSearchParams(window.location.search);

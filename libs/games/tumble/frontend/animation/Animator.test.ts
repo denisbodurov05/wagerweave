@@ -2,8 +2,8 @@ import { it, expect, vi } from 'vitest';
 import { Animator } from './Animator';
 import type { GridRenderer } from '../renderer/GridRenderer';
 import type { MultiplierPayout } from '../renderer/MultiplierEffect';
-import type { AudioEngine } from '@wagerweave/frontend-runtime/audio';
-import { validateSkin } from '@wagerweave/frontend-runtime/skin/loader';
+import type { AudioEngine } from '@wagerweave/client-common/audio';
+import { validateSkin } from '@wagerweave/client-common/skin/loader';
 import manifest from '../skins/tropical-treats/skin.json';
 import type { SpinResponse, TumbleTick } from '../api/types';
 

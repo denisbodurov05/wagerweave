@@ -1,4 +1,4 @@
-import type { SkinManifest, SpriteLayout } from '@wagerweave/frontend-runtime/skin';
+import type { SkinManifest, SpriteLayout } from '@wagerweave/client-common/skin';
 import type { CSSProperties } from 'react';
 
 export interface BoardPlacement {

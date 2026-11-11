@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import type { SpriteLayout } from '@wagerweave/frontend-runtime/skin';
+import type { SpriteLayout } from '@wagerweave/client-common/skin';
 
 export function ControlButton({
   label,

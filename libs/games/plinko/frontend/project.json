@@ -2,7 +2,7 @@
   "name": "plinko-frontend",
   "projectType": "library",
   "tags": ["type:lib", "platform:browser"],
-  "implicitDependencies": ["contracts", "frontend-runtime"],
+  "implicitDependencies": ["contracts", "client-common"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

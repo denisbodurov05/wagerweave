@@ -3,8 +3,8 @@ import { createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
 import { PlinkoService, Risk, type DropResponse } from '@wagerweave/contracts/plinko';
 import { RoundStatus } from '@wagerweave/contracts/rgs';
-import { gameTransport } from '@wagerweave/frontend-runtime/rpc';
-import { dollars, type SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import { gameTransport } from '@wagerweave/client-common/rpc';
+import { dollars, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import {
   display,
   paytable,

@@ -2,7 +2,7 @@
   "name": "engine-plinko",
   "projectType": "application",
   "tags": ["type:app", "platform:server"],
-  "implicitDependencies": ["plinko-math", "engine-runtime", "contracts"],
+  "implicitDependencies": ["plinko-math", "engine-common", "contracts"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",

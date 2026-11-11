@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronRight, History, Info, Settings, Volume2, VolumeX } from 'lucide-react';
-import type { SandboxAccount } from '@wagerweave/frontend-runtime/sandbox';
+import type { SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { PlinkoDialog } from './dialogs/PlinkoDialog';
 import { PlinkoRoundHistory } from './dialogs/PlinkoRoundHistory';
 import type { DemoRound } from '../model/rounds';

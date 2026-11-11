@@ -1,5 +1,5 @@
 import { AnimatedSprite, Container, Sprite, Texture } from 'pixi.js';
-import type { CharacterConfig, CharacterTrigger } from '@wagerweave/frontend-runtime/skin';
+import type { CharacterConfig, CharacterTrigger } from '@wagerweave/client-common/skin';
 
 export class Character {
   readonly container = new Container();

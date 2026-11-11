@@ -60,8 +60,8 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | `libs/games/tumble/math`     | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend` | Tumble state, playback, rendering, dialogs, seasonal skins       |
 | `libs/games/plinko`          | Plinko math profile and animated pegboard                        |
-| `libs/frontend-runtime`      | Skin schema/resolution, asset loading, audio, translations       |
-| `libs/engine-runtime`        | Randomness, opaque credentials, and PostgreSQL connections       |
+| `libs/client-common`      | Skin schema/resolution, asset loading, audio, translations       |
+| `libs/engine-common`        | Randomness, opaque credentials, and PostgreSQL connections       |
 | `libs/contracts`             | Versioned Protobuf schema and generated bindings                 |
 | `stubs/operator`             | Local mock operator for player launches and wallet scenarios     |
 | `infra`                      | Local container setup and deployment build definitions           |

@@ -4,7 +4,7 @@
   "sourceRoot": "libs/games/tumble/frontend",
   "projectType": "library",
   "tags": ["type:lib", "platform:browser"],
-  "implicitDependencies": ["frontend-runtime", "contracts"],
+  "implicitDependencies": ["client-common", "contracts"],
   "targets": {
     "test": {
       "executor": "nx:run-commands",

@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 	pb "wagerweave/libs/contracts/generated/go/plinko/v1"
-	"wagerweave/libs/engine-runtime/credentials"
-	"wagerweave/libs/engine-runtime/postgres"
-	"wagerweave/libs/engine-runtime/rng"
+	"wagerweave/libs/engine-common/credentials"
+	"wagerweave/libs/engine-common/postgres"
+	"wagerweave/libs/engine-common/rng"
 	plinko "wagerweave/libs/games/plinko/math"
 )
 

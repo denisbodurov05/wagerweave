@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import type { SkinManifest, PositionedText, TextStyleDef } from '@wagerweave/frontend-runtime/skin';
-import { t } from '@wagerweave/frontend-runtime/i18n';
+import type { SkinManifest, PositionedText, TextStyleDef } from '@wagerweave/client-common/skin';
+import { t } from '@wagerweave/client-common/i18n';
 import { useGame, wagerCost } from '../store/game';
 
 function textStyle(

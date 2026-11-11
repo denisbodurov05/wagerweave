@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
-import { t } from '@wagerweave/frontend-runtime/i18n';
-import type { SkinManifest } from '@wagerweave/frontend-runtime/skin';
+import { t } from '@wagerweave/client-common/i18n';
+import type { SkinManifest } from '@wagerweave/client-common/skin';
 import profile from '../generated/rules.json';
 import type { Prompt } from '../store/game';
 import { ControlButton, type Artwork } from './ControlButton';

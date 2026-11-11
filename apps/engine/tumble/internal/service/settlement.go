@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 	pb "wagerweave/libs/contracts/generated/go/tumble/v1"
-	"wagerweave/libs/engine-runtime/credentials"
-	"wagerweave/libs/engine-runtime/postgres"
+	"wagerweave/libs/engine-common/credentials"
+	"wagerweave/libs/engine-common/postgres"
 	tumble "wagerweave/libs/games/tumble/math"
 )
 

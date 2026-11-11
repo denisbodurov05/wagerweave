@@ -1,6 +1,6 @@
 import type { SpinResponse, TumbleTick } from '../api/types';
-import type { SkinManifest } from '@wagerweave/frontend-runtime/skin';
-import type { AudioEngine } from '@wagerweave/frontend-runtime/audio';
+import type { SkinManifest } from '@wagerweave/client-common/skin';
+import type { AudioEngine } from '@wagerweave/client-common/audio';
 import type { GridRenderer } from '../renderer/GridRenderer';
 
 interface PlaybackHooks {

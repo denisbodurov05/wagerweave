@@ -1,4 +1,4 @@
-import type { SymbolsConfig } from '@wagerweave/frontend-runtime/skin';
+import type { SymbolsConfig } from '@wagerweave/client-common/skin';
 import profile from '../generated/rules.json';
 import { useGame } from '../store/game';
 import type { Artwork } from './ControlButton';

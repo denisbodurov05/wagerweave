@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { placeBoard, placeStage, controlStyle } from './layout';
-import { resolveSkin, validateSkin } from '@wagerweave/frontend-runtime/skin/loader';
+import { resolveSkin, validateSkin } from '@wagerweave/client-common/skin/loader';
 import tropical from '../skins/tropical-treats/skin.json';
 import frosted from '../skins/frosted-feast/skin.json';
 import harvest from '../skins/harvest-haven/skin.json';
