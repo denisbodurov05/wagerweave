@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package mines.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/mines/v1;minesv1";
+
+service MinesService {
+  rpc Start(StartRequest) returns (StartResponse);
+  rpc Move(MoveRequest) returns (MoveResponse);
+  rpc GetRound(GetRoundRequest) returns (GetRoundResponse);
+}
+
+service MinesEngineService {
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  rpc Open(OpenRequest) returns (OpenResponse);
+  rpc Apply(ApplyRequest) returns (ApplyResponse);
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+  STATUS_BUST = 2;
+  STATUS_CASHED_OUT = 3;
+}
+
+enum Variant {
+  VARIANT_CASINO = 0;
+  VARIANT_SPIRE = 1;
+}
+
+enum SpireRisk {
+  SPIRE_RISK_UNSPECIFIED = 0;
+  SPIRE_RISK_LOW = 1;
+  SPIRE_RISK_MEDIUM = 2;
+  SPIRE_RISK_HIGH = 3;
+}
+
+message StartRequest {
+  string request_id = 1;
+  int64 bet_minor = 2;
+  uint32 mine_count = 3;
+  Variant variant = 4;
+  optional SpireRisk spire_risk = 5;
+}
+message StartResponse { Snapshot round = 1; }
+
+message MoveRequest {
+  string round_id = 1;
+  uint32 version = 2;
+  oneof action {
+    uint32 tile = 3;
+    bool cash_out = 4;
+  }
+}
+message MoveResponse { Snapshot round = 1; }
+
+message GetRoundRequest { string round_id = 1; }
+message GetRoundResponse { Snapshot round = 1; }
+
+message Snapshot {
+  string round_id = 1;
+  uint32 version = 2;
+  int64 bet_minor = 3;
+  uint32 mine_count = 4;
+  repeated uint32 picks = 5;
+  Status status = 6;
+  int64 payout_minor = 7;
+  int64 next_payout_minor = 8;
+  // Only populated after the round ends.
+  repeated uint32 mine_tiles = 9;
+  Variant variant = 10;
+  optional SpireRisk spire_risk = 11;
+}
+
+// Server-side state. Player and demo responses use Snapshot only.
+message State {
+  Snapshot round = 1;
+  uint32 mine_mask = 2;
+}
+
+message QuoteRequest {
+  int64 bet_minor = 1;
+  Variant variant = 2;
+}
+message QuoteResponse {
+  string version = 1;
+  string fingerprint = 2;
+}
+
+message OpenRequest {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  uint32 mine_count = 3;
+  string fingerprint = 4;
+  Variant variant = 5;
+  optional SpireRisk spire_risk = 6;
+}
+message OpenResponse { State state = 1; }
+
+message ApplyRequest {
+  State state = 1;
+  MoveRequest move = 2;
+  string fingerprint = 3;
+}
+message ApplyResponse { State state = 1; }

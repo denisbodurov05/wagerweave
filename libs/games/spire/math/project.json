@@ -1,0 +1,12 @@
+{
+  "name": "spire-math",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:server"],
+  "implicitDependencies": [],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go test ./libs/games/spire/math/...", "cwd": "." }
+    }
+  }
+}
