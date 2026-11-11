@@ -14,6 +14,10 @@ public final class RpcRoutes {
 
     public static final String PLINKO_DEMO = "/plinko.v1.PlinkoService";
 
+    public static final String MINES_DEMO = "/mines.v1.MinesService";
+
+    public static final String SPIRE_DEMO = "/spire" + MINES_DEMO;
+
     public static final String REDEEM = "/RedeemLaunch";
 
     private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
@@ -23,7 +27,8 @@ public final class RpcRoutes {
     public static final RequestMatcher PLAYER_CALL = PATHS.matcher(HttpMethod.POST, PLAYER + "/*");
 
     public static final RequestMatcher DEMO_CALL = new org.springframework.security.web.util.matcher.OrRequestMatcher(
-            PATHS.matcher(HttpMethod.POST, DEMO + "/*"), PATHS.matcher(HttpMethod.POST, PLINKO_DEMO + "/*"));
+            PATHS.matcher(HttpMethod.POST, DEMO + "/*"), PATHS.matcher(HttpMethod.POST, PLINKO_DEMO + "/*"),
+            PATHS.matcher(HttpMethod.POST, MINES_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, SPIRE_DEMO + "/*"));
 
     public static final RequestMatcher REDEEM_CALL = PATHS.matcher(HttpMethod.POST, PLAYER + REDEEM);
 

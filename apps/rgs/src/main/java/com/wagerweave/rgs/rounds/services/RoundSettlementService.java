@@ -2,6 +2,7 @@ package com.wagerweave.rgs.rounds.services;
 
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
+import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import com.wagerweave.rgs.rounds.api.RoundSettlement;
@@ -18,7 +19,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
+import mines.v1.Mines;
+import mines.v1.Mines.ApplyRequest;
+import mines.v1.Mines.MoveRequest;
+import mines.v1.Mines.OpenRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -58,11 +64,13 @@ class RoundSettlementService implements RoundSettlement {
 
     private final PlinkoGateway plinko;
 
+    private final MinesGateway mines;
+
     private final OperatorAudit audit;
 
     RoundSettlementService(RoundWriteRepository rounds, TransactionTemplate transactions, RoundReadRepository history,
             PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, PlinkoGateway plinko,
-            OperatorAudit audit) {
+            MinesGateway mines, OperatorAudit audit) {
         this.rounds = rounds;
         this.transactions = transactions;
         this.history = history;
@@ -71,6 +79,7 @@ class RoundSettlementService implements RoundSettlement {
         this.wallet = wallet;
         this.engine = engine;
         this.plinko = plinko;
+        this.mines = mines;
         this.audit = audit;
     }
 
@@ -90,12 +99,14 @@ class RoundSettlementService implements RoundSettlement {
         sessions.lockPlayer(actor);
         DropOptions options = request.hasPlinkoOptions() ? PlinkoWager.canonical(request.getPlinkoOptions()) : null;
         byte[] encodedOptions = options == null ? null : options.toByteArray();
+        Integer mineCount = request.hasMineCount() ? request.getMineCount() : null;
+        Integer spireRisk = request.hasSpireRisk() ? request.getSpireRiskValue() : null;
         Optional<Previous> previous = rounds.previous(actor, requestId);
         if (previous.isPresent()) {
             Previous saved = previous.get();
             if (!saved.offer().equals(actor.offer()) || saved.mode() != request.getModeValue()
-                    || saved.bet() != request.getBaseBetMinor()
-                    || !Arrays.equals(saved.plinkoOptions(), encodedOptions)) {
+                    || saved.bet() != request.getBaseBetMinor() || !Arrays.equals(saved.plinkoOptions(), encodedOptions)
+                    || !Objects.equals(saved.mineCount(), mineCount) || !Objects.equals(saved.spireRisk(), spireRisk)) {
                 throw Status.ALREADY_EXISTS.withDescription("request ID is bound to a different wager")
                     .asRuntimeException();
             }
@@ -113,8 +124,22 @@ class RoundSettlementService implements RoundSettlement {
         long wager = offers.lockWagerPrice(actor.operator(), actor.offer(), actor.revision(), mode, baseBet)
             .orElseThrow(() -> Status.FAILED_PRECONDITION.withDescription("wager is unavailable for this session")
                 .asRuntimeException());
+        var offer = offers.revision(actor.operator(), actor.offer(), actor.revision());
+        if (spireRisk != null && (!offer.getGame().equals("spire") || spireRisk < 1 || spireRisk > 3
+                || !Integer.valueOf(1).equals(mineCount))) {
+            throw Status.INVALID_ARGUMENT.withDescription("provide a supported Spire risk and one mine per floor")
+                .asRuntimeException();
+        }
+        if (spireRisk != null && offer.getMathVersion().equals("spire-3x8-v1")) {
+            throw Status.FAILED_PRECONDITION.withDescription("publish an updated Spire offer to enable risk modes")
+                .asRuntimeException();
+        }
+        if (isMines(offer.getGame()) != (mineCount != null)
+                || (mineCount != null && (mineCount < 1 || mineCount > (offer.getGame().equals("spire") ? 2 : 24)))) {
+            throw Status.INVALID_ARGUMENT.withDescription("provide a valid mine count for this game")
+                .asRuntimeException();
+        }
         if (options != null) {
-            var offer = offers.revision(actor.operator(), actor.offer(), actor.revision());
             if (!offer.hasPlinkoBoard() || !offer.getGame().equals("plinko")) {
                 throw Status.INVALID_ARGUMENT.withDescription("Plinko options require a Plinko offer")
                     .asRuntimeException();
@@ -122,7 +147,7 @@ class RoundSettlementService implements RoundSettlement {
             PlinkoWager.selectedBoard(offer.getPlinkoBoard(), options);
             wager = Math.multiplyExact(wager, options.getBalls());
         }
-        UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions);
+        UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions, mineCount, spireRisk);
         if (!wallet.isSeamless(actor.operator())) {
             recordDebit(round, wallet.debit(actor.operator(), actor.player(), round, wager));
         }
@@ -155,12 +180,143 @@ class RoundSettlementService implements RoundSettlement {
                 stored = history.find(operator.get(), null, round);
             }
             if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
-                finalizeRound(stored, resolve(stored, false));
+                if (isMines(stored.summary().getGame())) {
+                    processMines(stored);
+                }
+                else {
+                    finalizeRound(stored, resolve(stored, false));
+                }
             }
         }
         catch (RuntimeException error) {
             LOG.warn("Round {} awaiting recovery", round, error);
         }
+    }
+
+    private void processMines(StoredRound stored) {
+        if (stored.mines() == null) {
+            RoundSummary summary = stored.summary();
+            var open = OpenRequest.newBuilder()
+                .setRoundId(summary.getId())
+                .setBetMinor(summary.getWagerMinor())
+                .setMineCount(summary.getMineCount())
+                .setFingerprint(summary.getMathFingerprint())
+                .setVariant(
+                        summary.getGame().equals("spire") ? Mines.Variant.VARIANT_SPIRE : Mines.Variant.VARIANT_CASINO);
+            if (summary.hasSpireRisk()) {
+                open.setSpireRisk(summary.getSpireRisk());
+            }
+            var state = mines.open(open.build());
+            verifyMines(stored, state);
+            if (state.getRound().getStatus() != Mines.Status.STATUS_ACTIVE || state.getRound().getVersion() != 1
+                    || state.getRound().getPicksCount() != 0) {
+                throw new IllegalStateException("Mines engine did not open a fresh board");
+            }
+            rounds.openMines(stored.id(), state.toByteArray());
+        }
+        else if (stored.mines().getRound().getStatus() != Mines.Status.STATUS_ACTIVE) {
+            var snapshot = stored.mines().getRound();
+            finalizeRound(stored, new Outcome(false, snapshot.getPayoutMinor(), snapshot.toByteArray()));
+        }
+    }
+
+    @Override
+    public Round moveMines(PlayerIdentity actor, MoveRequest request) {
+        UUID id = RoundHistoryService.requireId(request.getRoundId(), "valid Mines round ID required");
+        transactions.executeWithoutResult(transaction -> {
+            sessions.lockPlayer(actor);
+            if (!sessions.isActive(actor)) {
+                throw Status.UNAUTHENTICATED.withDescription("launch or session is invalid or expired")
+                    .asRuntimeException();
+            }
+            // Authorize the round before locking it, then read its latest state under the
+            // lock.
+            history.find(actor.operator(), actor.player(), id);
+            rounds.lockForSettlement(id);
+            StoredRound stored = history.find(actor.operator(), actor.player(), id);
+            if (!isMines(stored.summary().getGame()) || !stored.offer().equals(actor.offer())) {
+                throw Status.FAILED_PRECONDITION.withDescription("round belongs to a different offer")
+                    .asRuntimeException();
+            }
+            if (stored.summary().getStatus() != RoundStatus.ROUND_STATUS_PENDING) {
+                return;
+            }
+            if (stored.mines() == null) {
+                throw Status.FAILED_PRECONDITION.withDescription("Mines wager is still opening").asRuntimeException();
+            }
+            var previous = stored.mines().getRound();
+            if (previous.getStatus() != Mines.Status.STATUS_ACTIVE || request.getVersion() != previous.getVersion()) {
+                return;
+            }
+            var next = mines.apply(ApplyRequest.newBuilder()
+                .setState(stored.mines())
+                .setMove(request)
+                .setFingerprint(stored.summary().getMathFingerprint())
+                .build());
+            verifyMines(stored, next);
+            if (next.getMineMask() != stored.mines().getMineMask()
+                    || next.getRound().getVersion() != previous.getVersion() + 1) {
+                throw new IllegalStateException("Mines engine returned an inconsistent move");
+            }
+            rounds.saveMinesMove(id, next.toByteArray(), next.getRound().getStatus() != Mines.Status.STATUS_ACTIVE);
+        });
+        processPending(id);
+        return history.read(history.find(actor.operator(), actor.player(), id));
+    }
+
+    private static void verifyMines(StoredRound stored, Mines.State state) {
+        var snapshot = state.getRound();
+        boolean spire = stored.summary().getGame().equals("spire");
+        int columns = 3;
+        if (spire && stored.summary().hasSpireRisk()) {
+            columns = switch (stored.summary().getSpireRisk()) {
+                case SPIRE_RISK_LOW -> 4;
+                case SPIRE_RISK_MEDIUM -> 3;
+                case SPIRE_RISK_HIGH -> 2;
+                default -> throw new IllegalStateException("unsupported Spire risk");
+            };
+        }
+        int totalMines = snapshot.getMineCount() * (spire ? 8 : 1);
+        if (!state.hasRound() || !snapshot.getRoundId().equals(stored.summary().getId())
+                || snapshot.getBetMinor() != stored.summary().getWagerMinor()
+                || snapshot.getMineCount() != stored.summary().getMineCount()
+                || snapshot.getVariant() != (spire ? Mines.Variant.VARIANT_SPIRE : Mines.Variant.VARIANT_CASINO)
+                || snapshot.hasSpireRisk() != stored.summary().hasSpireRisk()
+                || snapshot.getSpireRisk() != stored.summary().getSpireRisk()
+                || Integer.bitCount(state.getMineMask()) != totalMines
+                || Integer.toUnsignedLong(state.getMineMask()) >>> (spire ? 8 * columns : 25) != 0
+                || snapshot.getPayoutMinor() < 0 || snapshot.getNextPayoutMinor() < 0) {
+            throw new IllegalStateException("Mines state does not match the accepted wager");
+        }
+        if (spire) {
+            if (snapshot.getPicksCount() > 8) {
+                throw new IllegalStateException("too many Spire floors");
+            }
+            for (int row = 0; row < 8; row++) {
+                if (Integer.bitCount((state.getMineMask() >>> (row * columns)) & ((1 << columns) - 1)) != snapshot
+                    .getMineCount() || (row < snapshot.getPicksCount() && snapshot.getPicks(row) / columns != row)) {
+                    throw new IllegalStateException("invalid Spire floor");
+                }
+            }
+        }
+        switch (snapshot.getStatus()) {
+            case STATUS_ACTIVE -> {
+                if (snapshot.getMineTilesCount() != 0) {
+                    throw new IllegalStateException("active Mines state contains hidden tiles");
+                }
+            }
+            case STATUS_BUST, STATUS_CASHED_OUT -> {
+                if (snapshot.getMineTilesCount() != totalMines
+                        || (snapshot.getStatus() == Mines.Status.STATUS_BUST && snapshot.getPayoutMinor() != 0)) {
+                    throw new IllegalStateException("invalid final Mines state");
+                }
+            }
+            default -> throw new IllegalStateException("unknown Mines status");
+        }
+    }
+
+    private static boolean isMines(String game) {
+        return game.equals("mines") || game.equals("spire");
     }
 
     private void confirmDebit(StoredRound stored) {
@@ -187,6 +343,9 @@ class RoundSettlementService implements RoundSettlement {
         }
         if (stored.summary().getStatus() != RoundStatus.ROUND_STATUS_PENDING) {
             throw Status.FAILED_PRECONDITION.withDescription("only pending rounds can be voided").asRuntimeException();
+        }
+        if (isMines(stored.summary().getGame())) {
+            throw Status.FAILED_PRECONDITION.withDescription("Mines rounds settle through play").asRuntimeException();
         }
         if (stored.balance() == null) {
             throw Status.FAILED_PRECONDITION.withDescription("wallet debit is awaiting confirmation")

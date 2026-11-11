@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import mines.v1.Mines;
 import plinko.v1.Plinko.DropOptions;
 import plinko.v1.Plinko.Risk;
 import rgs.v1.Rgs.*;
@@ -399,6 +400,124 @@ class RgsIntegrationTests {
                 String tumbleSession = launch(rgs, operator, "plinko-player").getSessionToken();
                 assertEquals(0, rgs.call(getListRoundsMethod(), tumbleSession, ListRoundsRequest.getDefaultInstance())
                     .getRoundsCount());
+            }
+        }
+    }
+
+    @Test
+    void minesKeepsBoardPrivateAndSettlesOnceAfterCashOut() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_MINES_ENGINE_BINARY");
+        assumeTrue(binary != null && !binary.isBlank(), "Set RGS_TEST_MINES_ENGINE_BINARY to the Mines engine");
+        String engineToken = Tokens.issue();
+        record Example(String game, int mineCount, Mines.SpireRisk risk, int columns, int payout) {
+        }
+        for (var example : List.of(new Example("mines", 3, null, 5, 109), new Example("spire", 1, null, 3, 144),
+                new Example("spire", 1, Mines.SpireRisk.SPIRE_RISK_LOW, 4, 128),
+                new Example("spire", 1, Mines.SpireRisk.SPIRE_RISK_MEDIUM, 3, 144),
+                new Example("spire", 1, Mines.SpireRisk.SPIRE_RISK_HIGH, 2, 192))) {
+            String game = example.game();
+            boolean spire = game.equals("spire");
+            assumeTrue(!spire || System.getenv("RGS_TEST_SPIRE_ENGINE_BINARY") != null,
+                    "Set RGS_TEST_SPIRE_ENGINE_BINARY to the Spire engine");
+            try (var pool = Database.openPool(sandbox.databaseUrl())) {
+                SandboxDatabaseSetup.migrate(pool);
+                var jdbc = JdbcClient.create(pool);
+                String operator = operator(jdbc);
+                try (var tumble = sandbox.startEngine();
+                        var mines = spire ? RgsTestSupport.Engine
+                            .startSpire(System.getenv("RGS_TEST_SPIRE_ENGINE_BINARY"), engineToken)
+                                : RgsTestSupport.Engine.startMines(binary, engineToken);
+                        var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                                sandbox.engineToken(),
+                                "--" + (spire ? "SPIRE" : "MINES") + "_ENGINE_URL=" + mines.endpoint(),
+                                "--" + (spire ? "SPIRE" : "MINES") + "_ENGINE_TOKEN=" + engineToken)) {
+                    var publish = PublishOfferRequest.newBuilder()
+                        .setGame(game)
+                        .setSkin(game)
+                        .setKey(game)
+                        .setTitle("Casino Mines")
+                        .addBaseBetsMinor(100)
+                        .addModes(GameMode.GAME_MODE_NORMAL)
+                        .build();
+                    rgs.call(getPublishOfferMethod(), operator, publish);
+                    var issued = rgs.call(getLaunchMethod(), operator,
+                            LaunchRequest.newBuilder().setOfferKey(game).setPlayerReference(game + "-player").build());
+                    String session = redeem(rgs, issued).getSessionToken();
+
+                    assertCode(Status.Code.INVALID_ARGUMENT, () -> spin(rgs, session, standardSpin()));
+                    var input = standardSpin().toBuilder().setMineCount(example.mineCount());
+                    if (example.risk() != null) {
+                        input.setSpireRisk(example.risk());
+                    }
+                    var request = input.build();
+                    var active = spin(rgs, session, request);
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, active.getSummary().getStatus());
+                    assertEquals(999_900, active.getBalanceAfterMinor());
+                    assertEquals(Mines.Status.STATUS_ACTIVE, active.getMines().getStatus());
+                    assertEquals(0, active.getMines().getMineTilesCount());
+                    assertEquals(active, spin(rgs, session, request));
+                    assertEquals(example.risk() != null, active.getMines().hasSpireRisk());
+                    assertEquals(example.risk() != null, active.getSummary().hasSpireRisk());
+                    if (example.risk() != null) {
+                        assertEquals(example.risk(), active.getMines().getSpireRisk());
+                        assertEquals(example.risk(), active.getSummary().getSpireRisk());
+                        assertCode(Status.Code.ALREADY_EXISTS,
+                                () -> spin(rgs, session, request.toBuilder()
+                                    .setSpireRisk(example.risk() == Mines.SpireRisk.SPIRE_RISK_LOW
+                                            ? Mines.SpireRisk.SPIRE_RISK_MEDIUM : Mines.SpireRisk.SPIRE_RISK_LOW)
+                                    .build()));
+                    }
+                    String id = active.getSummary().getId();
+                    assertWalletEntries(rgs, operator, id, List.of("debit"));
+
+                    byte[] raw = jdbc.sql("SELECT mines_state FROM rgs.rounds WHERE id = ?")
+                        .param(UUID.fromString(id))
+                        .query(byte[].class)
+                        .single();
+                    int mask = Mines.State.parseFrom(raw).getMineMask();
+                    assertEquals(spire ? Mines.Variant.VARIANT_SPIRE : Mines.Variant.VARIANT_CASINO,
+                            active.getMines().getVariant());
+                    if (spire) {
+                        assertCode(Status.Code.INVALID_ARGUMENT,
+                                () -> rgs.call(getMoveMinesMethod(), session,
+                                        MoveMinesRequest.newBuilder()
+                                            .setMove(Mines.MoveRequest.newBuilder()
+                                                .setRoundId(id)
+                                                .setVersion(1)
+                                                .setTile(example.columns()))
+                                            .build()));
+                    }
+                    int safe = Integer.numberOfTrailingZeros(~mask);
+                    var reveal = MoveMinesRequest.newBuilder()
+                        .setMove(Mines.MoveRequest.newBuilder()
+                            .setRoundId(id)
+                            .setVersion(active.getMines().getVersion())
+                            .setTile(safe))
+                        .build();
+                    var picked = rgs.call(getMoveMinesMethod(), session, reveal).getRound();
+                    assertEquals(List.of(safe), picked.getMines().getPicksList());
+                    assertEquals(0, picked.getMines().getMineTilesCount());
+                    assertEquals(picked, rgs.call(getMoveMinesMethod(), session, reveal).getRound());
+                    assertEquals(picked,
+                            rgs.call(getGetRoundMethod(), session, GetRoundRequest.newBuilder().setRoundId(id).build())
+                                .getRound());
+
+                    var cash = MoveMinesRequest.newBuilder()
+                        .setMove(Mines.MoveRequest.newBuilder()
+                            .setRoundId(id)
+                            .setVersion(picked.getMines().getVersion())
+                            .setCashOut(true))
+                        .build();
+                    var settled = rgs.call(getMoveMinesMethod(), session, cash).getRound();
+                    assertEquals(RoundStatus.ROUND_STATUS_SETTLED, settled.getSummary().getStatus());
+                    assertEquals(Mines.Status.STATUS_CASHED_OUT, settled.getMines().getStatus());
+                    assertEquals(example.payout(), settled.getSummary().getPayoutMinor());
+                    assertEquals(999_900 + example.payout(), settled.getBalanceAfterMinor());
+                    assertEquals(spire ? 8 : 3, settled.getMines().getMineTilesCount());
+                    assertEquals(settled, rgs.call(getMoveMinesMethod(), session, cash).getRound());
+                    assertWalletEntries(rgs, operator, id, List.of("debit", "credit"));
+                }
             }
         }
     }

@@ -72,6 +72,8 @@ const (
 	PlayerServiceGetSessionProcedure = "/rgs.v1.PlayerService/GetSession"
 	// PlayerServiceSpinProcedure is the fully-qualified name of the PlayerService's Spin RPC.
 	PlayerServiceSpinProcedure = "/rgs.v1.PlayerService/Spin"
+	// PlayerServiceMoveMinesProcedure is the fully-qualified name of the PlayerService's MoveMines RPC.
+	PlayerServiceMoveMinesProcedure = "/rgs.v1.PlayerService/MoveMines"
 	// PlayerServiceListRoundsProcedure is the fully-qualified name of the PlayerService's ListRounds
 	// RPC.
 	PlayerServiceListRoundsProcedure = "/rgs.v1.PlayerService/ListRounds"
@@ -391,6 +393,7 @@ type PlayerServiceClient interface {
 	RedeemLaunch(context.Context, *connect.Request[v1.RedeemLaunchRequest]) (*connect.Response[v1.RedeemLaunchResponse], error)
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
 	Spin(context.Context, *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error)
+	MoveMines(context.Context, *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error)
 	ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error)
 	GetRound(context.Context, *connect.Request[v1.GetRoundRequest]) (*connect.Response[v1.GetRoundResponse], error)
 	EndSession(context.Context, *connect.Request[v1.EndSessionRequest]) (*connect.Response[v1.EndSessionResponse], error)
@@ -425,6 +428,12 @@ func NewPlayerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(playerServiceMethods.ByName("Spin")),
 			connect.WithClientOptions(opts...),
 		),
+		moveMines: connect.NewClient[v1.MoveMinesRequest, v1.MoveMinesResponse](
+			httpClient,
+			baseURL+PlayerServiceMoveMinesProcedure,
+			connect.WithSchema(playerServiceMethods.ByName("MoveMines")),
+			connect.WithClientOptions(opts...),
+		),
 		listRounds: connect.NewClient[v1.ListRoundsRequest, v1.ListRoundsResponse](
 			httpClient,
 			baseURL+PlayerServiceListRoundsProcedure,
@@ -451,6 +460,7 @@ type playerServiceClient struct {
 	redeemLaunch *connect.Client[v1.RedeemLaunchRequest, v1.RedeemLaunchResponse]
 	getSession   *connect.Client[v1.GetSessionRequest, v1.GetSessionResponse]
 	spin         *connect.Client[v1.SpinRequest, v1.SpinResponse]
+	moveMines    *connect.Client[v1.MoveMinesRequest, v1.MoveMinesResponse]
 	listRounds   *connect.Client[v1.ListRoundsRequest, v1.ListRoundsResponse]
 	getRound     *connect.Client[v1.GetRoundRequest, v1.GetRoundResponse]
 	endSession   *connect.Client[v1.EndSessionRequest, v1.EndSessionResponse]
@@ -469,6 +479,11 @@ func (c *playerServiceClient) GetSession(ctx context.Context, req *connect.Reque
 // Spin calls rgs.v1.PlayerService.Spin.
 func (c *playerServiceClient) Spin(ctx context.Context, req *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error) {
 	return c.spin.CallUnary(ctx, req)
+}
+
+// MoveMines calls rgs.v1.PlayerService.MoveMines.
+func (c *playerServiceClient) MoveMines(ctx context.Context, req *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error) {
+	return c.moveMines.CallUnary(ctx, req)
 }
 
 // ListRounds calls rgs.v1.PlayerService.ListRounds.
@@ -491,6 +506,7 @@ type PlayerServiceHandler interface {
 	RedeemLaunch(context.Context, *connect.Request[v1.RedeemLaunchRequest]) (*connect.Response[v1.RedeemLaunchResponse], error)
 	GetSession(context.Context, *connect.Request[v1.GetSessionRequest]) (*connect.Response[v1.GetSessionResponse], error)
 	Spin(context.Context, *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error)
+	MoveMines(context.Context, *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error)
 	ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error)
 	GetRound(context.Context, *connect.Request[v1.GetRoundRequest]) (*connect.Response[v1.GetRoundResponse], error)
 	EndSession(context.Context, *connect.Request[v1.EndSessionRequest]) (*connect.Response[v1.EndSessionResponse], error)
@@ -521,6 +537,12 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(playerServiceMethods.ByName("Spin")),
 		connect.WithHandlerOptions(opts...),
 	)
+	playerServiceMoveMinesHandler := connect.NewUnaryHandler(
+		PlayerServiceMoveMinesProcedure,
+		svc.MoveMines,
+		connect.WithSchema(playerServiceMethods.ByName("MoveMines")),
+		connect.WithHandlerOptions(opts...),
+	)
 	playerServiceListRoundsHandler := connect.NewUnaryHandler(
 		PlayerServiceListRoundsProcedure,
 		svc.ListRounds,
@@ -547,6 +569,8 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 			playerServiceGetSessionHandler.ServeHTTP(w, r)
 		case PlayerServiceSpinProcedure:
 			playerServiceSpinHandler.ServeHTTP(w, r)
+		case PlayerServiceMoveMinesProcedure:
+			playerServiceMoveMinesHandler.ServeHTTP(w, r)
 		case PlayerServiceListRoundsProcedure:
 			playerServiceListRoundsHandler.ServeHTTP(w, r)
 		case PlayerServiceGetRoundProcedure:
@@ -572,6 +596,10 @@ func (UnimplementedPlayerServiceHandler) GetSession(context.Context, *connect.Re
 
 func (UnimplementedPlayerServiceHandler) Spin(context.Context, *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rgs.v1.PlayerService.Spin is not implemented"))
+}
+
+func (UnimplementedPlayerServiceHandler) MoveMines(context.Context, *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rgs.v1.PlayerService.MoveMines is not implemented"))
 }
 
 func (UnimplementedPlayerServiceHandler) ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error) {

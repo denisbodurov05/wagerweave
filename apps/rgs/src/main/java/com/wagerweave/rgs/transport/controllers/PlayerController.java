@@ -70,6 +70,14 @@ class PlayerController {
                 request -> SpinResponse.newBuilder().setRound(settlement.spin(player, request)).build());
     }
 
+    @PostMapping("/MoveMines")
+    ResponseEntity<byte[]> moveMines(HttpServletRequest http, @AuthenticationPrincipal PlayerIdentity player) {
+        return rpc.handle(http, MoveMinesRequest.getDefaultInstance(),
+                request -> MoveMinesResponse.newBuilder()
+                    .setRound(settlement.moveMines(player, request.getMove()))
+                    .build());
+    }
+
     @PostMapping("/ListRounds")
     ResponseEntity<byte[]> listRounds(HttpServletRequest http, @AuthenticationPrincipal PlayerIdentity player) {
         return rpc.handle(http, ListRoundsRequest.getDefaultInstance(), request -> {

@@ -4,6 +4,7 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.wagerweave.rgs.ProtoTime;
 import com.wagerweave.rgs.sessions.api.PlayerIdentity;
 import io.grpc.Status;
+import mines.v1.Mines.State;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -26,7 +27,7 @@ public class RoundReadRepository {
     private static final String SELECT_ROUND = """
             SELECT r.id, r.operator_id, r.player_id, p.external_reference, r.offer_id, o.key AS offer_key, r.offer_revision, v.game_key,
                    v.skin_key, v.skin_version, r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor,
-                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor, r.plinko_options
+                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor, r.plinko_options, r.mine_count, r.mines_state, r.spire_risk
             FROM rgs.rounds r
             JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
             JOIN rgs.offers o ON o.id = r.offer_id
@@ -40,7 +41,7 @@ public class RoundReadRepository {
             """;
 
     public record StoredRound(UUID id, UUID operator, UUID player, UUID offer, String reference, RoundSummary summary,
-            Long balance) {
+            Long balance, State mines) {
     }
 
     private final JdbcClient db;
@@ -104,7 +105,11 @@ public class RoundReadRepository {
         if (stored.balance() != null) {
             response.setBalanceAfterMinor(stored.balance());
         }
-        if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED) {
+        if (stored.mines() != null) {
+            response.setMines(stored.mines().getRound());
+        }
+        if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED
+                && !stored.summary().getGame().equals("mines") && !stored.summary().getGame().equals("spire")) {
             byte[] playback = db.sql("SELECT format_version, playback FROM rgs.round_results WHERE round_id = ?")
                 .param(stored.id())
                 .query((rs, n) -> {
@@ -162,13 +167,31 @@ public class RoundReadRepository {
                 throw new SQLException("Invalid stored Plinko options", error);
             }
         }
+        Integer mineCount = rs.getObject("mine_count", Integer.class);
+        if (mineCount != null) {
+            summary.setMineCount(mineCount);
+        }
+        Integer risk = rs.getObject("spire_risk", Integer.class);
+        if (risk != null) {
+            summary.setSpireRiskValue(risk);
+        }
+        State mines = null;
+        byte[] state = rs.getBytes("mines_state");
+        if (state != null) {
+            try {
+                mines = State.parseFrom(state);
+            }
+            catch (InvalidProtocolBufferException error) {
+                throw new SQLException("Invalid stored Mines state", error);
+            }
+        }
         OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
         if (completed != null) {
             summary.setCompletedAt(ProtoTime.from(completed));
         }
         return new StoredRound(id, rs.getObject("operator_id", UUID.class), rs.getObject("player_id", UUID.class),
                 rs.getObject("offer_id", UUID.class), rs.getString("external_reference"), summary.build(),
-                rs.getObject("balance_after_minor", Long.class));
+                rs.getObject("balance_after_minor", Long.class), mines);
     }
 
 }

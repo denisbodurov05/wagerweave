@@ -3,6 +3,7 @@ package com.wagerweave.rgs.catalog.services;
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
 import com.wagerweave.rgs.catalog.repositories.OfferRepository;
+import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import io.grpc.Status;
@@ -38,14 +39,17 @@ class OfferService implements OfferCatalog {
 
     private final PlinkoGateway plinko;
 
+    private final MinesGateway minesEngine;
+
     private final OperatorAudit audit;
 
     OfferService(OfferRepository offers, TransactionTemplate transactions, TumbleGateway engine, PlinkoGateway plinko,
-            OperatorAudit audit) {
+            MinesGateway mines, OperatorAudit audit) {
         this.offers = offers;
         this.transactions = transactions;
         this.engine = engine;
         this.plinko = plinko;
+        this.minesEngine = mines;
         this.audit = audit;
     }
 
@@ -64,14 +68,15 @@ class OfferService implements OfferCatalog {
         String title = request.getTitle().strip();
         String game = request.getGame().isEmpty() ? "tumble" : request.getGame();
         boolean plinkoOffer = game.equals("plinko");
+        boolean minesOffer = game.equals("mines") || game.equals("spire");
         List<Long> bets = request.getBaseBetsMinorList().stream().distinct().sorted().toList();
         List<Integer> modes = request.getModesValueList().stream().distinct().sorted().toList();
-        if ((!game.equals("tumble") && !plinkoOffer) || !OfferCatalog.validKey(request.getKey())
+        if ((!game.equals("tumble") && !plinkoOffer && !minesOffer) || !OfferCatalog.validKey(request.getKey())
                 || !OfferCatalog.validKey(request.getSkin()) || title.isEmpty()
                 || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty()
-                || bets.size() > (plinkoOffer ? 91 : 6) || bets.size() != request.getBaseBetsMinorCount()
+                || bets.size() > (plinkoOffer || minesOffer ? 91 : 6) || bets.size() != request.getBaseBetsMinorCount()
                 || modes.isEmpty() || modes.size() != request.getModesCount()
-                || modes.getFirst() != GameMode.GAME_MODE_NORMAL_VALUE || modes.getLast() > (plinkoOffer
+                || modes.getFirst() != GameMode.GAME_MODE_NORMAL_VALUE || modes.getLast() > (plinkoOffer || minesOffer
                         ? GameMode.GAME_MODE_NORMAL_VALUE : GameMode.GAME_MODE_FEATURE_BUY_VALUE)) {
             throw Status.INVALID_ARGUMENT
                 .withDescription("provide an offer key, title, skin, distinct stakes, and modes including normal")
@@ -101,6 +106,18 @@ class OfferService implements OfferCatalog {
                         .setWagerMinor(bet)
                         .setMathVersion(board.getMathVersion())
                         .setMathFingerprint(board.getMathFingerprint())
+                        .build();
+                }
+                else if (minesOffer) {
+                    var quoted = minesEngine.quote(mines.v1.Mines.QuoteRequest.newBuilder()
+                        .setBetMinor(bet)
+                        .setVariant(game.equals("spire") ? mines.v1.Mines.Variant.VARIANT_SPIRE
+                                : mines.v1.Mines.Variant.VARIANT_CASINO)
+                        .build());
+                    quote = QuoteWagerResponse.newBuilder()
+                        .setWagerMinor(bet)
+                        .setMathVersion(quoted.getVersion())
+                        .setMathFingerprint(quoted.getFingerprint())
                         .build();
                 }
                 else {

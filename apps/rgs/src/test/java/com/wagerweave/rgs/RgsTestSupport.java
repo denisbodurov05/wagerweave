@@ -121,9 +121,14 @@ final class RgsTestSupport implements AutoCloseable {
     }
 
     <T extends Message> T call(MethodDescriptor<?, T> method, String token, Message request) throws Exception {
+        return call(method, token, request, "");
+    }
+
+    <T extends Message> T call(MethodDescriptor<?, T> method, String token, Message request, String prefix)
+            throws Exception {
         boolean connect = OperatorServiceGrpc.SERVICE_NAME.equals(method.getServiceName());
         byte[] body = connect ? JsonFormat.printer().print(request).getBytes(StandardCharsets.UTF_8) : frame(request);
-        var builder = HttpRequest.newBuilder(URI.create(endpoint + "/" + method.getFullMethodName()))
+        var builder = HttpRequest.newBuilder(URI.create(endpoint + prefix + "/" + method.getFullMethodName()))
             .timeout(Duration.ofSeconds(14))
             .POST(HttpRequest.BodyPublishers.ofByteArray(body))
             .header("Content-Type", connect ? "application/json" : "application/grpc-web+proto");
@@ -201,14 +206,24 @@ final class RgsTestSupport implements AutoCloseable {
     record Engine(String endpoint, Process process) implements AutoCloseable {
 
         static Engine start(String binary, String databaseUrl, String token) throws Exception {
-            return start(binary, databaseUrl, token, false);
+            return start(binary, databaseUrl, token, "ENGINE_ADDR", "TUMBLE_DATABASE_URL", "TUMBLE_ENGINE_TOKEN");
         }
 
         static Engine startPlinko(String binary, String databaseUrl, String token) throws Exception {
-            return start(binary, databaseUrl, token, true);
+            return start(binary, databaseUrl, token, "PLINKO_ENGINE_ADDR", "PLINKO_DATABASE_URL",
+                    "PLINKO_ENGINE_TOKEN");
         }
 
-        private static Engine start(String binary, String databaseUrl, String token, boolean plinko) throws Exception {
+        static Engine startMines(String binary, String token) throws Exception {
+            return start(binary, "", token, "MINES_ENGINE_ADDR", "MINES_DATABASE_URL", "MINES_ENGINE_TOKEN");
+        }
+
+        static Engine startSpire(String binary, String token) throws Exception {
+            return start(binary, "", token, "SPIRE_ENGINE_ADDR", "SPIRE_DATABASE_URL", "SPIRE_ENGINE_TOKEN");
+        }
+
+        private static Engine start(String binary, String databaseUrl, String token, String addressKey,
+                String databaseKey, String tokenKey) throws Exception {
             int port;
             try (var listener = new ServerSocket(0)) {
                 port = listener.getLocalPort();
@@ -216,9 +231,8 @@ final class RgsTestSupport implements AutoCloseable {
             String address = "127.0.0.1:" + port;
             var command = new ProcessBuilder(binary).redirectError(ProcessBuilder.Redirect.INHERIT);
             command.environment()
-                .putAll(java.util.Map.of("ENGINE_MODE", "sandbox", plinko ? "PLINKO_ENGINE_ADDR" : "ENGINE_ADDR",
-                        address, plinko ? "PLINKO_DATABASE_URL" : "TUMBLE_DATABASE_URL", databaseUrl,
-                        plinko ? "PLINKO_ENGINE_TOKEN" : "TUMBLE_ENGINE_TOKEN", token, "MATH_PROFILE", ""));
+                .putAll(java.util.Map.of("ENGINE_MODE", "sandbox", addressKey, address, databaseKey, databaseUrl,
+                        tokenKey, token, "MATH_PROFILE", ""));
             var engine = new Engine("http://" + address, command.start());
             try {
                 for (int attempt = 0; attempt < 100 && engine.process.isAlive(); attempt++) {
