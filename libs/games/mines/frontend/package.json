@@ -1,0 +1,13 @@
+{
+  "name": "@wagerweave/mines-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./MinesGame.tsx"
+  },
+  "dependencies": {
+    "@wagerweave/client-common": "*",
+    "@wagerweave/contracts": "*"
+  }
+}

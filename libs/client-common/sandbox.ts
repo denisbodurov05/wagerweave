@@ -1,5 +1,6 @@
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
+import type { MoveRequest, SpireRisk } from '@wagerweave/contracts/mines';
 import type { DropOptions } from '@wagerweave/contracts/plinko';
 import {
   PlayerService,
@@ -19,6 +20,8 @@ type Intent = {
   mode: GameMode;
   baseBetMinor: number;
   plinkoOptions?: PlinkoOptions;
+  mineCount?: number;
+  spireRisk?: SpireRisk;
 };
 
 function storedIntent(): Intent | null {
@@ -36,6 +39,8 @@ function storedIntent(): Intent | null {
       typeof value.baseBetMinor === 'number' &&
       Number.isSafeInteger(value.baseBetMinor) &&
       value.baseBetMinor > 0 &&
+      (value.mineCount === undefined ||
+        (Number.isInteger(value.mineCount) && value.mineCount >= 1 && value.mineCount <= 24)) &&
       (value.plinkoOptions === undefined ||
         (value.plinkoOptions &&
           Number.isInteger(value.plinkoOptions.rows) &&
@@ -47,6 +52,7 @@ function storedIntent(): Intent | null {
         mode: value.mode,
         baseBetMinor: value.baseBetMinor,
         plinkoOptions: value.plinkoOptions,
+        mineCount: value.mineCount,
       };
     }
   } catch {
@@ -121,7 +127,13 @@ function account(token: string, session: Session & { offer: Offer }) {
       );
       return wager ? dollars(wager.wagerMinor) : undefined;
     },
-    spin: async (request: { mode: number; bet: number; plinkoOptions?: PlinkoOptions }) => {
+    spin: async (request: {
+      mode: number;
+      bet: number;
+      plinkoOptions?: PlinkoOptions;
+      mineCount?: number;
+      spireRisk?: SpireRisk;
+    }) => {
       if (pendingRoundId || storedIntent())
         throw new Error('Check the pending round before starting another spin.');
       const intent: Intent = {
@@ -129,10 +141,14 @@ function account(token: string, session: Session & { offer: Offer }) {
         mode: request.mode as GameMode,
         baseBetMinor: Math.round(request.bet * 100),
         plinkoOptions: request.plinkoOptions,
+        mineCount: request.mineCount,
+        spireRisk: request.spireRisk,
       };
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
       return submit(intent);
     },
+    moveMines: async (move: Pick<MoveRequest, 'roundId' | 'version' | 'action'>) =>
+      observe((await api.moveMines({ move }, options)).round),
     resume: async () => {
       if (pendingRoundId)
         return observe((await api.getRound({ roundId: pendingRoundId }, options)).round);

@@ -1,0 +1,170 @@
+.casino-mines-game {
+  --mines-muted: #bebba9;
+  --mines-border: #4d4b3d;
+  --scrollbar-thumb: #796d4c;
+  --scrollbar-thumb-hover: #aa9561;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.75rem, 3vw, 2.5rem);
+  background: #111b22;
+}
+
+.mines-cave {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mines-cave-rock,
+.mines-cave-timbers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mines-cave::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background:
+    radial-gradient(ellipse at 88% 13%, #d6a45014, transparent 35%),
+    radial-gradient(ellipse at 12% 13%, #d6a45014, transparent 35%),
+    radial-gradient(ellipse at center, transparent 30%, #080f1866);
+}
+
+.mines-cave-lantern {
+  --lantern-size: clamp(2.5rem, 5vw, 4.5rem);
+  position: absolute;
+  top: clamp(2.5rem, 6vh, 3.5rem);
+  width: var(--lantern-size);
+  aspect-ratio: 64 / 112;
+}
+
+.mines-cave-lantern-left {
+  left: calc(6.6% - var(--lantern-size) / 2);
+}
+
+.mines-cave-lantern-right {
+  right: calc(6.6% - var(--lantern-size) / 2);
+}
+
+.mines-cave-lantern > svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.mines-cave-lantern-glow {
+  position: absolute;
+  inset: -65% -150% -100%;
+  background: radial-gradient(ellipse, #ffd1832b, #e4a3470d 40%, transparent 68%);
+}
+
+.casino-mines-layout {
+  width: min(100%, 64rem);
+}
+
+.mines-board-stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.casino-mines-layout .mines-board-panel {
+  width: min(100%, 32.125rem, calc(100dvh - 10rem));
+  justify-self: center;
+}
+
+.casino-mines-game .mines-board .spire-coin {
+  width: 64%;
+}
+
+.casino-mines-game .mines-tile[data-win] {
+  border-color: #d9b568;
+  background: linear-gradient(#786546, #4c433d);
+  box-shadow: 0 0 0.75rem #ffd27726;
+}
+
+@media (max-width: 820px) {
+  .mines-board-stage {
+    grid-column: 1;
+    grid-row: 2;
+    container-type: size;
+  }
+
+  .casino-mines-layout .mines-board-panel {
+    /* Keep room for the footer as the active-round menu reduces this grid row. */
+    width: min(100cqw, calc(100cqh - 4rem), 28rem);
+  }
+
+  .casino-mines-game .mines-board-footer {
+    gap: 0.2rem 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  .casino-mines-game .mines-menu-tools {
+    gap: 0.3rem;
+  }
+
+  .casino-mines-game .mines-menu-tools button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+@media (max-width: 820px) and (orientation: landscape) {
+  .mines-board-stage {
+    grid-column: 2;
+    grid-row: 2 / 4;
+  }
+}
+
+@media (max-width: 820px) and (orientation: portrait) {
+  .mines-cave-lantern {
+    top: 4%;
+  }
+}
+
+@media (max-height: 400px) {
+  .casino-mines-game .mines-header {
+    gap: 0.45rem;
+  }
+
+  .casino-mines-game .mines-title-mark {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .casino-mines-game .mines-header h1 {
+    font-size: 1.15rem;
+  }
+}
+
+.mines-path-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+.mines-path-grid button {
+  aspect-ratio: 1;
+  border: 1px solid var(--mines-border);
+  border-radius: 0.6rem;
+  background: var(--mines-control);
+  color: var(--mines-muted);
+  font: inherit;
+  font-weight: 700;
+}
+.mines-path-grid button[aria-pressed='true'] {
+  background: var(--mines-selected);
+  color: var(--mines-selected-text);
+  border-color: var(--mines-selected-border);
+}

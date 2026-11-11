@@ -13,6 +13,10 @@
     "./audio": "./audio.ts",
     "./i18n": "./i18n.ts",
     "./rpc": "./rpc.ts",
-    "./sandbox": "./sandbox.ts"
+    "./sandbox": "./sandbox.ts",
+    "./reveal/components/*": "./reveal/components/*.tsx",
+    "./reveal/hooks/*": "./reveal/hooks/*.ts",
+    "./reveal/model/*": "./reveal/model/*.ts",
+    "./reveal/styles/*": "./reveal/styles/*"
   }
 }

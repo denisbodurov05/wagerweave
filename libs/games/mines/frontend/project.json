@@ -1,0 +1,22 @@
+{
+  "name": "mines-frontend",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": ["client-common", "contracts"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run libs/games/mines/frontend",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint libs/games/mines/frontend",
+        "cwd": "."
+      }
+    }
+  }
+}

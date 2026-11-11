@@ -13,7 +13,9 @@
     "libs/contracts",
     "libs/client-common",
     "libs/games/plinko/frontend",
-    "libs/games/tumble/frontend"
+    "libs/games/tumble/frontend",
+    "libs/games/mines/frontend",
+    "libs/games/spire/frontend"
   ],
   "scripts": {
     "dev": "nx run-many -t serve -p engine-tumble engine-plinko rgs client --parallel=4",

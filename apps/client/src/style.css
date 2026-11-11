@@ -5,7 +5,29 @@
   margin: 0;
   padding: 0;
   letter-spacing: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb, #ffffff40) transparent;
 }
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--scrollbar-thumb, #ffffff40);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, #ffffff66);
+}
+
 html,
 body,
 #root {

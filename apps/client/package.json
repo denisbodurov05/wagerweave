@@ -6,6 +6,8 @@
   "dependencies": {
     "@wagerweave/client-common": "*",
     "@wagerweave/plinko-frontend": "*",
-    "@wagerweave/tumble-frontend": "*"
+    "@wagerweave/tumble-frontend": "*",
+    "@wagerweave/mines-frontend": "*",
+    "@wagerweave/spire-frontend": "*"
   }
 }
