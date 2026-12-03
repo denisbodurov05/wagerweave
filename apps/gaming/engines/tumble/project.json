@@ -1,0 +1,39 @@
+{
+  "name": "engine-tumble",
+  "root": "apps/gaming/engines/tumble",
+  "sourceRoot": "apps/gaming/engines/tumble",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["tumble-math", "engine-common", "contracts"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go run ./apps/gaming/engines/tumble",
+        "cwd": "."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/engine/tumble"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/engine/tumble/server ./apps/gaming/engines/tumble",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test -race ./apps/gaming/engines/tumble/...",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go vet ./apps/gaming/engines/tumble/...",
+        "cwd": "."
+      }
+    }
+  }
+}

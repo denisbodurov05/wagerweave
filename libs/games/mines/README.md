@@ -6,6 +6,6 @@
 - `frontend/model`: ordered tile selection and Auto Bet validation/tests.
 - `frontend/styles`: Casino Mines layout and theme.
 - `math`: authoritative 25-tile grid probabilities and payouts.
-- `../../../apps/engine/mines`: standalone Go service; `MINES_ENGINE_ADDR` defaults to `127.0.0.1:9093`.
+- `../../../apps/gaming/engines/mines`: standalone Go service; `MINES_ENGINE_ADDR` defaults to `127.0.0.1:9093`.
 
 Shared presentation and transport live in `libs/client-common/reveal`. This game does not import Spire. Server-side credentials are configured independently with `MINES_ENGINE_TOKEN`.

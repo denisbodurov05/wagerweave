@@ -4,7 +4,7 @@ dist/
 /apps/landing/.next/
 /apps/landing/out/
 /apps/landing/next-env.d.ts
-apps/rgs/target/
+apps/gaming/rgs/target/
 apps/backoffice/api/target/
 stubs/operator/target/
 .nx/

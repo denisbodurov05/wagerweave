@@ -1,0 +1,30 @@
+{
+  "name": "engine-spire",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["spire-math", "engine-common", "contracts"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go run ./apps/gaming/engines/spire",
+        "cwd": "."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/engine/spire"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/engine/spire/server ./apps/gaming/engines/spire",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test ./apps/gaming/engines/spire/...",
+        "cwd": "."
+      }
+    }
+  }
+}

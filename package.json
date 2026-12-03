@@ -7,10 +7,10 @@
     "node": ">=24.0.0"
   },
   "workspaces": [
-    "apps/client",
+    "apps/gaming/client",
     "apps/landing",
     "apps/backoffice/web",
-    "apps/operator-sandbox",
+    "apps/tooling/operator-sandbox",
     "libs/contracts",
     "libs/client-common",
     "libs/games/plinko/frontend",

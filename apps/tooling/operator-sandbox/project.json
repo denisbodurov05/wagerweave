@@ -1,0 +1,31 @@
+{
+  "name": "operator-sandbox",
+  "root": "apps/tooling/operator-sandbox",
+  "sourceRoot": "apps/tooling/operator-sandbox/src",
+  "projectType": "application",
+  "tags": ["type:app", "platform:browser"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vite --config apps/tooling/operator-sandbox/vite.config.ts --host 127.0.0.1 --port 5175 --strictPort",
+        "cwd": "."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/operator-sandbox"],
+      "options": {
+        "command": "vite build --config apps/tooling/operator-sandbox/vite.config.ts",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint apps/tooling/operator-sandbox",
+        "cwd": "."
+      }
+    }
+  }
+}

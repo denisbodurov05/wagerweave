@@ -21,7 +21,7 @@ compose_sandbox run --rm --no-deps -e RGS_SANDBOX_OPERATOR_KEY migrate db bootst
 
 The `migrate` service uses the RGS image to apply Flyway migrations before Compose starts the Spring Boot RGS and Go engine. The migrator recognizes existing Goose versions and preserves data on existing sandbox volumes. Check readiness at [sandbox readiness](http://127.0.0.1:8080/rpc/readyz). Use `compose_sandbox down` to stop the services and keep the volume.
 
-For native development, export `RGS_DATABASE_URL` and `TUMBLE_DATABASE_URL` with the same PostgreSQL URL and export the engine and operator tokens. Build the RGS with `mvn -B -ntp -f apps/rgs/pom.xml package`, then run `java -jar apps/rgs/target/rgs.jar db migrate` and `java -jar apps/rgs/target/rgs.jar db bootstrap-sandbox`. Set `ENGINE_MODE=sandbox` and `RGS_MODE=sandbox`, then run `npm run dev` with JDK 21 and Maven available. The native client's default port is 5174.
+For native development, export `RGS_DATABASE_URL` and `TUMBLE_DATABASE_URL` with the same PostgreSQL URL and export the engine and operator tokens. Build the RGS with `mvn -B -ntp -f apps/gaming/rgs/pom.xml package`, then run `java -jar apps/gaming/rgs/target/rgs.jar db migrate` and `java -jar apps/gaming/rgs/target/rgs.jar db bootstrap-sandbox`. Set `ENGINE_MODE=sandbox` and `RGS_MODE=sandbox`, then run `npm run dev` with JDK 21 and Maven available. The native client's default port is 5174.
 
 ## Publish an offer and open a game
 
@@ -69,7 +69,7 @@ operator_rpc PublishOffer "{\"key\":\"mines\",\"game\":\"mines\",\"title\":\"Cas
 
 Launch the `mines` offer from the QA lobby. The RGS keeps an open board until it settles. Use **Check round** to resume after a refresh or interrupted request.
 
-Moon Spire runs in its own Go service at `apps/engine/spire`. Set `SPIRE_ENGINE_URL=http://127.0.0.1:9094` and a distinct `SPIRE_ENGINE_TOKEN` on the RGS and Spire service. For Compose, enable `--profile spire` and use `SPIRE_ENGINE_URL=http://spire-engine:9094`. Mines and Spire share the versioned reveal RPC schema, but have independent processes, credentials, rules, and math dependencies. Apply migrations through V9 and publish its own game offer. Republish existing Spire offers to use the risk profile. Climbing rounds keep their original layout and payout rules.
+Moon Spire runs in its own Go service at `apps/gaming/engines/spire`. Set `SPIRE_ENGINE_URL=http://127.0.0.1:9094` and a distinct `SPIRE_ENGINE_TOKEN` on the RGS and Spire service. For Compose, enable `--profile spire` and use `SPIRE_ENGINE_URL=http://spire-engine:9094`. Mines and Spire share the versioned reveal RPC schema, but have independent processes, credentials, rules, and math dependencies. Apply migrations through V9 and publish its own game offer. Republish existing Spire offers to use the risk profile. Climbing rounds keep their original layout and payout rules.
 
 ```sh
 operator_rpc PublishOffer '{"key":"spire","game":"spire","title":"Moon Spire","skin":"spire","baseBetsMinor":["100","200","500","1000"],"modes":["GAME_MODE_NORMAL"]}'
@@ -98,7 +98,7 @@ Before replacing the active engine profile, disable its offers and settle or voi
 To run the Java access and recovery integration tests, export `RGS_TEST_DATABASE_URL` with a disposable PostgreSQL database and supply a compiled engine binary. The tests apply the migrations, verify session revocation and credential rotation, and simulate a lost response after the engine commits a Feature Buy outcome.
 
 ```sh
-go build -o /tmp/wagerweave-test-tumble ./apps/engine/tumble
+go build -o /tmp/wagerweave-test-tumble ./apps/gaming/engines/tumble
 RGS_TEST_ENGINE_BINARY=/tmp/wagerweave-test-tumble npx nx test rgs
 ```
 
@@ -106,7 +106,7 @@ Build `backoffice-api` with `npx nx build backoffice-api` first to include the s
 
 Build the mock operator with `mvn -B -ntp -f stubs/operator/pom.xml package` and set `RGS_TEST_MOCK_OPERATOR_JAR` to the absolute path of `stubs/operator/target/mock-operator.jar` to also test lost debit, credit, and refund responses against the real stub.
 
-Build `./apps/engine/plinko` and set `RGS_TEST_PLINKO_ENGINE_BINARY` to its binary path to test Plinko offer publication, settlement, and replay alongside Tumble.
+Build `./apps/gaming/engines/plinko` and set `RGS_TEST_PLINKO_ENGINE_BINARY` to its binary path to test Plinko offer publication, settlement, and replay alongside Tumble.
 
 With the sandbox running, the browser regression test covers a dropped spin response, recovery after a reload, and a Feature Buy replay. Use a disposable sandbox, since the test creates its own player and offer.
 

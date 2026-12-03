@@ -12,8 +12,8 @@ export RGS_SEAMLESS_WALLET_TOKEN="$(openssl rand -hex 32)"
 export RGS_SEAMLESS_WALLET_URL=http://127.0.0.1:8181
 export MOCK_OPERATOR_RGS_URL=http://127.0.0.1:5174
 
-java -jar apps/rgs/target/rgs.jar db migrate
-java -jar apps/rgs/target/rgs.jar db bootstrap-seamless
+java -jar apps/gaming/rgs/target/rgs.jar db migrate
+java -jar apps/gaming/rgs/target/rgs.jar db bootstrap-seamless
 ```
 
 Start or restart the native sandbox with those settings. [Publish an offer](../../docs/rgs-sandbox.md#publish-an-offer-and-open-a-game) using `RGS_SEAMLESS_OPERATOR_KEY` and the native client URL. Start the stub with the command below and launch that offer from the mock operator page. Bets from that launch use the stub's balance and transaction endpoints. Operators registered through `bootstrap-sandbox` use the local database wallet.

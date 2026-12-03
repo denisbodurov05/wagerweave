@@ -1,0 +1,39 @@
+{
+  "name": "math",
+  "root": "apps/tooling/math",
+  "sourceRoot": "apps/tooling/math",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["tumble-math", "engine-common"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/math"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/math/simulate ./apps/tooling/math",
+        "cwd": "."
+      }
+    },
+    "simulate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go run ./apps/tooling/math",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test ./apps/tooling/math/...",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go vet ./apps/tooling/math/...",
+        "cwd": "."
+      }
+    }
+  }
+}

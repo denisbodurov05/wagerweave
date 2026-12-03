@@ -16,8 +16,8 @@
     "types": ["vite/client", "node"]
   },
   "include": [
-    "apps/client",
-    "apps/operator-sandbox",
+    "apps/gaming/client",
+    "apps/tooling/operator-sandbox",
     "libs/**/*.ts",
     "libs/**/*.tsx",
     "tools/**/*.ts",

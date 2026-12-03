@@ -55,26 +55,26 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 
 ## Structure
 
-| Location                     | Owns                                                             |
-| ---------------------------- | ---------------------------------------------------------------- |
-| `apps/client`                | Browser entry point and Vite configuration                       |
-| `apps/landing`               | Public Next.js website, game catalogue, and playable demos       |
-| `apps/backoffice/web`        | Staff console for offers, rounds, replays, and audit history     |
-| `apps/backoffice/api`        | Spring Boot staff API, sessions, and permissions                 |
-| `apps/operator-sandbox`      | Local React QA lobby for mock-operator launches                  |
-| `apps/rgs`                   | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/engine/`               | Independent Tumble, Plinko, Mines, and Spire RPC services        |
-| `apps/math`                  | Simulation CLI and reporting                                     |
-| `libs/games/tumble/math`     | The single authoritative rules implementation and frozen profile |
-| `libs/games/tumble/frontend` | Tumble state, playback, rendering, dialogs, seasonal skins       |
-| `libs/games/plinko`          | Plinko math profile and animated pegboard                        |
-| `libs/games/mines`           | Casino Mines client, grid rules, math, and tests                 |
-| `libs/games/spire`           | Moon Spire client, tower rules, math, and tests                  |
-| `libs/client-common`         | Browser sessions, RPC, shared UI, animations, skins, and audio   |
-| `libs/engine-common`         | Shared engine randomness, credentials, storage, and RPC handling |
-| `libs/contracts`             | Versioned Protobuf schema and generated bindings                 |
-| `stubs/operator`             | Local mock operator for player launches and wallet scenarios     |
-| `infra`                      | Local container setup and deployment build definitions           |
+| Location                        | Owns                                                             |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `apps/gaming/client`            | Browser entry point and Vite configuration                       |
+| `apps/landing`                  | Public Next.js website, game catalogue, and playable demos       |
+| `apps/backoffice/web`           | Staff console for offers, rounds, replays, and audit history     |
+| `apps/backoffice/api`           | Spring Boot staff API, sessions, and permissions                 |
+| `apps/tooling/operator-sandbox` | Local React QA lobby for mock-operator launches                  |
+| `apps/gaming/rgs`               | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
+| `apps/gaming/engines/`          | Independent Tumble, Plinko, Mines, and Spire RPC services        |
+| `apps/tooling/math`             | Simulation CLI and reporting                                     |
+| `libs/games/tumble/math`        | The single authoritative rules implementation and frozen profile |
+| `libs/games/tumble/frontend`    | Tumble state, playback, rendering, dialogs, seasonal skins       |
+| `libs/games/plinko`             | Plinko math profile and animated pegboard                        |
+| `libs/games/mines`              | Casino Mines client, grid rules, math, and tests                 |
+| `libs/games/spire`              | Moon Spire client, tower rules, math, and tests                  |
+| `libs/client-common`            | Browser sessions, RPC, shared UI, animations, skins, and audio   |
+| `libs/engine-common`            | Shared engine randomness, credentials, storage, and RPC handling |
+| `libs/contracts`                | Versioned Protobuf schema and generated bindings                 |
+| `stubs/operator`                | Local mock operator for player launches and wallet scenarios     |
+| `infra`                         | Local container setup and deployment build definitions           |
 
 Crash remains a placeholder. Original sibling repositories were not changed or imported as nested Git repositories. No frontend code imports the private Tumble weight profile: the build exports only the public paytable, version, and RTP target to the rules screen.
 

@@ -25,8 +25,8 @@ Golden tests capture seed 123 over 1,000 rounds in each paid mode from the origi
 ## Round Flow
 
 1. The UI validates demo funds and enters `requesting`; wager controls lock.
-2. A generated gRPC-Web client submits mode and base bet to `apps/rgs`. The RGS forwards the request once over native gRPC, with a bounded deadline.
-3. `apps/engine/tumble` validates the bet and mode, bounds concurrent evaluation, and applies the game deadline.
+2. A generated gRPC-Web client submits mode and base bet to `apps/gaming/rgs`. The RGS forwards the request once over native gRPC, with a bounded deadline.
+3. `apps/gaming/engines/tumble` validates the bet and mode, bounds concurrent evaluation, and applies the game deadline.
 4. The common engine evaluates using `crypto/rand`. Simulation code instead injects a seeded source.
 5. The service scales frame payouts by the wager and returns complete base/bonus timelines, terminal adjustments, profile identity, and a separately generated round ID.
 6. The UI enters `playing`, adds wins after each tumble, then applies terminal scatter/multiplier amounts. Feature entry and completion wait for acknowledgement.
@@ -36,7 +36,7 @@ The engine decides outcomes and owns the math configuration. The RGS uses the ex
 
 ## Extension Boundaries
 
-The Spring Boot RGS is one deployable application. Spring Modulith discovers its modules under `apps/rgs/src/main/java/com/wagerweave/rgs`. Each module declares its allowed dependencies in `package-info.java`. The transport calls business modules through named `api` packages. The Maven build verifies module boundaries and rejects dependency cycles. The generated Protobuf request and response classes are the RPC DTOs.
+The Spring Boot RGS is one deployable application. Spring Modulith discovers its modules under `apps/gaming/rgs/src/main/java/com/wagerweave/rgs`. Each module declares its allowed dependencies in `package-info.java`. The transport calls business modules through named `api` packages. The Maven build verifies module boundaries and rejects dependency cycles. The generated Protobuf request and response classes are the RPC DTOs.
 
 | Module       | Owns                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------- |
@@ -55,4 +55,4 @@ The modules share PostgreSQL transactions for operations that update several rec
 
 The Backoffice API is a separate Spring Boot Modulith in `apps/backoffice/api`. Its `auth` module owns staff sessions, CSRF, and permission checks. Its `operations` module serves the console routes and calls the `rgs` module through its named `api` interface. The RGS client calls the sandbox's `/internal/operations` endpoints with a dedicated bearer token and supplies the signed-in staff name for write audit events. RGS owns the operational data and executes transactions. The Next console sends `/api/backoffice` requests to the Backoffice API. [Backoffice setup](../apps/backoffice/web/README.md)
 
-`apps/engine/` groups independently deployed game engines. Tumble and Plinko each resolve a complete wager per call and store the decision before returning. A published offer pins the game and math release. Plinko records the peg directions and final bucket, which lets the client animate the settled result or replay it. A future Crash engine can own a live room and publish its events to the RGS. The RGS is the boundary for operator sessions, wallet settlement, and replay access.
+`apps/gaming/engines/` groups independently deployed game engines. Tumble and Plinko each resolve a complete wager per call and store the decision before returning. A published offer pins the game and math release. Plinko records the peg directions and final bucket, which lets the client animate the settled result or replay it. A future Crash engine can own a live room and publish its events to the RGS. The RGS is the boundary for operator sessions, wallet settlement, and replay access.
