@@ -1,38 +1,38 @@
 {
   "name": "backoffice-api",
-  "root": "apps/backoffice-api",
-  "sourceRoot": "apps/backoffice-api/src/main/java",
+  "root": "apps/backoffice/api",
+  "sourceRoot": "apps/backoffice/api/src/main/java",
   "projectType": "application",
   "tags": ["type:app", "platform:server"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "mvn -B -ntp -f apps/backoffice-api/pom.xml spring-boot:run",
+        "command": "mvn -B -ntp -f apps/backoffice/api/pom.xml spring-boot:run",
         "cwd": "."
       }
     },
     "build": {
       "executor": "nx:run-commands",
       "outputs": ["{projectRoot}/target/backoffice-api.jar"],
-      "options": { "command": "mvn -B -ntp -f apps/backoffice-api/pom.xml package", "cwd": "." }
+      "options": { "command": "mvn -B -ntp -f apps/backoffice/api/pom.xml package", "cwd": "." }
     },
     "format": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "mvn -B -ntp -f apps/backoffice-api/pom.xml spring-javaformat:apply",
+        "command": "mvn -B -ntp -f apps/backoffice/api/pom.xml spring-javaformat:apply",
         "cwd": "."
       }
     },
     "lint": {
       "executor": "nx:run-commands",
-      "options": { "command": "mvn -B -ntp -f apps/backoffice-api/pom.xml validate", "cwd": "." }
+      "options": { "command": "mvn -B -ntp -f apps/backoffice/api/pom.xml validate", "cwd": "." }
     },
     "test": {
       "executor": "nx:run-commands",
       "cache": false,
-      "options": { "command": "mvn -B -ntp -f apps/backoffice-api/pom.xml test", "cwd": "." }
+      "options": { "command": "mvn -B -ntp -f apps/backoffice/api/pom.xml test", "cwd": "." }
     }
   }
 }

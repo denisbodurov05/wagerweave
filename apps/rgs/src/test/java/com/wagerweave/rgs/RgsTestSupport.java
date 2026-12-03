@@ -65,7 +65,7 @@ final class RgsTestSupport implements AutoCloseable {
 
         static Path jar() {
             String configured = System.getenv("RGS_TEST_BACKOFFICE_API_JAR");
-            Path jar = Path.of(configured == null ? "../backoffice-api/target/backoffice-api.jar" : configured);
+            Path jar = Path.of(configured == null ? "../backoffice/api/target/backoffice-api.jar" : configured);
             assumeTrue(Files.isRegularFile(jar), "Build the Backoffice API or set RGS_TEST_BACKOFFICE_API_JAR");
             return jar.toAbsolutePath();
         }

@@ -1,12 +1,12 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
-COPY apps/backoffice-api/pom.xml apps/backoffice-api/.springjavaformatconfig ./apps/backoffice-api/
-COPY apps/backoffice-api/src ./apps/backoffice-api/src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -f apps/backoffice-api/pom.xml package
+COPY apps/backoffice/api/pom.xml apps/backoffice/api/.springjavaformatconfig ./apps/backoffice/api/
+COPY apps/backoffice/api/src ./apps/backoffice/api/src
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -f apps/backoffice/api/pom.xml package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /workspace/apps/backoffice-api/target/backoffice-api.jar /app/backoffice-api.jar
+COPY --from=build /workspace/apps/backoffice/api/target/backoffice-api.jar /app/backoffice-api.jar
 USER 65532:65532
 ENV BACKOFFICE_ADDR=0.0.0.0:9095
 EXPOSE 9095

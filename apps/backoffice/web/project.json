@@ -1,7 +1,7 @@
 {
   "name": "backoffice",
-  "root": "apps/backoffice",
-  "sourceRoot": "apps/backoffice/src",
+  "root": "apps/backoffice/web",
+  "sourceRoot": "apps/backoffice/web/src",
   "projectType": "application",
   "tags": ["type:app", "platform:browser"],
   "targets": {
@@ -9,7 +9,7 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "next dev --hostname 127.0.0.1 --port 3001",
-        "cwd": "apps/backoffice"
+        "cwd": "apps/backoffice/web"
       }
     },
     "build": {
@@ -24,20 +24,20 @@
       "outputs": ["{projectRoot}/.next", "!{projectRoot}/.next/cache"],
       "options": {
         "command": "next build",
-        "cwd": "apps/backoffice"
+        "cwd": "apps/backoffice/web"
       }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint apps/backoffice/src apps/backoffice/*.ts",
+        "command": "eslint apps/backoffice/web/src apps/backoffice/web/*.ts",
         "cwd": "."
       }
     },
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p apps/backoffice/tsconfig.json",
+        "command": "tsc --noEmit -p apps/backoffice/web/tsconfig.json",
         "cwd": "."
       }
     }

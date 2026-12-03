@@ -1,10 +1,10 @@
 # Wagerweave Backoffice
 
-The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/backoffice-api`. The API authenticates staff and calls the internal operations API in the RGS sandbox. Games are grouped under Slots, Arcade, and Planned games. Playable titles link to their filtered offers, rounds, promotions, and limits. Saved Tumble frames, Plinko paths, and Mines and Moon Spire picks can be played back or inspected from a round.
+The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/backoffice/api`. The API authenticates staff and calls the internal operations API in the RGS sandbox. Games are grouped under Slots, Arcade, and Planned games. Playable titles link to their filtered offers, rounds, promotions, and limits. Saved Tumble frames, Plinko paths, and Mines and Moon Spire picks can be played back or inspected from a round.
 
 ## Run locally
 
-1. Apply the [RGS sandbox migrations](../../docs/rgs-sandbox.md) through V10. Start RGS in sandbox mode with `RGS_OPERATIONS_ENABLED=true` and set `BACKOFFICE_RGS_TOKEN` to a dedicated token generated with `openssl rand -hex 32`.
+1. Apply the [RGS sandbox migrations](../../../docs/rgs-sandbox.md) through V10. Start RGS in sandbox mode with `RGS_OPERATIONS_ENABLED=true` and set `BACKOFFICE_RGS_TOKEN` to a dedicated token generated with `openssl rand -hex 32`.
 2. Generate a bcrypt hash for a dedicated staff password. The following prompts for the password and prints `ops:<hash>`.
 
    ```sh
@@ -20,7 +20,7 @@ The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/
 
    Open [Backoffice](http://127.0.0.1:3001) and sign in with that username and password. Create a sandbox operator from the panel if operator management is enabled, or bootstrap one with the RGS CLI. Play a round to populate the rounds view.
 
-The Next app forwards `/api/backoffice/*` to the Backoffice API. Set `BACKOFFICE_API_URL` in the Next dev/build environment if the API uses a different HTTP(S) origin. Next compiles this value into its routing configuration during build. Run the built console with `next start` from `apps/backoffice`.
+The Next app forwards `/api/backoffice/*` to the Backoffice API. Set `BACKOFFICE_API_URL` in the Next dev/build environment if the API uses a different HTTP(S) origin. Next compiles this value into its routing configuration during build. Run the built console with `next start` from `apps/backoffice/web`.
 
 To run the API with the sandbox in Docker, supply the RGS and API settings above to Compose and enable the `backoffice` profile.
 

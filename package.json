@@ -9,7 +9,7 @@
   "workspaces": [
     "apps/client",
     "apps/landing",
-    "apps/backoffice",
+    "apps/backoffice/web",
     "apps/operator-sandbox",
     "libs/contracts",
     "libs/client-common",
