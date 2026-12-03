@@ -19,6 +19,7 @@ export class ApiError extends Error {
 
 export interface Staff {
   username: string;
+  permissions: string[];
 }
 
 export interface Operator {
@@ -57,18 +58,32 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await request(path, { signal })).json() as Promise<T>;
 }
 
-async function postWithCsrf(path: string, body?: URLSearchParams) {
+async function csrfRequest(path: string, init: RequestInit) {
   const csrf = await read<{ token: string; headerName: string }>('/csrf');
-  await request(path, { method: 'POST', headers: { [csrf.headerName]: csrf.token }, body });
+  const headers = new Headers(init.headers);
+  headers.set(csrf.headerName, csrf.token);
+  return request(path, { ...init, headers });
 }
 
 export async function signIn(username: string, password: string) {
-  await postWithCsrf('/login', new URLSearchParams({ username, password }));
+  await csrfRequest('/login', {
+    method: 'POST',
+    body: new URLSearchParams({ username, password }),
+  });
   return read<Staff>('/session');
 }
 
 export function signOut() {
-  return postWithCsrf('/logout');
+  return csrfRequest('/logout', { method: 'POST' });
+}
+
+export async function write<T>(path: string, payload: object, method: 'POST' | 'PUT' = 'POST') {
+  const response = await csrfRequest(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return (await response.json()) as T;
 }
 
 function readProto<T extends DescMessage>(schema: T) {

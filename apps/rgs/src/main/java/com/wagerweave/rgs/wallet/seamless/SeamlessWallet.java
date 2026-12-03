@@ -87,6 +87,12 @@ public class SeamlessWallet {
 
     @Transactional(propagation = Propagation.NEVER)
     public Debit apply(UUID operator, UUID player, UUID round, WalletEntryKind kind, long amount) {
+        String operation = switch (kind) {
+            case DEBIT -> "DEBIT";
+            case CREDIT -> "CREDIT";
+            case ROLLBACK -> "REFUND";
+            case OPENING, PROMOTION -> throw new IllegalArgumentException("Invalid seamless round transaction");
+        };
         db.sql("""
                 INSERT INTO rgs.seamless_wallet_operations (round_id, kind, amount_minor)
                 VALUES (?, ?, ?) ON CONFLICT (round_id, kind) DO NOTHING
@@ -98,12 +104,7 @@ public class SeamlessWallet {
         if (saved.applied() == null) {
             requireConfigured();
             var request = new TransactionRequest(round + ":" + kind.key(), round.toString(),
-                    reference(operator, player), CURRENCY, switch (kind) {
-                        case DEBIT -> "DEBIT";
-                        case CREDIT -> "CREDIT";
-                        case ROLLBACK -> "REFUND";
-                        case OPENING -> throw new IllegalArgumentException("Seamless accounts open at the operator");
-                    }, Math.abs(amount));
+                    reference(operator, player), CURRENCY, operation, Math.abs(amount));
             var result = send(request, kind);
             db.sql("""
                     UPDATE rgs.seamless_wallet_operations SET applied = ?, balance_after_minor = ?

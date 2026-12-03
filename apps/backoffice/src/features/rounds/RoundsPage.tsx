@@ -8,6 +8,7 @@ import { OperatorPicker } from '../../components/OperatorPicker';
 import { PageHeading, Pagination } from '../../components/Records';
 import { readOperators, readRounds } from '../../lib/api';
 import { games } from '../../lib/format';
+import { playableGame } from '../../lib/games';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
 import { RoundTable } from './RoundTable';
@@ -15,7 +16,15 @@ import { RoundTable } from './RoundTable';
 const roundIdPattern =
   '[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}';
 
-export function RoundsPage({ initialOperator }: { initialOperator?: string }) {
+export function RoundsPage({
+  initialOperator,
+  initialGame,
+  initialPlayer,
+}: {
+  initialOperator?: string;
+  initialGame?: string;
+  initialPlayer?: string;
+}) {
   const router = useRouter();
   const directory = useResource('/operators', readOperators);
   const [id, setId] = useState(initialOperator);
@@ -51,7 +60,12 @@ export function RoundsPage({ initialOperator }: { initialOperator?: string }) {
         (selected ? (
           <>
             <OperatorPicker operators={operators} selected={selected.id} onChange={setId} />
-            <OperatorRounds key={selected.id} operator={selected.id} />
+            <OperatorRounds
+              key={selected.id}
+              operator={selected.id}
+              initialGame={playableGame(initialGame)?.id ?? ''}
+              initialPlayer={initialPlayer ?? ''}
+            />
           </>
         ) : (
           <Empty>No operators are available.</Empty>
@@ -60,8 +74,16 @@ export function RoundsPage({ initialOperator }: { initialOperator?: string }) {
   );
 }
 
-function OperatorRounds({ operator }: { operator: string }) {
-  const [filters, setFilters] = useState({ game: '', playerReference: '' });
+function OperatorRounds({
+  operator,
+  initialGame,
+  initialPlayer,
+}: {
+  operator: string;
+  initialGame: string;
+  initialPlayer: string;
+}) {
+  const [filters, setFilters] = useState({ game: initialGame, playerReference: initialPlayer });
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -76,7 +98,7 @@ function OperatorRounds({ operator }: { operator: string }) {
       <form className="filters" aria-label="Round filters" onSubmit={apply}>
         <label>
           Game
-          <select name="game">
+          <select name="game" defaultValue={initialGame}>
             <option value="">All games</option>
             {games.map((game) => (
               <option key={game.id} value={game.id}>
@@ -87,7 +109,12 @@ function OperatorRounds({ operator }: { operator: string }) {
         </label>
         <label>
           Player reference
-          <input name="playerReference" maxLength={128} placeholder="Exact reference" />
+          <input
+            name="playerReference"
+            maxLength={128}
+            placeholder="Exact reference"
+            defaultValue={initialPlayer}
+          />
         </label>
         <button type="submit" className="button secondary">
           Apply filters

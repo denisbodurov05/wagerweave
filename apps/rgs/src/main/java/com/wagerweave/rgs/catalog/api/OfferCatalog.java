@@ -16,9 +16,17 @@ public interface OfferCatalog {
 
     Offer revision(UUID operator, UUID id, int revision);
 
-    Offer publish(UUID operator, PublishOfferRequest request);
+    default Offer publish(UUID operator, PublishOfferRequest request) {
+        return publish(operator, request, "");
+    }
 
-    Offer setEnabled(UUID operator, String key, boolean enabled);
+    Offer publish(UUID operator, PublishOfferRequest request, String staff);
+
+    default Offer setEnabled(UUID operator, String key, boolean enabled) {
+        return setEnabled(operator, key, enabled, "");
+    }
+
+    Offer setEnabled(UUID operator, String key, boolean enabled, String staff);
 
     Optional<Revision> activeOffer(UUID operator, String key);
 

@@ -39,6 +39,8 @@ services:
     environment:
       RGS_MODE: sandbox
       RGS_DATABASE_URL: *database-url
+      RGS_OPERATIONS_ENABLED: ${RGS_OPERATIONS_ENABLED:-false}
+      BACKOFFICE_RGS_TOKEN: ${BACKOFFICE_RGS_TOKEN:-}
       TUMBLE_ENGINE_TOKEN: *engine-token
       PLINKO_ENGINE_URL: ${PLINKO_ENGINE_URL:-}
       PLINKO_ENGINE_TOKEN: ${PLINKO_ENGINE_TOKEN:-}
@@ -60,6 +62,30 @@ services:
       spire-engine:
         condition: service_started
         required: false
+  backoffice-api:
+    profiles: ['backoffice']
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.backoffice-api
+    environment:
+      BACKOFFICE_RGS_URL: http://rgs:9090
+      BACKOFFICE_RGS_TOKEN: ${BACKOFFICE_RGS_TOKEN:-}
+      BACKOFFICE_USERNAME: ${BACKOFFICE_USERNAME:-}
+      BACKOFFICE_PASSWORD_HASH: ${BACKOFFICE_PASSWORD_HASH:-}
+      BACKOFFICE_PERMISSIONS: ${BACKOFFICE_PERMISSIONS:-}
+    ports:
+      - '127.0.0.1:${BACKOFFICE_API_PORT:-9095}:9095'
+    depends_on:
+      rgs:
+        condition: service_started
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
   plinko-engine:
     profiles: ['plinko']
     environment:

@@ -330,7 +330,8 @@ class RgsIntegrationTests {
         String engineToken = Tokens.issue();
         try (var pool = Database.openPool(sandbox.databaseUrl())) {
             SandboxDatabaseSetup.migrate(pool);
-            String operator = operator(JdbcClient.create(pool));
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
             try (var tumble = sandbox.startEngine();
                     var plinko = RgsTestSupport.Engine.startPlinko(binary, sandbox.databaseUrl(), engineToken);
                     var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
@@ -376,6 +377,14 @@ class RgsIntegrationTests {
                 assertCode(Status.Code.FAILED_PRECONDITION, () -> spin(rgs, session, offStep));
                 var invalid = batchRequest.toBuilder().setPlinkoOptions(options.toBuilder().setBalls(3)).build();
                 assertCode(Status.Code.INVALID_ARGUMENT, () -> spin(rgs, session, invalid));
+                UUID cap = jdbc.sql("""
+                        INSERT INTO rgs.wager_limits
+                            (operator_id, game_key, max_wager_minor, blocked, reason, updated_by)
+                        SELECT id, 'plinko', 1000, false, 'Batch cap', 'test'
+                        FROM rgs.operators WHERE credential_digest = ? RETURNING id
+                        """).param(Tokens.digest(operator)).query(UUID.class).single();
+                assertCode(Status.Code.FAILED_PRECONDITION, () -> spin(rgs, session, batchRequest));
+                jdbc.sql("UPDATE rgs.wager_limits SET enabled = false WHERE id = ?").param(cap).update();
                 Round batch = spin(rgs, session, batchRequest);
                 String batchId = batch.getSummary().getId();
                 var batchLookup = GetRoundRequest.newBuilder().setRoundId(batchId).build();
@@ -449,8 +458,11 @@ class RgsIntegrationTests {
                         .addModes(GameMode.GAME_MODE_NORMAL)
                         .build();
                     rgs.call(getPublishOfferMethod(), operator, publish);
-                    var issued = rgs.call(getLaunchMethod(), operator,
-                            LaunchRequest.newBuilder().setOfferKey(game).setPlayerReference(game + "-player").build());
+                    var launch = LaunchRequest.newBuilder()
+                        .setOfferKey(game)
+                        .setPlayerReference(game + "-player")
+                        .build();
+                    var issued = rgs.call(getLaunchMethod(), operator, launch);
                     String session = redeem(rgs, issued).getSessionToken();
 
                     assertCode(Status.Code.INVALID_ARGUMENT, () -> spin(rgs, session, standardSpin()));
@@ -478,6 +490,16 @@ class RgsIntegrationTests {
                     }
                     String id = active.getSummary().getId();
                     assertWalletEntries(rgs, operator, id, List.of("debit"));
+                    jdbc.sql(
+                            """
+                                    INSERT INTO rgs.wager_limits (operator_id, game_key, player_reference, blocked, reason, updated_by)
+                                    SELECT id, ?, ?, true, 'Account review', 'test'
+                                    FROM rgs.operators WHERE credential_digest = ?
+                                    """)
+                        .params(game, launch.getPlayerReference(), Tokens.digest(operator))
+                        .update();
+                    var resume = redeem(rgs, rgs.call(getLaunchMethod(), operator, launch));
+                    assertEquals(id, resume.getSession().getPendingRound().getId());
 
                     byte[] raw = jdbc.sql("SELECT mines_state FROM rgs.rounds WHERE id = ?")
                         .param(UUID.fromString(id))
@@ -517,7 +539,7 @@ class RgsIntegrationTests {
                             .setVersion(picked.getMines().getVersion())
                             .setCashOut(true))
                         .build();
-                    var settled = rgs.call(getMoveMinesMethod(), session, cash).getRound();
+                    var settled = rgs.call(getMoveMinesMethod(), resume.getSessionToken(), cash).getRound();
                     assertEquals(RoundStatus.ROUND_STATUS_SETTLED, settled.getSummary().getStatus());
                     assertEquals(Mines.Status.STATUS_CASHED_OUT, settled.getMines().getStatus());
                     assertEquals(example.payout(), settled.getSummary().getPayoutMinor());
@@ -525,6 +547,7 @@ class RgsIntegrationTests {
                     assertEquals(spire ? 8 : 3, settled.getMines().getMineTilesCount());
                     assertEquals(settled, rgs.call(getMoveMinesMethod(), session, cash).getRound());
                     assertWalletEntries(rgs, operator, id, List.of("debit", "credit"));
+                    assertCode(Status.Code.PERMISSION_DENIED, () -> rgs.call(getLaunchMethod(), operator, launch));
                 }
             }
         }
@@ -609,6 +632,8 @@ class RgsIntegrationTests {
     @Test
     void backofficeUsesStaffSessionsAndReadsTheStoredRound() throws Exception {
         var sandbox = Sandbox.configured();
+        var apiJar = RgsTestSupport.Backoffice.jar();
+        String operationsToken = Tokens.issue();
         var password = "staff-test-password";
         var hash = new BCryptPasswordEncoder(4).encode(password);
         try (var pool = Database.openPool(sandbox.databaseUrl())) {
@@ -627,8 +652,10 @@ class RgsIntegrationTests {
 
             try (var engine = sandbox.startEngine();
                     var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), engine.endpoint(),
-                            sandbox.engineToken(), "--rgs.backoffice.enabled=true",
-                            "--RGS_BACKOFFICE_USERNAME=qa-staff", "--RGS_BACKOFFICE_PASSWORD_HASH=" + hash)) {
+                            sandbox.engineToken(), "--rgs.operations.enabled=true",
+                            "--BACKOFFICE_RGS_TOKEN=" + operationsToken);
+                    var backoffice = RgsTestSupport.Backoffice.start(apiJar, rgs, operationsToken, "qa-staff", hash,
+                            "")) {
                 publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL, GameMode.GAME_MODE_FEATURE_BUY));
                 var request = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
                 var player = launch(rgs, operator, "backoffice-test-player").getSessionToken();
@@ -639,12 +666,20 @@ class RgsIntegrationTests {
                 }
                 assertTrue(round.hasPlayback());
 
-                String api = rgs.endpoint() + "/api/backoffice";
+                String api = backoffice.endpoint() + "/api/backoffice";
                 var http = HttpClient.newBuilder()
                     .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
                     .connectTimeout(Duration.ofSeconds(2))
                     .build();
                 var mapper = new JsonMapper();
+                String internal = rgs.endpoint() + "/internal/operations/operators";
+                assertEquals(401, staffRequest(http, internal).statusCode());
+                assertEquals(401,
+                        http.send(HttpRequest.newBuilder(URI.create(internal))
+                            .header("Authorization", "Bearer " + operator)
+                            .GET()
+                            .build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+                assertNotEquals(200, rgs.status("/api/backoffice/csrf"));
                 assertEquals(401, staffRequest(http, api + "/rounds/" + roundId).statusCode());
                 var bearer = HttpRequest.newBuilder(URI.create(api + "/operators"))
                     .header("Authorization", "Bearer " + operator)
@@ -667,6 +702,10 @@ class RgsIntegrationTests {
                 assertTrue(cookie.contains("SameSite=Strict"));
                 assertEquals("qa-staff",
                         mapper.readTree(staffRequest(http, api + "/session").body()).get("username").asString());
+                csrf = mapper.readTree(staffRequest(http, api + "/csrf").body());
+                assertEquals(403, staffJson(http, "PUT", api + "/operators/" + operatorId + "/limits", "{}",
+                        csrf.get("token").asString())
+                    .statusCode());
 
                 var summary = mapper.readTree(staffRequest(http, api + "/overview").body());
                 assertTrue(summary.get("roundsLastDay").asLong() >= 1);
@@ -704,6 +743,130 @@ class RgsIntegrationTests {
                 assertEquals(401, staffRequest(http, api + "/overview").statusCode());
             }
         }
+    }
+
+    @Test
+    void staffOperationsCreditOnceAndEnforceScopedStakeLimits() throws Exception {
+        var sandbox = Sandbox.configured();
+        var apiJar = RgsTestSupport.Backoffice.jar();
+        String operationsToken = Tokens.issue();
+        String password = "staff-operations-test";
+        String hash = new BCryptPasswordEncoder(4).encode(password);
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            try (var engine = sandbox.startEngine();
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), engine.endpoint(),
+                            sandbox.engineToken(), "--rgs.operations.enabled=true",
+                            "--BACKOFFICE_RGS_TOKEN=" + operationsToken);
+                    var backoffice = RgsTestSupport.Backoffice.start(apiJar, rgs, operationsToken, "ops-manager", hash,
+                            "games.manage,operators.manage,promotions.manage,limits.manage")) {
+                var http = HttpClient.newBuilder()
+                    .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+                    .connectTimeout(Duration.ofSeconds(2))
+                    .build();
+                var mapper = new JsonMapper();
+                String api = backoffice.endpoint() + "/api/backoffice";
+                String csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
+                assertEquals(204, staffPost(http, api + "/login", "username=ops-manager&password=" + password, csrf)
+                    .statusCode());
+                csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
+                assertTrue(staffRequest(http, api + "/session").body().contains("promotions.manage"));
+                assertEquals(4, mapper.readTree(staffRequest(http, api + "/games").body()).size());
+
+                String credential = Tokens.issue();
+                String operatorKey = "ops-" + UUID.randomUUID();
+                String provision = """
+                        {"key":"%s","credential":"%s"}
+                        """.formatted(operatorKey, credential);
+                var created = staffJson(http, "POST", api + "/operators", provision, csrf);
+                assertEquals(200, created.statusCode());
+                assertFalse(created.body().contains(credential));
+                String id = mapper.readTree(created.body()).get("id").asString();
+                assertEquals(id,
+                        mapper.readTree(staffJson(http, "POST", api + "/operators", provision, csrf).body())
+                            .get("id")
+                            .asString());
+                String operator = api + "/operators/" + id;
+                var published = staffJson(http, "POST", operator + "/offers", """
+                        {"key":"spring","title":"Blossom Bounty","game":"tumble","skin":"blossom-bounty",
+                         "baseBetsMinor":["100"],"modes":["GAME_MODE_NORMAL","GAME_MODE_FEATURE_BUY"]}
+                        """, csrf);
+                assertEquals(200, published.statusCode(), published.body());
+                String player = launch(rgs, credential, "ops-test-player").getSessionToken();
+                long opening = session(rgs, player).getSession().getBalanceMinor();
+                assertTrue(
+                        staffRequest(http, operator + "/players?search=ops-test").body().contains("ops-test-player"));
+
+                String grant = """
+                        {"id":"%s","label":"Launch credit","game":"tumble","playerReference":"ops-test-player",
+                         "amountMinor":2000}
+                        """.formatted(UUID.randomUUID());
+                assertEquals(403, staffJson(http, "POST", operator + "/promotions", grant, null).statusCode());
+                var credited = staffJson(http, "POST", operator + "/promotions", grant, csrf);
+                assertEquals(200, credited.statusCode(), credited.body());
+                assertEquals(credited.body(), staffJson(http, "POST", operator + "/promotions", grant, csrf).body());
+                assertEquals(409, staffJson(http, "POST", operator + "/promotions",
+                        grant.replace("\"amountMinor\":2000", "\"amountMinor\":3000"), csrf)
+                    .statusCode());
+                assertEquals(opening + 2000, session(rgs, player).getSession().getBalanceMinor());
+                assertEquals(1,
+                        mapper.readTree(staffRequest(http, operator + "/promotions?game=tumble").body())
+                            .get("grants")
+                            .size());
+                var journal = staffRequest(http, operator + "/transactions?playerReference=ops-test-player");
+                assertEquals(200, journal.statusCode(), journal.body());
+                assertTrue(journal.body().contains("\"kind\":\"promotion\""));
+
+                var cap = staffJson(http, "PUT", operator + "/limits", """
+                        {"game":"tumble","playerReference":"","maxWagerMinor":200,"blocked":false,"enabled":true,
+                         "reason":"Wager cap"}
+                        """, csrf);
+                assertEquals(200, cap.statusCode(), cap.body());
+                assertEquals(1, mapper.readTree(staffRequest(http, operator + "/limits?game=tumble").body()).size());
+                var featureBuy = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
+                assertCode(Status.Code.FAILED_PRECONDITION, () -> spin(rgs, player, featureBuy));
+                var accepted = standardSpin();
+                var round = spin(rgs, player, accepted);
+                if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                    round = awaitSettlement(rgs, player,
+                            GetRoundRequest.newBuilder().setRoundId(round.getSummary().getId()).build());
+                }
+                assertEquals(RoundStatus.ROUND_STATUS_SETTLED, round.getSummary().getStatus());
+
+                String block = """
+                        {"game":"tumble","playerReference":"ops-test-player","blocked":true,"enabled":true,
+                         "reason":"Account review"}
+                        """;
+                assertEquals(200, staffJson(http, "PUT", operator + "/limits", block, csrf).statusCode());
+                assertCode(Status.Code.PERMISSION_DENIED, () -> spin(rgs, player, standardSpin()));
+                assertCode(Status.Code.PERMISSION_DENIED, () -> issueLaunch(rgs, credential, "ops-test-player"));
+                assertEquals(round, spin(rgs, player, accepted));
+                assertEquals(200, staffJson(http, "PUT", operator + "/limits",
+                        block.replace("\"enabled\":true", "\"enabled\":false"), csrf)
+                    .statusCode());
+                assertNotNull(issueLaunch(rgs, credential, "ops-test-player"));
+
+                assertEquals(200,
+                        staffJson(http, "PUT", operator + "/offers/spring", "{\"enabled\":false}", csrf).statusCode());
+                assertCode(Status.Code.NOT_FOUND, () -> issueLaunch(rgs, credential, "ops-test-player"));
+                String audit = staffRequest(http, operator + "/audit").body();
+                assertTrue(audit.contains("promotion.credited") && audit.contains("limit.saved")
+                        && audit.contains("offer.availability") && audit.contains("ops-manager"));
+                assertFalse(audit.contains(credential));
+            }
+        }
+    }
+
+    private static HttpResponse<String> staffJson(HttpClient http, String method, String url, String json, String csrf)
+            throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(10))
+            .header("Content-Type", "application/json")
+            .method(method, HttpRequest.BodyPublishers.ofString(json));
+        if (csrf != null) {
+            request.header("X-CSRF-TOKEN", csrf);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private static HttpResponse<String> staffRequest(HttpClient http, String url) throws Exception {

@@ -6,6 +6,7 @@ import { Empty, Failure, Loading } from '../../components/Feedback';
 import { PageHeading, Status, Table } from '../../components/Records';
 import { readOffers, readOperators } from '../../lib/api';
 import { gameName } from '../../lib/format';
+import { scopedHref } from '../../lib/query';
 import { useResource } from '../../lib/useResource';
 
 export function OperatorDetailPage({ id }: { id: string }) {
@@ -45,6 +46,26 @@ export function OperatorDetailPage({ id }: { id: string }) {
           <dd>{operator.enabledOffers}</dd>
         </div>
       </dl>
+      <div className="section-tools record-section" aria-label="Operator tools">
+        <Link className="button secondary" href={scopedHref('/offers', { operator: id })}>
+          Manage offers
+        </Link>
+        <Link className="button secondary" href={scopedHref('/players', { operator: id })}>
+          Players
+        </Link>
+        <Link className="button secondary" href={scopedHref('/transactions', { operator: id })}>
+          Transactions
+        </Link>
+        <Link className="button secondary" href={scopedHref('/promotions', { operator: id })}>
+          Promotions
+        </Link>
+        <Link className="button secondary" href={scopedHref('/limits', { operator: id })}>
+          Limits
+        </Link>
+        <Link className="button secondary" href={scopedHref('/activity', { operator: id })}>
+          Audit log
+        </Link>
+      </div>
       <section className="record-section" aria-labelledby="offer-title">
         <h2 id="offer-title">Offers</h2>
         {offers.loading && <Loading />}

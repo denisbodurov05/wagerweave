@@ -18,7 +18,11 @@ public interface PlayerSessions {
 
     void end(PlayerIdentity identity);
 
-    int revokePlayerSessions(UUID operator, String playerReference);
+    default int revokePlayerSessions(UUID operator, String playerReference) {
+        return revokePlayerSessions(operator, playerReference, "");
+    }
+
+    int revokePlayerSessions(UUID operator, String playerReference, String staff);
 
     // Used in the wager transaction so logout, revocation, and admission serialize per
     // player.

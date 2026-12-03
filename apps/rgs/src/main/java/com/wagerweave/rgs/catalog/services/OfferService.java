@@ -64,7 +64,7 @@ class OfferService implements OfferCatalog {
     }
 
     @Override
-    public Offer publish(UUID operator, PublishOfferRequest request) {
+    public Offer publish(UUID operator, PublishOfferRequest request, String staff) {
         String title = request.getTitle().strip();
         String game = request.getGame().isEmpty() ? "tumble" : request.getGame();
         boolean plinkoOffer = game.equals("plinko");
@@ -150,18 +150,20 @@ class OfferService implements OfferCatalog {
         Revision revision = transactions.execute(transaction -> {
             Revision next = offers.publish(operator, request.getKey(), title, game, request.getSkin(), skinVersion,
                     mathVersion, mathFingerprint, publishedBoard, wagers);
-            audit.record(operator, "offer.published", next.id(), Map.of("revision", next.number()));
+            audit.record(operator, "offer.published", next.id(), staff.isEmpty() ? Map.of("revision", next.number())
+                    : Map.of("revision", next.number(), "staff", staff));
             return next;
         });
         return revision(operator, revision.id(), revision.number());
     }
 
     @Override
-    public Offer setEnabled(UUID operator, String key, boolean enabled) {
+    public Offer setEnabled(UUID operator, String key, boolean enabled, String staff) {
         Revision revision = transactions.execute(transaction -> {
             Revision active = offers.setEnabled(operator, key, enabled)
                 .orElseThrow(() -> Status.NOT_FOUND.withDescription("offer not found").asRuntimeException());
-            audit.record(operator, "offer.availability", active.id(), Map.of("enabled", enabled));
+            audit.record(operator, "offer.availability", active.id(),
+                    staff.isEmpty() ? Map.of("enabled", enabled) : Map.of("enabled", enabled, "staff", staff));
             return active;
         });
         return revision(operator, revision.id(), revision.number());

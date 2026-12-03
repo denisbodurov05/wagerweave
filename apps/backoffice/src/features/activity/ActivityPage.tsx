@@ -1,34 +1,20 @@
 'use client';
 
-import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
-import { OperatorPicker } from '../../components/OperatorPicker';
+import { OperatorScope } from '../../components/OperatorScope';
 import { PageHeading, Pagination, Table } from '../../components/Records';
-import { readEvents, readOperators } from '../../lib/api';
+import { readEvents } from '../../lib/api';
 import { time } from '../../lib/format';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
 
-export function ActivityPage() {
-  const directory = useResource('/operators', readOperators);
-  const [id, setId] = useState('');
-  const operators = directory.data ?? [];
-  const selected = operators.find((operator) => operator.id === id) ?? operators[0];
-
+export function ActivityPage({ operator }: { operator: string }) {
   return (
     <>
       <PageHeading title="Audit log" />
-      {directory.loading && <Loading />}
-      {directory.error && <Failure message={directory.error} retry={directory.retry} />}
-      {directory.data &&
-        (selected ? (
-          <>
-            <OperatorPicker operators={operators} selected={selected.id} onChange={setId} />
-            <Events key={selected.id} operator={selected.id} />
-          </>
-        ) : (
-          <Empty>No operators are available.</Empty>
-        ))}
+      <OperatorScope initialOperator={operator}>
+        {(selected) => <Events key={selected.id} operator={selected.id} />}
+      </OperatorScope>
     </>
   );
 }

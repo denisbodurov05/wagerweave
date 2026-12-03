@@ -1,12 +1,16 @@
 import { RoundsPage } from '../../../features/rounds/RoundsPage';
+import { queryValue, type PageQuery } from '../../../lib/query';
 
 export const metadata = { title: 'Rounds' };
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ operator?: string | string[] }>;
-}) {
-  const { operator } = await searchParams;
-  return <RoundsPage initialOperator={typeof operator === 'string' ? operator : undefined} />;
+export default async function Page({ searchParams }: { searchParams: Promise<PageQuery> }) {
+  const query = await searchParams;
+  return (
+    <RoundsPage
+      key={JSON.stringify(query)}
+      initialOperator={queryValue(query, 'operator')}
+      initialGame={queryValue(query, 'game')}
+      initialPlayer={queryValue(query, 'playerReference')}
+    />
+  );
 }

@@ -13,6 +13,11 @@ export function OperatorPicker({
     <label className="operator-picker">
       Operator
       <select value={selected} onChange={(event) => onChange(event.currentTarget.value)}>
+        {!selected && (
+          <option value="" disabled>
+            Choose an operator
+          </option>
+        )}
         {operators.map(({ id, key }) => (
           <option key={id} value={id}>
             {key}

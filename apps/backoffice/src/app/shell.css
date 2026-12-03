@@ -40,6 +40,7 @@
   flex-direction: column;
   min-width: 0;
   height: 100dvh;
+  overflow-y: auto;
   border-right: 1px solid var(--line);
   background: var(--paper);
 }
@@ -59,8 +60,8 @@
 }
 .sidebar nav {
   display: grid;
-  gap: 1.6rem;
-  padding: 1.5rem 0.85rem;
+  gap: 1.1rem;
+  padding: 1.2rem 0.85rem;
 }
 .nav-group {
   display: grid;
@@ -78,7 +79,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
+  min-height: 38px;
   padding: 0.5rem 0.65rem;
   border: 1px solid transparent;
   border-radius: 7px;

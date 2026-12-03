@@ -1,32 +1,51 @@
 # Wagerweave Backoffice
 
-The Next.js staff panel uses the Spring RGS backoffice API and the sandbox PostgreSQL database. It displays real operators, offers, rounds, wallet entries, and operator audit events. Saved Tumble frames, Plinko paths, and Mines and Moon Spire picks can be played back or inspected from a round.
+The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/backoffice-api`. The API authenticates staff and calls the internal operations API in the RGS sandbox. Games are grouped under Slots, Arcade, and Planned games. Playable titles link to their filtered offers, rounds, promotions, and limits. Saved Tumble frames, Plinko paths, and Mines and Moon Spire picks can be played back or inspected from a round.
 
 ## Run locally
 
-1. Start the [RGS sandbox](../../docs/rgs-sandbox.md), including its database, migrations, and at least one operator. Play a sandbox round to populate the rounds view.
+1. Apply the [RGS sandbox migrations](../../docs/rgs-sandbox.md) through V10. Start RGS in sandbox mode with `RGS_OPERATIONS_ENABLED=true` and set `BACKOFFICE_RGS_TOKEN` to a dedicated token generated with `openssl rand -hex 32`.
 2. Generate a bcrypt hash for a dedicated staff password. The following prompts for the password and prints `ops:<hash>`.
 
    ```sh
    htpasswd -nBC 12 ops
    ```
 
-3. In the environment of the **Spring RGS process**, set `RGS_BACKOFFICE_ENABLED=true`, `RGS_BACKOFFICE_USERNAME=ops`, and `RGS_BACKOFFICE_PASSWORD_HASH` to the hash after the colon. Quote the hash with single quotes if setting it in a shell. Restart the RGS in sandbox mode.
-4. From the monorepo root, run the backoffice.
+3. In the **Backoffice API process**, set the same `BACKOFFICE_RGS_TOKEN`, `BACKOFFICE_USERNAME=ops`, and `BACKOFFICE_PASSWORD_HASH` to the hash. Use single quotes around the hash in shell assignments and Compose `.env` files. Set `BACKOFFICE_PERMISSIONS` to grant write permissions. Start the API with `npx nx serve backoffice-api`. It listens on `127.0.0.1:9095` and calls `http://127.0.0.1:9090` by default. Override those values with `BACKOFFICE_ADDR` and `BACKOFFICE_RGS_URL` respectively.
+4. In a separate terminal, run the console.
 
    ```sh
    npx nx serve backoffice
    ```
 
-   Open [Backoffice](http://127.0.0.1:3001) and sign in with that username and password.
+   Open [Backoffice](http://127.0.0.1:3001) and sign in with that username and password. Create a sandbox operator from the panel if operator management is enabled, or bootstrap one with the RGS CLI. Play a round to populate the rounds view.
 
-The Next app forwards `/api/backoffice/*` to `http://127.0.0.1:9090`. If the RGS uses another address, set `BACKOFFICE_RGS_URL` in the Next dev/build environment to its HTTP(S) origin. Next compiles this value into its routing configuration during build. Run the built client with `next start` from `apps/backoffice`.
+The Next app forwards `/api/backoffice/*` to the Backoffice API. Set `BACKOFFICE_API_URL` in the Next dev/build environment if the API uses a different HTTP(S) origin. Next compiles this value into its routing configuration during build. Run the built console with `next start` from `apps/backoffice`.
+
+To run the API with the sandbox in Docker, supply the RGS and API settings above to Compose and enable the `backoffice` profile.
+
+```sh
+docker compose -f infra/local/compose.yaml -f infra/local/sandbox.yaml --profile backoffice up --build backoffice-api
+```
+
+In the Compose sandbox the API connects to `rgs:9090` internally, and the Next console still connects to the API on `127.0.0.1:9095` by default.
 
 ## Access and data
 
-Staff use a dedicated Spring Security session with an HTTP-only cookie, CSRF protection for sign-in and sign-out, and a 30-minute inactivity timeout. The API is opt-in, runs in sandbox mode, and grants the configured staff account read access across operators. Player and operator API credentials have their existing permissions. Host the panel on a private, TLS-protected origin for staff use and set `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` on the RGS there.
+Staff use a dedicated Spring Security session with an HTTP-only cookie, CSRF protection, and a 30-minute inactivity timeout. The configured account can read across operators. Set a comma-separated list of permissions for writes.
 
-The Spring `backoffice` module reads the RGS catalog, round history, wallet entries, and audit services. Round lists and audit lists use the existing cursor pagination. Offer and wallet changes use the existing operator workflows.
+| Permission          | Actions                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| `games.manage`      | Publish an immutable offer revision and change offer availability |
+| `operators.manage`  | Provision a sandbox operator and revoke player sessions           |
+| `promotions.manage` | Grant credits to an existing RGS sandbox wallet                   |
+| `limits.manage`     | Set and disable game, player, and operator wager rules            |
+
+Credit grants add virtual USD to the player's shared RGS sandbox balance and are recorded in the wallet journal and audit log. The game field attributes the grant in promotion history. Seamless operators manage promotional balances in their own wallets.
+
+The strictest enabled stake cap applies to the complete wager, including Feature Buy prices and multi-ball Plinko drops. A block stops new wagers and fresh launches for its scope. A player with a pending round can launch the same offer to resume it. Staff audit entries record the username alongside the action.
+
+Run the staff console on a private, TLS-protected origin and set `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` on the Backoffice API. Keep the RGS operations endpoint on the private service network. The API exposes `/healthz` for liveness and `/readyz` to check the authenticated RGS connection.
 
 ## Verify
 
@@ -34,6 +53,7 @@ The Spring `backoffice` module reads the RGS catalog, round history, wallet entr
 npx nx lint backoffice
 npx nx typecheck backoffice
 npx nx build backoffice
+npx nx build backoffice-api
 ```
 
-The RGS backoffice integration test runs with `RGS_TEST_DATABASE_URL` and `RGS_TEST_ENGINE_BINARY` set to a test database and the Tumble engine binary.
+The RGS backoffice integration tests start the API JAR as a separate process. Build `backoffice-api` first and set `RGS_TEST_DATABASE_URL` and `RGS_TEST_ENGINE_BINARY` to a disposable database and the Tumble engine binary.

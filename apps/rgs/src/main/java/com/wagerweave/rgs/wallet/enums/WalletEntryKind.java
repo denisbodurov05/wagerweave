@@ -2,7 +2,7 @@ package com.wagerweave.rgs.wallet.enums;
 
 public enum WalletEntryKind {
 
-    OPENING("opening"), DEBIT("debit"), CREDIT("credit"), ROLLBACK("rollback");
+    OPENING("opening"), DEBIT("debit"), CREDIT("credit"), ROLLBACK("rollback"), PROMOTION("promotion");
 
     private final String key;
 

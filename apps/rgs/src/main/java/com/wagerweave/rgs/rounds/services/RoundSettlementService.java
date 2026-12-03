@@ -5,6 +5,7 @@ import com.wagerweave.rgs.catalog.api.OfferCatalog;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
+import com.wagerweave.rgs.limits.api.WagerLimits;
 import com.wagerweave.rgs.rounds.api.RoundSettlement;
 import com.wagerweave.rgs.rounds.repositories.RoundReadRepository;
 import com.wagerweave.rgs.rounds.repositories.RoundReadRepository.StoredRound;
@@ -68,9 +69,11 @@ class RoundSettlementService implements RoundSettlement {
 
     private final OperatorAudit audit;
 
+    private final WagerLimits limits;
+
     RoundSettlementService(RoundWriteRepository rounds, TransactionTemplate transactions, RoundReadRepository history,
             PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, PlinkoGateway plinko,
-            MinesGateway mines, OperatorAudit audit) {
+            MinesGateway mines, OperatorAudit audit, WagerLimits limits) {
         this.rounds = rounds;
         this.transactions = transactions;
         this.history = history;
@@ -81,6 +84,7 @@ class RoundSettlementService implements RoundSettlement {
         this.plinko = plinko;
         this.mines = mines;
         this.audit = audit;
+        this.limits = limits;
     }
 
     @Override
@@ -147,6 +151,7 @@ class RoundSettlementService implements RoundSettlement {
             PlinkoWager.selectedBoard(offer.getPlinkoBoard(), options);
             wager = Math.multiplyExact(wager, options.getBalls());
         }
+        limits.requireWager(actor.operator(), offer.getGame(), actor.player(), wager);
         UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions, mineCount, spireRisk);
         if (!wallet.isSeamless(actor.operator())) {
             recordDebit(round, wallet.debit(actor.operator(), actor.player(), round, wager));
@@ -430,8 +435,10 @@ class RoundSettlementService implements RoundSettlement {
                 status = "voided";
             }
             else {
-                if (remoteBalance == null && result.payout() > 0) {
-                    balance = wallet.credit(stored.operator(), stored.player(), stored.id(), result.payout());
+                if (remoteBalance == null) {
+                    balance = result.payout() > 0
+                            ? wallet.credit(stored.operator(), stored.player(), stored.id(), result.payout())
+                            : wallet.balance(stored.operator(), stored.player());
                 }
                 rounds.savePlayback(stored.id(), result.playback());
             }

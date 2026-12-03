@@ -1,6 +1,7 @@
 @import './shell.css';
 @import './records.css';
 @import './replays.css';
+@import './operations.css';
 
 @font-face {
   font-family: Manrope;

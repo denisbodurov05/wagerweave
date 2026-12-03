@@ -2,7 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Activity, Building2, CirclePlay, LayoutGrid, LogOut } from 'lucide-react';
+import {
+  Activity,
+  Building2,
+  CirclePlay,
+  Clock3,
+  Coins,
+  Gamepad2,
+  Gift,
+  LayoutGrid,
+  Layers3,
+  LogOut,
+  Shield,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 
@@ -12,12 +26,31 @@ const navigation = [
     items: [
       { href: '/', label: 'Overview', icon: LayoutGrid },
       { href: '/operators', label: 'Operators', icon: Building2 },
+      { href: '/players', label: 'Players', icon: Users },
+      { href: '/offers', label: 'Offers', icon: Coins },
+    ],
+  },
+  {
+    group: 'Games',
+    items: [
+      { href: '/games', label: 'All Games', icon: Layers3 },
+      { href: '/games/slots', label: 'Slots', icon: LayoutGrid },
+      { href: '/games/arcade', label: 'Arcade', icon: Gamepad2 },
+      { href: '/games/planned', label: 'Planned games', icon: Clock3 },
+    ],
+  },
+  {
+    group: 'Controls',
+    items: [
+      { href: '/promotions', label: 'Promotions', icon: Gift },
+      { href: '/limits', label: 'Limits', icon: Shield },
     ],
   },
   {
     group: 'Investigation',
     items: [
       { href: '/rounds', label: 'Rounds', icon: CirclePlay },
+      { href: '/transactions', label: 'Transactions', icon: Wallet },
       { href: '/activity', label: 'Audit log', icon: Activity },
     ],
   },
@@ -37,7 +70,10 @@ export function ConsoleLayout({
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-  const section = navigation.flatMap((group) => group.items).find((item) => isActive(item.href));
+  const section = navigation
+    .flatMap((group) => group.items)
+    .filter((item) => isActive(item.href))
+    .sort((left, right) => right.href.length - left.href.length)[0];
 
   return (
     <div className="console">
@@ -51,7 +87,11 @@ export function ConsoleLayout({
             <div className="nav-group" key={group}>
               <p>{group}</p>
               {items.map(({ href, label, icon: Icon }) => (
-                <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}>
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={section?.href === href ? 'page' : undefined}
+                >
                   <Icon size={18} aria-hidden="true" /> {label}
                 </Link>
               ))}

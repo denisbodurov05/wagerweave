@@ -52,6 +52,12 @@ class SandboxWalletService {
         return apply(operator, player, round, WalletEntryKind.ROLLBACK, amount).orElseThrow();
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void promotionalCredit(UUID operator, UUID player, UUID grant, long amount) {
+        long balance = ledger.adjustBalance(operator, player, amount).orElseThrow();
+        ledger.append(operator, player, null, "promotion:" + grant, WalletEntryKind.PROMOTION, amount, balance);
+    }
+
     public List<WalletEntry> entries(UUID operator, UUID round) {
         return ledger.entries(operator, round);
     }

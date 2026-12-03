@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ConsoleLayout } from '../../components/ConsoleLayout';
 import { Failure, Loading } from '../../components/Feedback';
 import { ApiError, read, sessionExpired, signOut, type Staff } from '../../lib/api';
+import { StaffAccount } from '../../lib/staff';
 import { Login } from './Login';
 
 export function StaffConsole({ children }: { children: ReactNode }) {
@@ -54,7 +55,7 @@ export function StaffConsole({ children }: { children: ReactNode }) {
         signingOut={signingOut}
       >
         {error && <Failure message={error} />}
-        {children}
+        <StaffAccount.Provider value={staff}>{children}</StaffAccount.Provider>
       </ConsoleLayout>
     );
 

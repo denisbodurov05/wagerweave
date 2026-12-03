@@ -18,7 +18,7 @@
         "default",
         "^default",
         {
-          "env": "BACKOFFICE_RGS_URL"
+          "env": "BACKOFFICE_API_URL"
         }
       ],
       "outputs": ["{projectRoot}/.next", "!{projectRoot}/.next/cache"],

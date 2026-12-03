@@ -29,7 +29,7 @@ class Database {
             new JdbcTemplate(pool).execute(
                     """
                             SELECT rgs.rounds.plinko_options FROM rgs.rounds, sandbox_wallet.accounts, rgs.seamless_wallet_operations,
-                                plinko_engine.round_resolutions LIMIT 0
+                                plinko_engine.round_resolutions, rgs.wager_limits, rgs.promotion_grants LIMIT 0
                             """);
             return pool;
         }

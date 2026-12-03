@@ -14,6 +14,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +25,7 @@ import org.springframework.boot.web.server.context.ConfigurableWebServerApplicat
 import rgs.v1.OperatorServiceGrpc;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 final class RgsTestSupport implements AutoCloseable {
 
@@ -56,6 +59,61 @@ final class RgsTestSupport implements AutoCloseable {
 
     int status(String path) {
         return status(endpoint, path);
+    }
+
+    record Backoffice(String endpoint, Process process) implements AutoCloseable {
+
+        static Path jar() {
+            String configured = System.getenv("RGS_TEST_BACKOFFICE_API_JAR");
+            Path jar = Path.of(configured == null ? "../backoffice-api/target/backoffice-api.jar" : configured);
+            assumeTrue(Files.isRegularFile(jar), "Build the Backoffice API or set RGS_TEST_BACKOFFICE_API_JAR");
+            return jar.toAbsolutePath();
+        }
+
+        static Backoffice start(Path jar, RgsTestSupport rgs, String token, String username, String passwordHash,
+                String permissions) throws Exception {
+            int port;
+            try (var listener = new ServerSocket(0)) {
+                port = listener.getLocalPort();
+            }
+            String executable = ProcessHandle.current().info().command().orElse("java");
+            var command = new ProcessBuilder(executable, "-jar", jar.toString(), "--server.address=127.0.0.1",
+                    "--server.port=" + port, "--spring.main.banner-mode=off", "--logging.level.root=ERROR")
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            command.environment()
+                .putAll(java.util.Map.of("BACKOFFICE_ADDR", "127.0.0.1:" + port, "BACKOFFICE_RGS_URL", rgs.endpoint(),
+                        "BACKOFFICE_RGS_TOKEN", token, "BACKOFFICE_USERNAME", username, "BACKOFFICE_PASSWORD_HASH",
+                        passwordHash, "BACKOFFICE_PERMISSIONS", permissions));
+            var backoffice = new Backoffice("http://127.0.0.1:" + port, command.start());
+            try {
+                for (int attempt = 0; attempt < 160 && backoffice.process.isAlive(); attempt++) {
+                    try {
+                        if (status(backoffice.endpoint, "/readyz") == 200) {
+                            return backoffice;
+                        }
+                    }
+                    catch (java.util.concurrent.CompletionException ignored) {
+                        // The API is starting.
+                    }
+                    Thread.sleep(50);
+                }
+                throw new IllegalStateException("Backoffice API did not become ready");
+            }
+            catch (Exception error) {
+                backoffice.close();
+                throw error;
+            }
+        }
+
+        @Override
+        public void close() throws InterruptedException {
+            process.destroy();
+            if (!process.waitFor(3, TimeUnit.SECONDS)) {
+                process.destroyForcibly().waitFor();
+            }
+        }
+
     }
 
     record MockWallet(String endpoint, String token, Process process) implements AutoCloseable {

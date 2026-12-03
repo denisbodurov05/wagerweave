@@ -102,6 +102,8 @@ go build -o /tmp/wagerweave-test-tumble ./apps/engine/tumble
 RGS_TEST_ENGINE_BINARY=/tmp/wagerweave-test-tumble npx nx test rgs
 ```
 
+Build `backoffice-api` with `npx nx build backoffice-api` first to include the staff session and operations tests. The RGS integration suite starts the API as a separate process. Set `RGS_TEST_BACKOFFICE_API_JAR` to override the JAR location.
+
 Build the mock operator with `mvn -B -ntp -f stubs/operator/pom.xml package` and set `RGS_TEST_MOCK_OPERATOR_JAR` to the absolute path of `stubs/operator/target/mock-operator.jar` to also test lost debit, credit, and refund responses against the real stub.
 
 Build `./apps/engine/plinko` and set `RGS_TEST_PLINKO_ENGINE_BINARY` to its binary path to test Plinko offer publication, settlement, and replay alongside Tumble.

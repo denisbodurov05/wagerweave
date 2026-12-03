@@ -4,6 +4,7 @@ import com.wagerweave.rgs.ProtoTime;
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.Tokens;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
+import com.wagerweave.rgs.limits.api.WagerLimits;
 import com.wagerweave.rgs.sessions.api.PlayerIdentity;
 import com.wagerweave.rgs.sessions.api.PlayerSessions;
 import com.wagerweave.rgs.sessions.repositories.PlayerSessionRepository;
@@ -37,13 +38,16 @@ class PlayerSessionService implements PlayerSessions {
 
     private final TransactionTemplate transactions;
 
+    private final WagerLimits limits;
+
     PlayerSessionService(PlayerSessionRepository sessions, OfferCatalog offers, Wallet wallet, OperatorAudit audit,
-            TransactionTemplate transactions) {
+            TransactionTemplate transactions, WagerLimits limits) {
         this.sessions = sessions;
         this.offers = offers;
         this.wallet = wallet;
         this.audit = audit;
         this.transactions = transactions;
+        this.limits = limits;
     }
 
     @Override
@@ -57,6 +61,8 @@ class PlayerSessionService implements PlayerSessions {
         OffsetDateTime expires = transactions.execute(transaction -> {
             var offer = offers.activeOffer(operator, request.getOfferKey())
                 .orElseThrow(() -> Status.NOT_FOUND.withDescription("enabled offer not found").asRuntimeException());
+            limits.requireLaunch(operator, offer.id(), offers.revision(operator, offer.id(), offer.number()).getGame(),
+                    reference);
             UUID player = sessions.findOrCreatePlayer(operator, reference);
             wallet.open(operator, player);
             return sessions.createLaunch(operator, player, offer, Tokens.digest(token));
@@ -95,7 +101,7 @@ class PlayerSessionService implements PlayerSessions {
     }
 
     @Override
-    public int revokePlayerSessions(UUID operator, String playerReference) {
+    public int revokePlayerSessions(UUID operator, String playerReference, String staff) {
         if (!PlayerSessions.validPlayerReference(playerReference)) {
             throw Status.INVALID_ARGUMENT.withDescription("valid player reference required").asRuntimeException();
         }
@@ -104,7 +110,8 @@ class PlayerSessionService implements PlayerSessions {
                 .orElseThrow(() -> Status.NOT_FOUND.withDescription("player not found").asRuntimeException());
             int count = sessions.revokePlayerSessions(operator, player);
             if (count > 0) {
-                audit.record(operator, "player.sessions_revoked", player, Map.of("revokedCount", count));
+                audit.record(operator, "player.sessions_revoked", player, staff.isEmpty()
+                        ? Map.of("revokedCount", count) : Map.of("revokedCount", count, "staff", staff));
             }
             return count;
         });

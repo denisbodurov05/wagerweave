@@ -30,4 +30,17 @@ public class OperatorCredentialRepository {
                 """).params(replacement, id, current).update() == 1;
     }
 
+    public Optional<UUID> provisionSandbox(String key, byte[] digest) {
+        return db.sql("""
+                INSERT INTO rgs.operators (key, credential_digest) VALUES (?, ?)
+                ON CONFLICT (key) DO NOTHING RETURNING id
+                """).params(key, digest).query(UUID.class).optional();
+    }
+
+    public Optional<UUID> sandboxOperator(String key, byte[] digest) {
+        return db.sql("""
+                SELECT id FROM rgs.operators WHERE key = ? AND credential_digest = ? AND NOT seamless_wallet
+                """).params(key, digest).query(UUID.class).optional();
+    }
+
 }
