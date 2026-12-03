@@ -1,0 +1,62 @@
+export const themes = [
+  { key: 'blossom-bounty', name: 'Blossom Bounty', season: 'Spring' },
+  { key: 'tropical-treats', name: 'Tropical Treats', season: 'Summer' },
+  { key: 'harvest-haven', name: 'Harvest Haven', season: 'Autumn' },
+  { key: 'frosted-feast', name: 'Frosted Feast', season: 'Winter' },
+] as const;
+
+export const games = [
+  {
+    id: 'tumble',
+    name: 'Tumble',
+    family: 'slots',
+    category: 'Cascading slots',
+    description:
+      'A fresh spin on a fruit-filled favourite. Watch matching symbols tumble away, follow the cascades, and explore four worlds with a flavour of their own.',
+    features: ['Cascading wins', 'Feature rounds', 'Four seasonal themes'],
+    instructions:
+      'Choose your theme, set your bet, and spin. Matching symbols clear the board to make room for another cascade. Open the in-game rules for the full paytable and feature details.',
+  },
+  {
+    id: 'plinko',
+    name: 'Plinko',
+    family: 'arcade',
+    category: 'Ball drop',
+    description:
+      'One drop. A world of possibilities. Send a ball through a field of pegs, watch every bounce, and find your rhythm in a sea of purple and coral.',
+    features: ['Three risk levels', 'Configurable rows', 'Multi-ball drops'],
+    instructions:
+      'Set your bet per ball, risk level, and number of rows. Drop one ball or a batch of 2, 5, or 10. The pocket each ball lands in determines its multiplier. Auto Bet and animation speed are available in the game.',
+  },
+  {
+    id: 'mines',
+    name: 'Casino Mines',
+    family: 'arcade',
+    category: 'Pick & cash out',
+    description:
+      'There is something bright beneath the surface. Uncover gems, avoid the hidden mines, and decide when your next discovery is worth the risk.',
+    features: ['25-tile board', 'Adjustable mine count', 'Manual & Auto Bet'],
+    instructions:
+      'Choose how many mines to hide on the board, place your bet, and reveal a tile. Every safe pick increases your cashout value. Cash out before you uncover a mine. The in-game rules explain the payouts and Auto Bet settings.',
+  },
+  {
+    id: 'spire',
+    name: 'Moon Spire',
+    family: 'arcade',
+    category: 'Tower mines',
+    description:
+      'A quiet moon. An uncertain path. Climb eight floors of a mysterious tower, choose a safe tile on each level, and cash out when the moment feels right.',
+    features: ['Eight floors', 'Three risk levels', 'Custom Auto Bet paths'],
+    instructions:
+      'Pick your risk level and place a bet. Start at the bottom and choose one tile on each floor. A safe tile takes you higher; a mine ends the climb. Cash out early or reach the top. Auto Bet lets you configure a path and target floor.',
+  },
+] as const;
+
+export type Game = (typeof games)[number];
+export type GameId = Game['id'];
+export type ThemeKey = (typeof themes)[number]['key'];
+export const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@wagerweave.com';
+
+export function demoHref(game: GameId) {
+  return `/games/${game}?play=1#demo`;
+}

@@ -26,9 +26,9 @@ The client proxies `/rpc` to the Spring Boot RGS, which routes to each independe
 
 For authenticated game launches, persisted balances, and Feature Buy replays, follow the [RGS sandbox setup](docs/rgs-sandbox.md).
 
-## Game Lobbies
+## Website and Operator Sandbox
 
-- Run `npx nx serve demo` for the public demo lobby at http://127.0.0.1:3000. Start the normal demo stack first. The lobby opens the game client at port 5174 by default. Set `NEXT_PUBLIC_DEMO_GAME_URL` before serving or building the lobby to point to another demo client.
+- Run `npx nx serve landing` for the public Wagerweave website at http://127.0.0.1:3000. To play games, start the normal demo stack first. The website opens the game client at port 5174 by default. Set `NEXT_PUBLIC_DEMO_GAME_URL` before serving or building the website to point to another demo client. See [the landing app README](apps/landing/README.md) for its routes and configuration.
 - Run `npx nx serve operator-sandbox` for the local QA lobby at http://127.0.0.1:5175. Start the [mock operator](stubs/operator/README.md) and publish an offer first. The lobby proxies launches to port 8181 by default. Set `OPERATOR_SANDBOX_MOCK_URL` to use a different mock operator. Staff login and balance editing are pending, so run this lobby on loopback.
 
 ## Workspace Commands
@@ -57,7 +57,7 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | Location                     | Owns                                                             |
 | ---------------------------- | ---------------------------------------------------------------- |
 | `apps/client`                | Browser entry point and Vite configuration                       |
-| `apps/demo`                  | Public Next.js game catalog and demo launches                    |
+| `apps/landing`               | Public Next.js website, game catalogue, and playable demos       |
 | `apps/operator-sandbox`      | Local React QA lobby for mock-operator launches                  |
 | `apps/rgs`                   | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
 | `apps/engine/`               | Independent Tumble, Plinko, Mines, and Spire RPC services        |

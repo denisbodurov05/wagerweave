@@ -1,0 +1,35 @@
+{
+  "tool": "Built-in ImageGen",
+  "created": "2026-11-27",
+  "banners": [
+    {
+      "asset": "../public/images/banners/blossom-bounty.webp",
+      "references": [
+        "explorations/2026-11-27/landing-provider-style.png",
+        "../public/images/blossom-bounty.webp"
+      ],
+      "prompt": "Create one finished, full-bleed, very wide landscape game banner for Wagerweave's Blossom Bounty, a spring fruit slot. Use the first image's large floral orchard hero banner as a reference for composition and finish. Use the second image as the original game's landscape style reference. Rich 3D casual game illustration with a blue sky, lush rolling green hills, cherry trees in bloom, a turquoise waterfall at left, and blossom branches framing the upper corners. Soft-focus scenery, crisp beautifully lit red cherries at lower left, purple grapes near lower center-left, a sunlit lemon and leaves at lower right, two loose pink petals, bright spring colors. Leave the middle of the image, from 25% to 75% width and 28% to 62% height, entirely as unobstructed scenic background so the original game logo can be applied there later, with no focal object behind it. Keep the fruit mostly below the central band. Wide, approximately 2.3:1 with strong color right to the edges. Render only the artwork, no text, logos, panels, arrows, website or borders."
+    },
+    {
+      "asset": "../public/images/banners/plinko.webp",
+      "references": [
+        "explorations/2026-11-27/plinko-banner-v2.png"
+      ],
+      "prompt": "A standalone wide 2.3:1 splash banner for Wagerweave's underwater Plinko game. The reference image is the art direction: dark royal purple sea with a subtle lavender surface light gradient, low wavy seabed silhouettes and smooth small coral fans in warm pinks at the bottom corners, carefully spaced glossy lilac pegs in a clear triangular pattern on the right half of the banner, three small bright coral and gold balls bouncing among the pegs on restrained short curved trails. Keep it like the reference: simple smooth modern volume, polished illustrative casual game art, composed well for a web card. Main attraction occupies the right 55%, clean quiet deep purple on the left 45%. Any other visual elements are subtle. Leave the left-center vacant for our real logo. Full canvas illustration, no text, no letters, no watermark, no frames, no controls or UI, no photorealism or excessive glass effects."
+    },
+    {
+      "asset": "../public/images/banners/casino-mines.webp",
+      "references": [
+        "explorations/2026-11-27/landing-provider-style.png"
+      ],
+      "prompt": "Create a standalone full-bleed 2.3:1 landscape banner for original game Casino Mines. Use the dark-teal Casino Mines card artwork midway down the left side of the provided reference as the design direction. Show three rows of seven precisely spaced, square-rounded, premium matte blue-green game tiles as a coherent grid viewed directly front on. A few tiles hold a vivid mint-green faceted diamond, softly illuminating the face of their own tile with a restrained teal halo. A few deeper muted tiles hold a subdued dark blue-gray spherical fuse bomb silhouette. Surround all tiles with a narrow shadowed midnight-teal margin on all sides. Make the tiles equally sized, corners subtly rounded, fine beveled highlights, authentic graphic shapes, moody black teal into deep green lighting, especially clear diamond silhouettes. The complete illustration fills the banner with no page layout, no text, no logo, no numbers or controls, no watermark. Distinctly a polished game illustration."
+    },
+    {
+      "asset": "../public/images/banners/moon-spire.webp",
+      "references": [
+        "explorations/2026-11-27/landing-provider-style.png"
+      ],
+      "prompt": "Create a single standalone wide 2.3:1 illustrated landscape game banner for Wagerweave's original Moon Spire. Match the Moon Spire game card in the lower right of the supplied Wagerweave mockup, preserving the distinct palette, shapes and composition. Deep indigo night sky with a few tiny stars, a warm near-white lavender full moon with muted violet circular craters in the upper left, cinematic layered rolling hills and soft banks of purple mist below, a single tall pale-lilac crenellated rook-like stone tower at the far right with simple silhouette and minimal masonry detail. Have the tower occupy only the rightmost 20% of the canvas, perched on a dark ridge, not touching the top. Soft smooth game illustration in ink purple and gentle lavender, softly rim-lit stone. Reserve a broad quiet horizontal central band for our logo, with the moon high left and the hills below that band. No writing of any kind, no lettering, no logo, no watermarks, no UI, no people or dragons. Full bleed landscape only."
+    }
+  ]
+}

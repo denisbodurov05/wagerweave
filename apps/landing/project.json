@@ -1,0 +1,60 @@
+{
+  "name": "landing",
+  "root": "apps/landing",
+  "sourceRoot": "apps/landing/src",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "platform:browser"
+  ],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next dev --hostname 127.0.0.1 --port 3000",
+        "cwd": "apps/landing"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "env": "NEXT_PUBLIC_DEMO_GAME_URL"
+        },
+        {
+          "env": "NEXT_PUBLIC_CONTACT_EMAIL"
+        }
+      ],
+      "outputs": [
+        "{projectRoot}/out"
+      ],
+      "options": {
+        "command": "next build",
+        "cwd": "apps/landing"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint apps/landing/src apps/landing/tests apps/landing/*.ts",
+        "cwd": "."
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/landing/tsconfig.json",
+        "cwd": "."
+      }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright test --config apps/landing/playwright.config.ts",
+        "cwd": "."
+      }
+    }
+  }
+}

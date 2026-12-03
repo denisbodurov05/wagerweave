@@ -1,0 +1,94 @@
+{
+  "generated": "2026-11-19",
+  "tool": "built-in image_gen",
+  "concepts": [
+    {
+      "type": "logo",
+      "number": 1,
+      "name": "Paper & Play",
+      "file": "logo-01-paper-and-play.png",
+      "prompt": "Use case: logo-brand.\nCreate a professional logo concept image for the independent games studio \"wagerweave\".\nDirection 01, PAPER & PLAY: a distinctive compact square weaving symbol, made from four broad orthogonal interlocking strips with a clear over-under rhythm and small softened corners. The mark should feel like a beautifully simple woven tile, subtly suggesting a double W through negative space. No rounded zigzag ribbon-W silhouette.\nPair it with the exact lowercase wordmark \"wagerweave\" in a confident modern serif with sturdy letterforms and restrained character. Brand should feel cultured, approachable and contemporary, rather than a casino or fintech app.\nColour: warm near-black #282521, warm paper #f4f0e8 and a small coral red #da6551 accent within the icon.\nPresentation: one spacious flat identity presentation on a warm ivory background, wide approximately 1600 by 1000 image. A large horizontal icon-and-wordmark lockup in the centre. A very small solid monochrome version of the symbol in the lower right demonstrates clarity. Discreet upper-left caption \"01 / PAPER & PLAY\". Generous breathing room.\nFlat 2D graphic design with solid ink fills, precise contours, clear typography, no mockup objects, no gradients, no shadows, no glow, no metallic treatment, no 3D, no decorative dice, chips, cards, stars or crowns. ONE coherent logo identity, not multiple competing designs.",
+      "transparent_background": false,
+      "reference_images": []
+    },
+    {
+      "type": "logo",
+      "number": 2,
+      "name": "After Hours",
+      "file": "logo-02-after-hours.png",
+      "prompt": "Use case: logo-brand.\nCreate a professional logo concept image for the independent games studio \"wagerweave\".\nDirection 02, AFTER HOURS: a bold angular endless-loop symbol, like two interlocking open diamond links with a clear pair of small negative-space breaks. It suggests connection, replay and weaving without literally drawing a ribbon W. Compact strong silhouette, confident medium-heavy geometry, rounded exterior corners and precise interior corners.\nPair it with the exact lowercase wordmark \"wagerweave\" in a heavy contemporary geometric sans serif, generous counters, excellent small-size readability.\nColour: electric cobalt blue #315eff symbol, warm ivory wordmark, deep midnight navy #10172d background, a tiny tangerine rule for the concept caption.\nPresentation: one spacious flat identity presentation, wide approximately 1600 by 1000. Large horizontal symbol-and-wordmark lockup in the centre, a small solid ivory symbol in the lower right, upper-left caption \"02 / AFTER HOURS\".\nFlat solid graphic design only. No gradients, shadows, glow, metallic effects, 3D, dice, chips, cards, stars or crowns. ONE coherent logo identity.",
+      "transparent_background": false,
+      "reference_images": []
+    },
+    {
+      "type": "logo",
+      "number": 3,
+      "name": "Lilac Gallery",
+      "file": "logo-03-lilac-gallery.png",
+      "prompt": "Use case: logo-brand.\nCreate a professional logo concept image for the independent game studio \"WAGERWEAVE\".\nDirection 03, LILAC GALLERY / FOURFOLD: an original compact abstract emblem made from four simple rounded rectangular tabs interlacing around a small square of negative space. A poised fourfold knot, asymmetric over-under details but a balanced silhouette. It should communicate four games, craft and connection. Use a broad, simple flat silhouette; this is not a flower illustration or a thin-line star.\nPair it with the exact uppercase wordmark \"WAGERWEAVE\" in a refined medium-bold humanist sans serif, moderately spaced letters, smooth straight-sided forms. The overall identity is calm, contemporary, editorial and stylish.\nColour: deep aubergine #392644 for the main wordmark and two emblem sections, soft violet #9b83b8 and muted rose #d9a1b8 for the other emblem sections. Background very pale lilac #eee9f3.\nPresentation: one wide approximately 1600 by 1000 identity board, with a large centred horizontal emblem and wordmark. Tiny one-colour dark-plum emblem lower right. Small upper-left caption \"03 / LILAC GALLERY\". Ample negative space.\nONE coherent logo concept. Solid flat inks only. Precise graphic edges, no texture, no paper mockup, no gradients, no shadows, no metallic or glass effects, no 3D, no gambling clichés, no literal flowers.",
+      "transparent_background": false,
+      "reference_images": []
+    },
+    {
+      "type": "logo",
+      "number": 4,
+      "name": "Studio Index",
+      "file": "logo-04-studio-index.png",
+      "prompt": "Use case: logo-brand.\nCreate one distinctive WORDMARK-led identity concept for the independent games studio Wagerweave.\nDirection 04, STUDIO INDEX: the exact uppercase word \"WAGERWEAVE\", custom drawn in a bold, slightly condensed Swiss grotesk with square-ended strokes. Make the two W letters subtly distinctive with a single small straight weave-like notch or diagonal incision. Keep every letter completely legible. Strong spacing, precise baseline, sophisticated graphic-design studio energy. No separate pictorial icon beside the primary wordmark.\nMain palette: rich black #181818 on clean off-white #faf9f6, one small vermilion #e7492e square as an end punctuation element.\nPresentation: a wide approximately 1600 by 1000 flat identity board. The large wordmark dominates the central horizontal area. Upper-left small caption \"04 / STUDIO INDEX\". Lower-right a compact red typographic W favicon derived directly from the wordmark, not a new symbol.\nMinimal, disciplined, high-contrast, beautifully typeset. Flat solid ink only. No woven ribbon illustration, no gradients, no shadows, no texture, no 3D, no cards, dice, chips, stars, crowns or generic swooshes. ONE identity concept.",
+      "transparent_background": false,
+      "reference_images": []
+    },
+    {
+      "type": "landing",
+      "number": 1,
+      "name": "Paper & Play",
+      "file": "landing-01-paper-and-play.png",
+      "prompt": "Use case: ui-mockup.\nCreate ONE polished desktop HOMEPAGE DESIGN IMAGE for Wagerweave, an independent studio with four browser casino/arcade games. This is a public studio showcase and free-demo website, not a casino betting interface.\nDirection 01 / PAPER & PLAY: warm ivory editorial art direction, ink-black sophisticated serif display headings, coral-red accents, highly legible modern sans-serif body text, generous whitespace and fine dividers. Friendly and grown-up, like a carefully art-directed independent creative studio.\nReference image 1 is the proposed Paper & Play brand identity: reuse its logo/wordmark in the header, but do not copy the identity-board layout or its large caption. Reference image 2 is the real Blossom Bounty landscape for the featured-game artwork. Reference image 3 is its real game logo, to be shown clearly inside the game artwork.\nLayout DIFFERENT from a dark split-hero website: a slim horizontal masthead with wordmark left, \"Games\", \"Studio\", \"Operators\", \"Contact\" right. Below, a broad editorial headline occupying the left two thirds: \"A small studio.\" on one line and \"A world of play.\" beneath; a short two-line studio introduction and coral \"Explore games\" button occupy a narrow right column. Under this text row, a beautiful full-width landscape banner for Blossom Bounty with its logo centred and modest strawberry, cherry, peach, blueberry, raspberry and green-apple symbols dispersed above and below it. Keep symbols distinct and logo legible; softly blur only the scenery.\nBelow the banner, the heading \"Four originals. One studio.\" and a clean four-column game collection. Each card has a vivid game image, a clear title and a tiny arrow: \"Tumble\" with spring orchard fruit artwork; \"Plinko\" with a purple peg triangle and coral balls; \"Casino Mines\" with mint diamonds on dark teal tiles; \"Moon Spire\" with a purple tower, pale moon and its game name visibly incorporated. Cards aligned, no overlapping.\nFinish with a quiet horizontal operator/contact strip, \"Let's talk games.\" and \"contact@wagerweave.com\".\nImage should resemble a beautifully typeset finished responsive website screenshot, edge-to-edge, front-on, approximately 1680 x 1400. No browser chrome, device frame or perspective. Realistic usable spacing. Strong clear hierarchy, restrained corner radii, matte opaque surfaces. No glass, neon, chrome, floating 3D UI, fake customer logos, fake awards, fake certifications, fake numbers or marketing dashboards. These are IMAGE CONCEPTS, not code.",
+      "transparent_background": false,
+      "reference_images": [
+        "apps/landing/design/explorations/2026-11-19/logo-01-paper-and-play.png",
+        "libs/games/tumble/frontend/skins/blossom-bounty/assets/background.png",
+        "libs/games/tumble/frontend/skins/blossom-bounty/assets/logo.png"
+      ]
+    },
+    {
+      "type": "landing",
+      "number": 2,
+      "name": "After Hours",
+      "file": "landing-02-after-hours.png",
+      "prompt": "Use case: ui-mockup.\nCreate ONE striking finished desktop homepage design image for Wagerweave, an independent browser games studio.\nDirection 02 / AFTER HOURS. Midnight navy #10172d, electric cobalt #315eff, crisp warm-white type and selective tangerine #ff9c59 buttons. Bold condensed sans-serif display typography, precise utility labels, flat matte panels, wide cinematic compositions. This should feel like a confident modern entertainment studio, not a casino account dashboard.\nReference 1: After Hours brand identity; use its blue diamond-link symbol and heavy lowercase \"wagerweave\" wordmark discreetly in the website masthead. Ignore the reference board caption/layout. Reference 2: the real Moon Spire logo, reuse its thick purple letters, white crescent and white rook-shaped I.\nComposition entirely different from a text-left / rounded-card-right hero. A slim full-width masthead, wordmark left, Games / Studio / Operators / Contact right. A gigantic three-word typographic headline spans the page near the top: \"PLAY SOMETHING ORIGINAL.\" A small independent-studio descriptor and restrained orange \"Explore games\" CTA sit under the headline.\nThe centrepiece is a FULL-WIDTH cinematic horizontal Moon Spire game showcase, with the real Moon Spire logo large on the left and a pale cratered moon behind a stylised rectangular eight-floor tower on the right. The tower is simple block architecture with a crenellated rook top and small tile rows, NOT a pointed-roof castle or cathedral. Beautiful illustrated midnight-purple environment. Tiny lower-left label \"FEATURED / MOON SPIRE\", prominent flat orange \"Play demo\" button. The scene has its own dedicated space and does not overlap navigation or type.\nBelow, a compact row of four beautifully organised game tiles, named \"Tumble\", \"Plinko\", \"Casino Mines\", \"Moon Spire\". Tumble uses a pink-blossom spring orchard and cartoon fruit; Plinko a purple triangle of pegs and coral balls; Casino Mines teal grid tiles and bright diamonds; Moon Spire a moon and rook tower. Game names/logos are clear. A fine blue rule and concise operator contact strip finish the page.\nMake the main website composition architectural, cinematic, disciplined and visually bold, with very little ornament. Image approximately 1680 x 1400, edge-to-edge front-on webpage screenshot. No browser/device frame. No glassmorphism, no plastic or 3D UI chrome, no luminous outlines, no giant floating casino chips, no fake awards, testimonials, statistics or certification logos. Game artwork may use soft illustrated shading but interface surfaces stay flat.",
+      "transparent_background": false,
+      "reference_images": [
+        "apps/landing/design/explorations/2026-11-19/logo-02-after-hours.png",
+        "apps/landing/design/explorations/2026-11-19/references/moon-spire-logo.png"
+      ]
+    },
+    {
+      "type": "landing",
+      "number": 3,
+      "name": "Lilac Gallery",
+      "file": "landing-03-lilac-gallery.png",
+      "prompt": "Use case: ui-mockup.\nCreate ONE sophisticated desktop homepage design IMAGE for Wagerweave, an independent studio showcasing four playable browser games.\nDirection 03 / LILAC GALLERY. Very pale lilac #eee9f3 page, deep aubergine #392644 typography, muted violet and dusty-rose accents. Clear elegant medium-weight humanist sans-serif, tasteful generous whitespace, hairline plum dividers, matte opaque surfaces, restrained rounding. Stylish, serene, modern gallery art direction.\nReference image 1 is the proposed Lilac Gallery identity: use the four-part interlocking plum/violet/rose emblem with its uppercase WAGERWEAVE wordmark in the header, but do not repeat the board caption/layout. Reference image 2 is Blossom Bounty landscape for the tiny Tumble thumbnail. Reference image 3 is the real Moon Spire logo, used only where Moon Spire appears.\nDesign a fresh GALLERY-LED layout, not a split marketing text hero with an isolated card and not a giant full-width banner. Header logo top left, Games / Studio / Operators / Contact to the right. Below it, a restrained large heading \"A collection worth exploring.\" and a short studio introduction on a single line.\nThe main page is a beautifully balanced two-part interactive catalogue: narrow left column about 32% wide contains four large, spaced, typography-first entries, numbered 01 to 04, named \"Tumble\", \"Plinko\", \"Casino Mines\", \"Moon Spire\", each with a tiny thumbnail, short category label and arrow. The Plinko entry is active with a subtle plum underline and pale lavender fill, not a loud button.\nThe right 68% is a large SQUARE Plinko artwork preview on a matte dark-plum background. Show a refined triangle of small pearl-coloured pegs, three falling coral and gold balls and a short row of colourful multiplier pockets along the bottom. Add a small elegant PLINKO wordmark at top and abstract smooth purple coral silhouettes only at the lowest corners. No glass or chrome. Below the preview, a simple information strip reads \"Plinko\", \"Find your flow.\", a small line \"Multi-ball drops · Three risk levels\", and a plum \"Play demo\" button.\nA generous light-lilac lower section contains the title \"Independent by design.\" and two short columns about thoughtful game design and working with operators, with discreet text links. A fine-rule footer includes WAGERWEAVE and \"Let's talk games.\"\nMake this look like an expensive, finished, clean studio website screenshot, front-on edge-to-edge, approximately 1680 x 1400. Use a thoughtful asymmetrical grid and plenty of breathing room. No device/browser frame, no dark-green theme, no diagonal card collage, no stickers, no glassmorphism, no fake metrics, customers, awards or certifications. Keep every interface element readable and spaced.",
+      "transparent_background": false,
+      "reference_images": [
+        "apps/landing/design/explorations/2026-11-19/logo-03-lilac-gallery.png",
+        "libs/games/tumble/frontend/skins/blossom-bounty/assets/background.png",
+        "apps/landing/design/explorations/2026-11-19/references/moon-spire-logo.png"
+      ]
+    },
+    {
+      "type": "landing",
+      "number": 4,
+      "name": "Studio Index",
+      "file": "landing-04-studio-index.png",
+      "prompt": "Use case: ui-mockup.\nCreate ONE exceptional minimal desktop WEBSITE HOMEPAGE DESIGN IMAGE for Wagerweave.\nDirection 04 / STUDIO INDEX. A precise Swiss-style independent game studio catalogue: off-white #faf9f6 canvas, near-black #181818 type, one vermilion #e7492e accent. Strong slightly condensed uppercase grotesk headlines, very small monospaced navigation and category labels, thin black rules, exact alignment, purposeful whitespace. An editorial portfolio with real personality, not a software dashboard.\nReference 1: proposed Studio Index identity. Use its exact custom notched-W uppercase WAGERWEAVE wordmark with small red square in the actual website header. Do not copy the reference board caption or board layout. Reference 2: real Blossom Bounty background. Reference 3: real Blossom Bounty game logo. Reference 4: real Moon Spire logo.\nMake the layout CATALOGUE-FIRST and distinct from a split-hero site or four-card grid. A clean header with wordmark left and GAMES / STUDIO / OPERATORS / CONTACT right. Below, a strong two-line typographic statement \"GAMES WITH A\" / \"POINT OF VIEW.\" with a short two-line studio introduction neatly aligned to the lower right of the heading area.\nThen FOUR FULL-WIDTH HORIZONTAL GAME ROWS, separated by crisp thin rules, with no card containers and no shadows. Each row is about 190–220 px tall: a small red index number 01–04 at the far left, a bold game title and short category in the left third, a restrained \"Play demo ↗\" link, and a gorgeous wide artwork crop covering the right two thirds. Rows must be genuinely wide horizontal strips, not four columns.\nRow 01: \"Tumble\", category \"CASCADING SLOTS\", with real Blossom Bounty logo in a spring orchard image, bright stylized fruit, softly blurred scenery.\nRow 02: \"Plinko\", category \"BALL DROP\", with a clean purple peg triangle, coral balls and small colourful pockets.\nRow 03: \"Casino Mines\", category \"PICK & CASH OUT\", with a dark teal grid and mint diamonds.\nRow 04: \"Moon Spire\", category \"TOWER MINES\", with the provided real purple-and-white Moon Spire logo, pale moon and a simple rectangular crenellated rook tower. No church, no pointed fantasy castle.\nAfter the fourth row, a restrained footer reading \"INDEPENDENT GAME STUDIO\" and a prominent but simple \"Contact the studio ↗\" link.\nScreenshot-style, front-on edge-to-edge website, approximately 1600 x 1800 pixels, every row visible. High-quality typesetting, generous yet efficient spacing. Game artwork provides the colour; the website interface stays black, off-white and vermilion. No browser chrome, perspective, mockup framing, gradients on UI, glass, floating 3D UI, fake metrics, certifications or partner badges.",
+      "transparent_background": false,
+      "reference_images": [
+        "apps/landing/design/explorations/2026-11-19/logo-04-studio-index.png",
+        "libs/games/tumble/frontend/skins/blossom-bounty/assets/background.png",
+        "libs/games/tumble/frontend/skins/blossom-bounty/assets/logo.png",
+        "apps/landing/design/explorations/2026-11-19/references/moon-spire-logo.png"
+      ]
+    }
+  ]
+}

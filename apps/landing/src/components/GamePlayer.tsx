@@ -1,0 +1,194 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Maximize2, Minimize2, Play, X } from 'lucide-react';
+import type { GameId } from '../data/games';
+import { themes } from '../data/games';
+import { GameArt } from './GameArt';
+
+export function GamePlayer({
+  game,
+  name,
+  gameUrl,
+}: {
+  game: GameId;
+  name: string;
+  gameUrl: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [theme, setTheme] = useState<(typeof themes)[number]['key']>('blossom-bounty');
+  const player = useRef<HTMLDivElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const nativeFullscreen = useRef(false);
+  const url = new URL(gameUrl);
+  url.searchParams.set('game', game);
+  if (game === 'tumble') url.searchParams.set('skin', theme);
+  else url.searchParams.delete('skin');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('play') === '1') setPlaying(true);
+  }, []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.fullscreenElement) setExpanded(false);
+    };
+    document.addEventListener('keydown', close);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      document.removeEventListener('keydown', close);
+    };
+  }, [expanded]);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      if (document.fullscreenElement === player.current) nativeFullscreen.current = true;
+      else if (nativeFullscreen.current) {
+        nativeFullscreen.current = false;
+        setExpanded(false);
+        fullscreenButton.current?.focus();
+      }
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    if (expanded) {
+      if (document.fullscreenElement === player.current) await document.exitFullscreen();
+      setExpanded(false);
+    } else {
+      setExpanded(true);
+      try {
+        await player.current?.requestFullscreen?.();
+      } catch {
+        /* Keep the viewport-filling fallback. */
+      }
+    }
+  }
+
+  async function closeDemo() {
+    if (document.fullscreenElement === player.current) await document.exitFullscreen();
+    setExpanded(false);
+    setPlaying(false);
+    setLoaded(false);
+    requestAnimationFrame(() => playButton.current?.focus());
+  }
+
+  return (
+    <div className="demo-section" id="demo">
+      {game === 'tumble' && (
+        <div className="theme-picker" role="group" aria-label="Tumble theme">
+          {themes.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={theme === option.key}
+              onClick={() => {
+                if (theme !== option.key) {
+                  setTheme(option.key);
+                  setLoaded(false);
+                }
+              }}
+            >
+              <span className={`theme-dot theme-${option.season.toLowerCase()}`} />
+              <span>
+                {option.name}
+                <small>{option.season}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        ref={player}
+        className={`game-player${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
+      >
+        <div className="player-toolbar">
+          <span>
+            <span className="status-dot" /> {name}
+            <span className="player-demo-tag">Free demo</span>
+          </span>
+          <div>
+            {playing && (
+              <>
+                <a
+                  className="icon-button"
+                  href={url.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open demo in a new tab"
+                >
+                  <ArrowUpRight size={18} />
+                </a>
+                <button
+                  ref={fullscreenButton}
+                  className="icon-button"
+                  type="button"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+                >
+                  {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+                <button
+                  className="icon-button"
+                  type="button"
+                  onClick={() => void closeDemo()}
+                  aria-label="Close demo"
+                >
+                  <X size={18} />
+                </button>
+              </>
+            )}
+            {!playing && <span className="player-hint">Virtual credits only</span>}
+          </div>
+        </div>
+        <div className="player-stage">
+          {playing ? (
+            <>
+              <iframe
+                key={url.href}
+                src={url.href}
+                title={`${name}${game === 'tumble' ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
+                allow="autoplay; fullscreen"
+                allowFullScreen
+                referrerPolicy="no-referrer"
+                onLoad={() => setLoaded(true)}
+              />
+              {!loaded && (
+                <div className="player-loading" role="status">
+                  <span className="loading-orbit" />
+                  Opening your game…
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <GameArt game={game} theme={theme} />
+              <div className="player-cover">
+                <h2>{name}</h2>
+                <button
+                  ref={playButton}
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => setPlaying(true)}
+                >
+                  <Play size={17} fill="currentColor" /> Play demo
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <p className="demo-disclaimer">
+        Demos use virtual credits and do not offer real-money wagering or prizes.
+      </p>
+    </div>
+  );
+}

@@ -8,7 +8,7 @@
   },
   "workspaces": [
     "apps/client",
-    "apps/demo",
+    "apps/landing",
     "apps/operator-sandbox",
     "libs/contracts",
     "libs/client-common",
