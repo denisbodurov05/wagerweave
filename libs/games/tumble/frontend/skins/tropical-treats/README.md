@@ -2,7 +2,7 @@
 
 This is the default skin. It can also be selected explicitly with `?skin=tropical-treats`.
 
-- `assets/background.png`: the active tropical background.
+- `assets/background.png`: the active tropical background. The daytime cove matches the softly painted style of the other seasonal backgrounds; generation references and the exact prompt are recorded in [background-prompt.md](background-prompt.md).
 - `assets/ui/`: the cleaned SVG logo, panel frames, controls, and toggle states from `output/design/tropical-ui-v1/svg/`. `board-bamboo.svg` narrows the original board by 7%, retaining its height, rim thickness, and the grid's column pitch. Matte grain and growth-node details are vector paths clipped to the exact rim contours.
 - `atlases/standard_symbols.png` and `.json`: the native TexturePacker export from `output/design/tropical-symbols-v1/spritesheet/`. Frame names `1.png`–`10.png` retain the game IDs; the coconut uses the original larger-hole artwork.
 - `skin.json`: asset references, cell placement, and interface layout. `canvas` defines the shared design space for the Pixi board and DOM controls. The compact and short-landscape overrides keep their own proportions and control positions.
