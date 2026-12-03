@@ -174,6 +174,17 @@ export function PlinkoBoard({
           <stop offset="36%" stopColor="#ffa8be" />
           <stop offset="100%" stopColor="#f0688f" />
         </radialGradient>
+        <radialGradient id="plinko-bucket-shade" cx="24%" cy="0%" r="106%">
+          <stop offset="0%" stopColor="#ffe0ca" stopOpacity="0.52" />
+          <stop offset="40%" stopColor="#ffc4ae" stopOpacity="0.16" />
+          <stop offset="66%" stopColor="#59234b" stopOpacity="0.05" />
+          <stop offset="100%" stopColor="#250f43" stopOpacity="0.54" />
+        </radialGradient>
+        <linearGradient id="plinko-bucket-rim" x1="0%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stopColor="#ffe0cb" stopOpacity="0.5" />
+          <stop offset="56%" stopColor="#f0b8d3" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#c796dc" stopOpacity="0.27" />
+        </linearGradient>
         <linearGradient id="plinko-bucket-beam" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="white" stopOpacity="0" />
           <stop offset="100%" stopColor="white" stopOpacity="0.75" />
@@ -229,15 +240,33 @@ export function PlinkoBoard({
                 height="80"
               />
             )}
-            <rect
-              key={`face-${landed[bucket] ?? 0}`}
-              className="plinko-bucket-face"
-              x={-bucketWidth / 2}
-              width={bucketWidth}
-              height="36"
-              rx="5"
-            />
-            <text y="18" dominantBaseline="central" textAnchor="middle" fontSize={fontSize}>
+            <g key={landed[bucket] ?? 0} className="plinko-bucket-tile">
+              <rect
+                className="plinko-bucket-base"
+                x={-bucketWidth / 2}
+                y="4"
+                width={bucketWidth}
+                height="32"
+                rx="6"
+              />
+              <rect
+                className="plinko-bucket-face"
+                x={-bucketWidth / 2}
+                width={bucketWidth}
+                height="31"
+                rx="6"
+              />
+              <rect
+                x={-bucketWidth / 2}
+                width={bucketWidth}
+                height="31"
+                rx="6"
+                fill="url(#plinko-bucket-shade)"
+                stroke="url(#plinko-bucket-rim)"
+                strokeWidth="0.9"
+              />
+            </g>
+            <text y="16" dominantBaseline="central" textAnchor="middle" fontSize={fontSize}>
               {label}
             </text>
           </g>

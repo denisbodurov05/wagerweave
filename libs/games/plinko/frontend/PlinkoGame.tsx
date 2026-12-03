@@ -72,6 +72,11 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
         />
       </aside>
       <div className="plinko-stage">
+        <div className="plinko-scenery" aria-hidden="true">
+          {Array.from({ length: 5 }, (_, index) => (
+            <span key={index} className="plinko-bubble" />
+          ))}
+        </div>
         {board && playable ? (
           <PlinkoBoard
             board={outcome?.board ?? board}

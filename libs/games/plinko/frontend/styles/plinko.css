@@ -18,17 +18,114 @@
   padding: clamp(0.75rem, 2vw, 1.5rem) max(clamp(0.75rem, 2vw, 1.5rem), calc((100% - 78rem) / 2));
   color: var(--plinko-text);
   color-scheme: dark;
-  background: radial-gradient(ellipse at 68% 36%, #29204d, #171335 65%, #110d26);
+  background:
+    radial-gradient(ellipse at 68% 36%, transparent 15%, #110d2659),
+    #171335 url('../assets/underwater.webp') center / 100% 100% no-repeat;
   font-family: system-ui, sans-serif;
 }
 
 .plinko-stage {
   grid-area: stage;
   position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 12rem;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
+}
+
+.plinko-scenery {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: min(100%, 50rem);
+  margin-inline: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plinko-scenery::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/reef-corners.webp') center bottom / 100% auto no-repeat;
+  opacity: 0.82;
+  mask-image: linear-gradient(to top, transparent, #000 0.7rem);
+}
+
+.plinko-bubble {
+  --bubble-size: clamp(7px, 1vw, 13px);
+  --bubble-rise: clamp(72px, 24vh, 212px);
+  --bubble-drift: 12px;
+  position: absolute;
+  bottom: 5%;
+  width: var(--bubble-size);
+  aspect-ratio: 1;
+  border: 1px solid #d9baff79;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #f6ddffbd 6%, transparent 28%),
+    radial-gradient(circle at 56% 61%, #8652ba20 20%, #b688e959);
+  opacity: 0;
+  animation: plinko-bubble-rise 16s linear infinite;
+}
+
+.plinko-bubble:nth-child(1) {
+  left: 5%;
+  animation-delay: -7s;
+}
+
+.plinko-bubble:nth-child(2) {
+  left: 12%;
+  --bubble-size: clamp(5px, 0.7vw, 9px);
+  --bubble-drift: -9px;
+  animation-duration: 19s;
+  animation-delay: -13s;
+}
+
+.plinko-bubble:nth-child(3) {
+  left: 17%;
+  --bubble-size: clamp(6px, 0.8vw, 10px);
+  animation-duration: 21s;
+  animation-delay: -4s;
+}
+
+.plinko-bubble:nth-child(4) {
+  right: 6%;
+  --bubble-drift: -14px;
+  animation-duration: 18s;
+  animation-delay: -11s;
+}
+
+.plinko-bubble:nth-child(5) {
+  right: 13%;
+  --bubble-size: clamp(5px, 0.7vw, 9px);
+  animation-duration: 14s;
+  animation-delay: -3s;
+}
+
+@keyframes plinko-bubble-rise {
+  0%,
+  23% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.72);
+  }
+
+  31% {
+    opacity: 0.52;
+  }
+
+  55% {
+    opacity: 0.66;
+    transform: translate3d(var(--bubble-drift), calc(-0.62 * var(--bubble-rise)), 0) scale(0.96);
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(0.5 * var(--bubble-drift)), calc(-1 * var(--bubble-rise)), 0)
+      scale(1.08);
+  }
 }
 
 .plinko-board {
@@ -94,20 +191,33 @@
   opacity: 0.2;
 }
 
+.plinko-bucket-base {
+  fill: hsl(var(--bucket-hue) 58% 19%);
+}
+
 .plinko-bucket-face {
-  fill: hsl(var(--bucket-hue) 62% 26%);
-  stroke: hsl(var(--bucket-hue) 75% 57%);
+  fill: hsl(var(--bucket-hue) 65% 32%);
 }
 
 .plinko-bucket text {
-  fill: #fff3fb;
+  fill: #fff5fb;
+  stroke: #25122a89;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-weight: 800;
 }
 
-.plinko-bucket[data-won='true'] .plinko-bucket-face {
-  fill: hsl(var(--bucket-hue) 78% 64%);
-  stroke: hsl(var(--bucket-hue) 88% 83%);
+.plinko-bucket[data-won='true'] .plinko-bucket-tile {
   animation: plinko-bucket-glow 320ms ease-out both;
+}
+
+.plinko-bucket[data-won='true'] .plinko-bucket-base {
+  fill: hsl(var(--bucket-hue) 67% 34%);
+}
+
+.plinko-bucket[data-won='true'] .plinko-bucket-face {
+  fill: hsl(var(--bucket-hue) 72% 65%);
 }
 
 @keyframes plinko-bucket-glow {
@@ -122,6 +232,7 @@
 
 .plinko-bucket[data-won='true'] text {
   fill: #2b1234;
+  stroke: none;
 }
 
 .plinko-bucket-beam {
@@ -490,7 +601,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .plinko-launcher path,
-  .plinko-bucket[data-won='true'] .plinko-bucket-face {
+  .plinko-bucket[data-won='true'] .plinko-bucket-tile {
     animation: none;
   }
 
@@ -498,6 +609,7 @@
     opacity: 1;
   }
 
+  .plinko-bubble,
   .plinko-trail,
   .plinko-bucket-beam {
     display: none;
