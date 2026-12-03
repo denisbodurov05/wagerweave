@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./SpireGame.tsx"
+    ".": "./SpireGame.tsx",
+    "./risk-layout": "./model/spireRisk.ts"
   },
   "dependencies": {
     "@wagerweave/client-common": "*",

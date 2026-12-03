@@ -50,6 +50,10 @@ final class RgsTestSupport implements AutoCloseable {
         }
     }
 
+    String endpoint() {
+        return endpoint;
+    }
+
     int status(String path) {
         return status(endpoint, path);
     }

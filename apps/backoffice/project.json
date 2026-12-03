@@ -1,0 +1,45 @@
+{
+  "name": "backoffice",
+  "root": "apps/backoffice",
+  "sourceRoot": "apps/backoffice/src",
+  "projectType": "application",
+  "tags": ["type:app", "platform:browser"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next dev --hostname 127.0.0.1 --port 3001",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "env": "BACKOFFICE_RGS_URL"
+        }
+      ],
+      "outputs": ["{projectRoot}/.next", "!{projectRoot}/.next/cache"],
+      "options": {
+        "command": "next build",
+        "cwd": "apps/backoffice"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint apps/backoffice/src apps/backoffice/*.ts",
+        "cwd": "."
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --noEmit -p apps/backoffice/tsconfig.json",
+        "cwd": "."
+      }
+    }
+  }
+}

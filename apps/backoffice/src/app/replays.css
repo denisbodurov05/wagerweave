@@ -1,0 +1,136 @@
+.replay {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 60px;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.79rem;
+  color: var(--muted);
+}
+.timeline input[type='range'] {
+  flex: 1 1 80px;
+  min-width: 0;
+  accent-color: var(--orange-dark);
+}
+.timeline output {
+  min-width: 4.2em;
+  text-align: right;
+}
+.replay-caption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.replay-caption strong {
+  color: var(--ink);
+}
+.tumble-trace,
+.reveal-trace {
+  padding: clamp(0.6rem, 2.5vw, 1.2rem);
+}
+.trace-grid,
+.trace-grid > div,
+.reveal-grid {
+  display: grid;
+  gap: 0.33rem;
+}
+.trace-grid {
+  display: flex;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.trace-grid > div {
+  flex: 1;
+  min-width: 0;
+}
+.reveal-grid {
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  max-width: 420px;
+  margin-inline: auto;
+}
+.trace-symbol {
+  display: grid;
+  place-items: center;
+  min-height: 35px;
+  border-radius: 5px;
+  background: #f4efe8;
+  color: #6e5947;
+  font:
+    750 0.8rem ui-monospace,
+    monospace;
+}
+.trace-symbol[data-matched='true'] {
+  background: #ffe0c7;
+  color: #79370c;
+  outline: 1px solid #eb985f;
+}
+.trace-symbol[data-tile='safe'] {
+  background: #e4f3e9;
+  color: #256349;
+}
+.trace-symbol[data-tile='mine'] {
+  background: #fce8e8;
+  color: #902a2f;
+}
+
+.plinko-trace {
+  display: grid;
+  place-items: center;
+  height: clamp(245px, 46vh, 390px);
+  padding: 0.45rem;
+  background: radial-gradient(ellipse at top, #34234e, #201a2c 70%);
+}
+.plinko-trace .plinko-board {
+  width: min(100%, 540px);
+  height: 100%;
+  min-height: 0;
+  display: block;
+}
+.plinko-trace .plinko-launcher rect {
+  fill: #ff8da8;
+}
+.plinko-trace .plinko-launcher path {
+  fill: none;
+  stroke: #bb9fdd;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+}
+.plinko-trace .plinko-peg {
+  fill: #e1d3ff;
+}
+.plinko-trace .plinko-trail {
+  fill: #ff91ac;
+  opacity: 0.24;
+}
+.plinko-trace .plinko-bucket-base {
+  fill: hsl(var(--bucket-hue) 58% 19%);
+}
+.plinko-trace .plinko-bucket-face {
+  fill: hsl(var(--bucket-hue) 65% 32%);
+}
+.plinko-trace .plinko-bucket text {
+  fill: #fff5fb;
+  font-weight: 800;
+}
+.plinko-trace .plinko-bucket-beam {
+  display: none;
+}
+.plinko-trace .plinko-bucket[data-won='true'] .plinko-bucket-face {
+  fill: hsl(var(--bucket-hue) 72% 65%);
+}
+.plinko-trace .plinko-bucket[data-won='true'] text {
+  fill: #301432;
+}

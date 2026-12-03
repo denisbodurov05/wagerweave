@@ -1,0 +1,16 @@
+{
+  "name": "@wagerweave/backoffice",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.10.0",
+    "@wagerweave/contracts": "*",
+    "@wagerweave/plinko-frontend": "*",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.6",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "@wagerweave/spire-frontend": "*"
+  }
+}

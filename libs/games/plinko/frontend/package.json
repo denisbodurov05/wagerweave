@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./PlinkoGame.tsx"
+    ".": "./PlinkoGame.tsx",
+    "./board": "./components/PlinkoBoard.tsx"
   },
   "dependencies": {
     "@wagerweave/contracts": "*",

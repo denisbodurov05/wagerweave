@@ -10,6 +10,14 @@ import io.grpc.stub.MetadataUtils;
 import io.grpc.stub.StreamObserver;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import com.google.protobuf.util.JsonFormat;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -596,6 +604,123 @@ class RgsIntegrationTests {
     private static void rotate(RgsTestSupport rgs, String operator, String replacement) throws Exception {
         rgs.call(getRotateCredentialMethod(), operator,
                 RotateCredentialRequest.newBuilder().setReplacementCredential(replacement).build());
+    }
+
+    @Test
+    void backofficeUsesStaffSessionsAndReadsTheStoredRound() throws Exception {
+        var sandbox = Sandbox.configured();
+        var password = "staff-test-password";
+        var hash = new BCryptPasswordEncoder(4).encode(password);
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
+            String otherOperator = operator(jdbc);
+            UUID operatorId = jdbc.sql("SELECT id FROM rgs.operators WHERE credential_digest = ?")
+                .param(Tokens.digest(operator))
+                .query(UUID.class)
+                .single();
+            UUID otherId = jdbc.sql("SELECT id FROM rgs.operators WHERE credential_digest = ?")
+                .param(Tokens.digest(otherOperator))
+                .query(UUID.class)
+                .single();
+
+            try (var engine = sandbox.startEngine();
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), engine.endpoint(),
+                            sandbox.engineToken(), "--rgs.backoffice.enabled=true",
+                            "--RGS_BACKOFFICE_USERNAME=qa-staff", "--RGS_BACKOFFICE_PASSWORD_HASH=" + hash)) {
+                publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL, GameMode.GAME_MODE_FEATURE_BUY));
+                var request = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
+                var player = launch(rgs, operator, "backoffice-test-player").getSessionToken();
+                var round = spin(rgs, player, request);
+                String roundId = round.getSummary().getId();
+                if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                    round = awaitSettlement(rgs, player, GetRoundRequest.newBuilder().setRoundId(roundId).build());
+                }
+                assertTrue(round.hasPlayback());
+
+                String api = rgs.endpoint() + "/api/backoffice";
+                var http = HttpClient.newBuilder()
+                    .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+                    .connectTimeout(Duration.ofSeconds(2))
+                    .build();
+                var mapper = new JsonMapper();
+                assertEquals(401, staffRequest(http, api + "/rounds/" + roundId).statusCode());
+                var bearer = HttpRequest.newBuilder(URI.create(api + "/operators"))
+                    .header("Authorization", "Bearer " + operator)
+                    .GET()
+                    .build();
+                assertEquals(401, http.send(bearer, HttpResponse.BodyHandlers.ofString()).statusCode());
+
+                assertEquals(403,
+                        staffPost(http, api + "/login", "username=qa-staff&password=" + password, null).statusCode());
+                var csrf = mapper.readTree(staffRequest(http, api + "/csrf").body());
+                assertEquals(401, staffPost(http, api + "/login", "username=qa-staff&password=incorrect",
+                        csrf.get("token").asString())
+                    .statusCode());
+                var signedIn = staffPost(http, api + "/login", "username=qa-staff&password=" + password,
+                        csrf.get("token").asString());
+                assertEquals(204, signedIn.statusCode());
+                String cookie = signedIn.headers().firstValue("Set-Cookie").orElseThrow();
+                assertTrue(cookie.contains("WW_BACKOFFICE="));
+                assertTrue(cookie.contains("HttpOnly"));
+                assertTrue(cookie.contains("SameSite=Strict"));
+                assertEquals("qa-staff",
+                        mapper.readTree(staffRequest(http, api + "/session").body()).get("username").asString());
+
+                var summary = mapper.readTree(staffRequest(http, api + "/overview").body());
+                assertTrue(summary.get("roundsLastDay").asLong() >= 1);
+                var directory = staffRequest(http, api + "/operators");
+                assertEquals(200, directory.statusCode());
+                assertFalse(directory.body().contains(operator));
+                assertFalse(directory.body().contains("credential"));
+                var offers = staffRequest(http, api + "/operators/" + operatorId + "/offers");
+                assertTrue(mapper.readTree(offers.body()).has("offers"));
+                var page = staffRequest(http, api + "/operators/" + operatorId
+                        + "/rounds?game=tumble&playerReference=backoffice-test-player");
+                assertEquals(roundId, mapper.readTree(page.body()).get("rounds").get(0).get("id").asString());
+                var otherPage = staffRequest(http, api + "/operators/" + otherId + "/rounds");
+                assertFalse(otherPage.body().contains(roundId));
+                assertEquals(400,
+                        staffRequest(http, api + "/operators/" + operatorId + "/rounds?game=unknown").statusCode());
+
+                var detail = staffRequest(http, api + "/rounds/" + roundId);
+                assertEquals(200, detail.statusCode());
+                assertTrue(detail.headers().firstValue("Cache-Control").orElseThrow().contains("no-store"));
+                var serialized = mapper.readTree(detail.body());
+                assertEquals(operatorId.toString(), serialized.get("operator").get("id").asString());
+                var payload = GetOperatorRoundResponse.newBuilder();
+                JsonFormat.parser().merge(serialized.get("detail").toString(), payload);
+                assertEquals(round.getPlayback(), payload.getRound().getPlayback());
+                assertEquals("debit", payload.getWalletEntries(0).getKind());
+                assertEquals(-10_000, payload.getWalletEntries(0).getAmountMinor());
+                assertEquals(404, staffRequest(http, api + "/rounds/" + UUID.randomUUID()).statusCode());
+                assertTrue(staffRequest(http, api + "/operators/" + operatorId + "/audit").body()
+                    .contains("offer.published"));
+
+                assertEquals(403, staffPost(http, api + "/logout", "", null).statusCode());
+                csrf = mapper.readTree(staffRequest(http, api + "/csrf").body());
+                assertEquals(204, staffPost(http, api + "/logout", "", csrf.get("token").asString()).statusCode());
+                assertEquals(401, staffRequest(http, api + "/overview").statusCode());
+            }
+        }
+    }
+
+    private static HttpResponse<String> staffRequest(HttpClient http, String url) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(5)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpResponse<String> staffPost(HttpClient http, String url, String form, String csrf)
+            throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(5))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .POST(HttpRequest.BodyPublishers.ofString(form));
+        if (csrf != null) {
+            request.header("X-CSRF-TOKEN", csrf);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private static SpinRequest standardSpin() {

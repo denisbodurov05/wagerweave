@@ -38,16 +38,17 @@ The engine decides outcomes and owns the math configuration. The RGS uses the ex
 
 The Spring Boot RGS is one deployable application. Spring Modulith discovers its modules under `apps/rgs/src/main/java/com/wagerweave/rgs`. Each module declares its allowed dependencies in `package-info.java`. The transport calls business modules through named `api` packages. The Maven build verifies module boundaries and rejects dependency cycles. The generated Protobuf request and response classes are the RPC DTOs.
 
-| Module      | Owns                                                                                      |
-| ----------- | ----------------------------------------------------------------------------------------- |
-| `auth`      | Operator bearer credentials and rotation                                                  |
-| `sessions`  | Player identities, single-use launches, session expiry, logout, and revocation            |
-| `catalog`   | Skin and math releases, immutable offer revisions, and wager prices                       |
-| `rounds`    | Wager admission, idempotent settlement, recovery, history, and replay                     |
-| `wallet`    | Virtual balances and append-only wallet entries                                           |
-| `audit`     | Operator events and operator-scoped audit history                                         |
-| `engine`    | Private gRPC connections to Tumble and Plinko                                             |
-| `transport` | Operator and player controllers, Spring Security, Connect and gRPC-Web, and health checks |
+| Module       | Owns                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `auth`       | Operator bearer credentials and rotation                                                  |
+| `sessions`   | Player identities, single-use launches, session expiry, logout, and revocation            |
+| `catalog`    | Skin and math releases, immutable offer revisions, and wager prices                       |
+| `rounds`     | Wager admission, idempotent settlement, recovery, history, and replay                     |
+| `wallet`     | Virtual balances and append-only wallet entries                                           |
+| `audit`      | Operator events and operator-scoped audit history                                         |
+| `backoffice` | Staff session security and read-only operational views over the RGS APIs                  |
+| `engine`     | Private gRPC connections to Tumble and Plinko                                             |
+| `transport`  | Operator and player controllers, Spring Security, Connect and gRPC-Web, and health checks |
 
 The modules share PostgreSQL transactions for operations that update several records together. For wager admission, `rounds` asks `sessions` to lock the player and verify the session, asks `catalog` to lock the wager price, and debits through `wallet`. Repositories stay inside their owning modules. Round history uses a read query across the persisted round, offer, and player tables. The [sandbox setup](rgs-sandbox.md) covers the operator workflow.
 

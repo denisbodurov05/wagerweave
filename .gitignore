@@ -16,3 +16,5 @@ test-results/
 .tools/
 .DS_Store
 *.tsbuildinfo
+/apps/backoffice/.next/
+/apps/backoffice/next-env.d.ts
