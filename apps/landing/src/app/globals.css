@@ -234,7 +234,7 @@ em {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #12100ccb, transparent 46%);
+  background: linear-gradient(0deg, #12100ccb, #12100c24 46%);
   pointer-events: none;
 }
 .featured-games > .game-art,

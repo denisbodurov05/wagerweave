@@ -1,12 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+const slotTitles = [
+  { skin: 'blossom-bounty', name: 'Blossom Bounty' },
+  { skin: 'tropical-treats', name: 'Tropical Treats' },
+  { skin: 'harvest-haven', name: 'Harvest Haven' },
+  { skin: 'frosted-feast', name: 'Frosted Feast' },
+];
+
 // Keep these tests about the public website. Engine and wallet flows have their own suites.
 test.beforeEach(async ({ page }) => {
-  await page.route('http://127.0.0.1:5174/**', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: '<html><body style="background:#111914;color:white">Demo client connected</body></html>',
-    }),
+  await page.route(
+    (url) => url.searchParams.has('game'),
+    (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<html><body style="background:#111914;color:white">Demo client connected</body></html>',
+      }),
   );
 });
 
@@ -52,8 +61,7 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   }
 
   await page.getByRole('button', { name: 'Slots', exact: true }).click();
-  await expect(games).toHaveCount(1);
-  await expect(games.getByRole('heading')).toHaveText('Tumble');
+  await expect(games.getByRole('heading')).toHaveText(slotTitles.map(({ name }) => name));
   await page.getByRole('button', { name: 'Arcade', exact: true }).click();
   await expect(games).toHaveCount(3);
   await expect(games.getByRole('heading', { name: 'Tumble' })).toHaveCount(0);
@@ -69,6 +77,27 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
     .getByRole('link', { name: 'For operators' })
     .click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('character.');
+});
+
+test('each slot card opens its own demo with the matching skin', async ({ page }) => {
+  for (const { skin, name } of slotTitles) {
+    await page.goto('/games');
+    await page.getByRole('button', { name: 'Slots', exact: true }).click();
+    const artwork = page.getByRole('link', { name: `About ${name}` });
+    await expect(artwork).toHaveAttribute('href', `/games/${skin}`);
+    await expect(artwork.locator('.tumble-game-logo')).toHaveAttribute(
+      'src',
+      `/images/${skin}-logo.webp`,
+    );
+    await page.getByRole('link', { name: `Play ${name} demo` }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${name}.`);
+    const frame = page.getByTitle(`${name} demo`);
+    await expect(frame).toBeVisible();
+    const url = new URL((await frame.getAttribute('src'))!);
+    expect(url.searchParams.get('demo')).toBe('1');
+    expect(url.searchParams.get('game')).toBe('tumble');
+    expect(url.searchParams.get('skin')).toBe(skin);
+  }
 });
 
 test('a catalogue Play demo link opens the selected game immediately', async ({ page }) => {

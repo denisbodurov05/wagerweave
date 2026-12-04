@@ -1,9 +1,34 @@
 export const themes = [
-  { key: 'blossom-bounty', name: 'Blossom Bounty', season: 'Spring' },
-  { key: 'tropical-treats', name: 'Tropical Treats', season: 'Summer' },
-  { key: 'harvest-haven', name: 'Harvest Haven', season: 'Autumn' },
-  { key: 'frosted-feast', name: 'Frosted Feast', season: 'Winter' },
+  {
+    key: 'blossom-bounty',
+    name: 'Blossom Bounty',
+    season: 'Spring',
+    description: 'Match cascading fruit in a spring orchard framed by cherry blossoms.',
+  },
+  {
+    key: 'tropical-treats',
+    name: 'Tropical Treats',
+    season: 'Summer',
+    description:
+      'Match cascading fruit along a tropical coast with turquoise water and palm trees.',
+  },
+  {
+    key: 'harvest-haven',
+    name: 'Harvest Haven',
+    season: 'Autumn',
+    description: 'Match cascading fruit among the warm colours of an autumn harvest.',
+  },
+  {
+    key: 'frosted-feast',
+    name: 'Frosted Feast',
+    season: 'Winter',
+    description: 'Match cascading fruit in a winter landscape covered in snow.',
+  },
 ] as const;
+
+const slotFeatures = ['Cascading wins', 'Feature rounds'] as const;
+const slotInstructions =
+  'Set your bet and spin. Matching symbols clear the board to make room for another cascade. Open the in-game rules for the full paytable and feature details.';
 
 export const games = [
   {
@@ -13,9 +38,8 @@ export const games = [
     category: 'Cascading slots',
     description:
       'A fresh spin on a fruit-filled favourite. Watch matching symbols tumble away, follow the cascades, and explore four worlds with a flavour of their own.',
-    features: ['Cascading wins', 'Feature rounds', 'Four seasonal themes'],
-    instructions:
-      'Choose your theme, set your bet, and spin. Matching symbols clear the board to make room for another cascade. Open the in-game rules for the full paytable and feature details.',
+    features: [...slotFeatures, 'Four seasonal themes'],
+    instructions: `Choose your theme. ${slotInstructions}`,
   },
   {
     id: 'plinko',
@@ -52,11 +76,24 @@ export const games = [
   },
 ] as const;
 
-export type Game = (typeof games)[number];
+export const slots = themes.map(({ key, name, description }) => ({
+  ...games[0],
+  name,
+  description,
+  theme: key,
+  features: slotFeatures,
+  instructions: slotInstructions,
+}));
+
+export type Game = (typeof games)[number] | (typeof slots)[number];
 export type GameId = Game['id'];
 export type ThemeKey = (typeof themes)[number]['key'];
 export const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@wagerweave.com';
 
-export function demoHref(game: GameId) {
-  return `/games/${game}?play=1#demo`;
+export function gameHref(game: Game) {
+  return `/games/${'theme' in game ? game.theme : game.id}`;
+}
+
+export function demoHref(game: Game) {
+  return `${gameHref(game)}?play=1#demo`;
 }

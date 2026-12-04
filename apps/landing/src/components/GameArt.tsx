@@ -7,6 +7,13 @@ const banners = {
   spire: 'moon-spire',
 } satisfies Record<GameId, string>;
 
+const themeLogoHeights = {
+  'blossom-bounty': 239,
+  'tropical-treats': 241,
+  'harvest-haven': 252,
+  'frosted-feast': 246,
+} satisfies Record<ThemeKey, number>;
+
 export function GameArt({
   game,
   theme = 'blossom-bounty',
@@ -32,12 +39,12 @@ export function GameArt({
         loading={eager ? 'eager' : 'lazy'}
         fetchPriority={eager ? 'high' : undefined}
       />
-      {branded && game === 'tumble' && !seasonalPreview && (
+      {branded && game === 'tumble' && (
         <img
           className="banner-logo tumble-game-logo"
-          src="/images/blossom-bounty-logo.webp"
+          src={`/images/${theme}-logo.webp`}
           width="800"
-          height="239"
+          height={themeLogoHeights[theme]}
           alt=""
         />
       )}

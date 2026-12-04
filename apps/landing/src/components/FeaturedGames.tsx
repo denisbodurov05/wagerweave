@@ -41,7 +41,7 @@ export function FeaturedGames() {
           </p>
           <Link
             className="button button-primary"
-            href={demoHref(game.id)}
+            href={demoHref(game)}
             aria-label={`Play ${title} demo`}
           >
             Play demo <ArrowUpRight size={18} aria-hidden="true" />

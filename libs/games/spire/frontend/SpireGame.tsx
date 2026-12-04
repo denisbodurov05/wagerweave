@@ -18,7 +18,7 @@ export function SpireGame({ sandbox }: { sandbox: SandboxAccount | null }) {
   return (
     <main className="mines-game spire-game" data-game="spire" aria-label="Moon Spire">
       <SpireSky />
-      <span className="mines-mode spire-mode">{sandbox ? 'Sandbox' : 'Demo'}</span>
+      {sandbox && <span className="mines-mode spire-mode">Sandbox</span>}
       <div className="mines-layout spire-layout">
         <div className="mines-menu">
           <header className="mines-header spire-header">

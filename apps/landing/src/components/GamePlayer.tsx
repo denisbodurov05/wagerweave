@@ -2,28 +2,32 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Maximize2, Minimize2, Play, X } from 'lucide-react';
-import type { GameId } from '../data/games';
-import { themes } from '../data/games';
+import { themes, type GameId, type ThemeKey } from '../data/games';
 import { GameArt } from './GameArt';
 
 export function GamePlayer({
   game,
   name,
   gameUrl,
+  fixedTheme,
 }: {
   game: GameId;
   name: string;
   gameUrl: string;
+  fixedTheme?: ThemeKey;
 }) {
   const [playing, setPlaying] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [theme, setTheme] = useState<(typeof themes)[number]['key']>('blossom-bounty');
+  const [selectedTheme, setSelectedTheme] = useState<ThemeKey>('blossom-bounty');
+  const theme = fixedTheme ?? selectedTheme;
+  const canChooseTheme = game === 'tumble' && !fixedTheme;
   const player = useRef<HTMLDivElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const nativeFullscreen = useRef(false);
   const url = new URL(gameUrl);
+  url.searchParams.set('demo', '1');
   url.searchParams.set('game', game);
   if (game === 'tumble') url.searchParams.set('skin', theme);
   else url.searchParams.delete('skin');
@@ -83,7 +87,7 @@ export function GamePlayer({
 
   return (
     <div className="demo-section" id="demo">
-      {game === 'tumble' && (
+      {canChooseTheme && (
         <div className="theme-picker" role="group" aria-label="Tumble theme">
           {themes.map((option) => (
             <button
@@ -92,7 +96,7 @@ export function GamePlayer({
               aria-pressed={theme === option.key}
               onClick={() => {
                 if (theme !== option.key) {
-                  setTheme(option.key);
+                  setSelectedTheme(option.key);
                   setLoaded(false);
                 }
               }}
@@ -155,7 +159,7 @@ export function GamePlayer({
               <iframe
                 key={url.href}
                 src={url.href}
-                title={`${name}${game === 'tumble' ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
+                title={`${name}${canChooseTheme ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
                 allow="autoplay; fullscreen"
                 allowFullScreen
                 referrerPolicy="no-referrer"

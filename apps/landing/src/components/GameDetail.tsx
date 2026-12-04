@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { games, themes } from '../data/games';
-import type { Game } from '../data/games';
+import { gameHref, games, slots, themes, type Game } from '../data/games';
 import { GamePlayer } from './GamePlayer';
 
 export function GameDetail({ game }: { game: Game }) {
+  const theme = 'theme' in game ? game.theme : undefined;
+  const relatedGames = theme ? slots : games;
   return (
     <article className="game-detail shell">
       <Link className="back-link" href="/games">
@@ -28,6 +29,7 @@ export function GameDetail({ game }: { game: Game }) {
       <GamePlayer
         game={game.id}
         name={game.name}
+        fixedTheme={theme}
         gameUrl={process.env.NEXT_PUBLIC_DEMO_GAME_URL || 'http://127.0.0.1:5174/'}
       />
       <div className="game-overview">
@@ -46,7 +48,7 @@ export function GameDetail({ game }: { game: Game }) {
           </p>
         </div>
       </div>
-      {game.id === 'tumble' && (
+      {game.id === 'tumble' && !theme && (
         <section className="season-collection">
           <p className="eyebrow">A game for every season</p>
           <div>
@@ -69,10 +71,10 @@ export function GameDetail({ game }: { game: Game }) {
       <div className="more-games">
         <h2>Keep exploring.</h2>
         <div>
-          {games
-            .filter((other) => other.id !== game.id)
+          {relatedGames
+            .filter((other) => gameHref(other) !== gameHref(game))
             .map((other) => (
-              <Link key={other.id} href={`/games/${other.id}`}>
+              <Link key={gameHref(other)} href={gameHref(other)}>
                 <span>
                   <small>{other.category}</small>
                   {other.name}
