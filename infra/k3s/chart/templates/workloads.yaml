@@ -1,0 +1,164 @@
+{{- $prefix := required "Set images.prefix to the image repository prefix" .Values.images.prefix -}}
+{{- $tag := required "Set images.tag to the application image tag" .Values.images.tag -}}
+{{- $engines := list
+  (dict "name" "tumble-engine" "port" 9091 "prefix" "TUMBLE" "database" true)
+  (dict "name" "plinko-engine" "port" 9092 "prefix" "PLINKO" "database" true)
+  (dict "name" "mines-engine" "port" 9093 "prefix" "MINES")
+  (dict "name" "spire-engine" "port" 9094 "prefix" "SPIRE")
+  (dict "name" "blackjack-engine" "port" 9096 "prefix" "BLACKJACK")
+  (dict "name" "hilo-engine" "port" 9097 "prefix" "HILO")
+-}}
+{{- $apps := list
+  (dict "name" "landing" "port" 8080 "uid" 101 "resources" "staticWeb" "health" "/")
+  (dict "name" "client" "port" 8080 "uid" 101 "resources" "staticWeb" "health" "/")
+  (dict "name" "backoffice-web" "port" 3001 "uid" 1000 "resources" "backofficeWeb" "health" "/")
+  (dict "name" "backoffice-api" "port" 9095 "uid" 65532 "resources" "backofficeApi" "health" "/healthz" "ready" "/readyz" "internal" true)
+  (dict "name" "rgs" "port" 9090 "uid" 65532 "resources" "rgs" "health" "/healthz" "ready" "/readyz" "internal" true)
+-}}
+{{- range $app := concat $apps $engines }}
+{{- $image := printf "%s/%s:%s" $prefix $app.name $tag }}
+{{- $isRgs := eq $app.name "rgs" }}
+{{- $isLanding := eq $app.name "landing" }}
+{{- $health := default "/healthz" $app.health }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $app.name }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $app.name }}
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+  ports:
+    - name: http
+      port: {{ $app.port }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $app.name }}
+spec:
+  replicas: 1
+  {{- if $isRgs }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $app.name }}
+      app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $app.name }}
+        app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+        {{- if or $app.internal $app.prefix }}
+        wagerweave.io/exposure: internal
+        {{- end }}
+      {{- if $isLanding }}
+      annotations:
+        checksum/demo-origin: {{ include "wagerweave.gamesOrigin" $ | sha256sum | quote }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ default 65532 $app.uid }}
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $.Values.images.pullSecret }}
+      imagePullSecrets:
+        - name: {{ . | quote }}
+      {{- end }}
+      {{- if $isRgs }}
+      initContainers:
+        - name: migrate
+          image: {{ $image | quote }}
+          args: [db, migrate]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            {{- include "wagerweave.databaseEnv" (dict "root" $ "key" "RGS_DATABASE_URL") | nindent 12 }}
+          resources:
+            {{- toYaml $.Values.resources.rgs | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: {{ $app.name }}
+          image: {{ $image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: {{ $app.port }}
+          resources:
+            {{- toYaml (index $.Values.resources (default "engine" $app.resources)) | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: {{ $health | quote }}
+              port: http
+            periodSeconds: 5
+            failureThreshold: 40
+          livenessProbe:
+            httpGet:
+              path: {{ $health | quote }}
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: {{ default $health $app.ready | quote }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          {{- if $isRgs }}
+          env:
+            - name: RGS_MODE
+              value: sandbox
+            - name: RGS_DEMO_ENABLED
+              value: 'true'
+            - name: RGS_OPERATIONS_ENABLED
+              value: 'true'
+            {{- include "wagerweave.databaseEnv" (dict "root" $ "key" "RGS_DATABASE_URL") | nindent 12 }}
+            {{- include "wagerweave.secretEnv" (dict "root" $ "key" "BACKOFFICE_RGS_TOKEN") | nindent 12 }}
+            {{- range $engines }}
+            - name: {{ .prefix }}_ENGINE_URL
+              value: {{ printf "http://%s:%d" .name .port | quote }}
+            {{- include "wagerweave.secretEnv" (dict "root" $ "key" (printf "%s_ENGINE_TOKEN" .prefix)) | nindent 12 }}
+            {{- end }}
+          {{- else if $app.prefix }}
+          env:
+            - name: ENGINE_MODE
+              value: sandbox
+            - name: ENGINE_DEMO_ENABLED
+              value: 'true'
+            {{- include "wagerweave.secretEnv" (dict "root" $ "key" (printf "%s_ENGINE_TOKEN" $app.prefix)) | nindent 12 }}
+            {{- if $app.database }}
+            {{- include "wagerweave.databaseEnv" (dict "root" $ "key" (printf "%s_DATABASE_URL" $app.prefix)) | nindent 12 }}
+            {{- end }}
+          {{- else if eq $app.name "backoffice-api" }}
+          env:
+            - name: BACKOFFICE_RGS_URL
+              value: http://rgs:9090
+            - name: SERVER_SERVLET_SESSION_COOKIE_SECURE
+              value: {{ ne $.Values.ingress.tlsSecret "" | quote }}
+            {{- range list "BACKOFFICE_RGS_TOKEN" "BACKOFFICE_USERNAME" "BACKOFFICE_PASSWORD_HASH" "BACKOFFICE_PERMISSIONS" }}
+            {{- include "wagerweave.secretEnv" (dict "root" $ "key" .) | nindent 12 }}
+            {{- end }}
+          {{- else if $isLanding }}
+          volumeMounts:
+            - name: demo-origin
+              mountPath: /etc/nginx/wagerweave
+              readOnly: true
+          {{- end }}
+      {{- if $isLanding }}
+      volumes:
+        - name: demo-origin
+          configMap:
+            name: landing-demo
+      {{- end }}
+{{- end }}

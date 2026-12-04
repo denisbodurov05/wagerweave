@@ -97,7 +97,7 @@ test('each slot card opens its own demo with the matching skin', async ({ page }
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${name}.`);
     const frame = page.getByTitle(`${name} demo`);
     await expect(frame).toBeVisible();
-    const url = new URL((await frame.getAttribute('src'))!);
+    const url = new URL((await frame.getAttribute('src'))!, page.url());
     expect(url.searchParams.get('demo')).toBe('1');
     expect(url.searchParams.get('game')).toBe('tumble');
     expect(url.searchParams.get('skin')).toBe(skin);
@@ -129,7 +129,7 @@ for (const [id, name] of [
     await page.getByRole('button', { name: 'Play demo', exact: true }).click();
     const frame = page.locator('iframe');
     await expect(frame).toBeVisible();
-    const url = new URL((await frame.getAttribute('src'))!);
+    const url = new URL((await frame.getAttribute('src'))!, page.url());
     expect(url.searchParams.get('game')).toBe(id);
     expect(url.searchParams.get('skin')).toBe(id === 'tumble' ? 'blossom-bounty' : null);
     await expect(page.frameLocator('iframe').getByText('Demo client connected')).toBeVisible();

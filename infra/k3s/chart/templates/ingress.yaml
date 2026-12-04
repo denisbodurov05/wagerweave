@@ -1,0 +1,66 @@
+{{- $ingress := .Values.ingress -}}
+{{- $routes := list
+  (dict "host" $ingress.landingHost "service" "landing" "port" 8080)
+  (dict "host" $ingress.gamesHost "service" "client" "port" 8080)
+  (dict "host" $ingress.backofficeHost "service" "backoffice-web" "port" 3001)
+-}}
+{{- range $routes }}
+  {{- if not (regexMatch "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" .host) }}
+    {{- fail (printf "Set a DNS hostname for the %s ingress" .service) }}
+  {{- end }}
+{{- end }}
+{{- if ne (len (uniq (list $ingress.landingHost $ingress.gamesHost $ingress.backofficeHost))) (len $routes) }}
+  {{- fail "The landing, games, and Backoffice hostnames must be distinct" }}
+{{- end }}
+{{- if and $ingress.clusterIssuer (not $ingress.tlsSecret) }}
+  {{- fail "A cert-manager ClusterIssuer requires an ingress TLS secret name" }}
+{{- end }}
+{{- $traefikTls := and (eq $ingress.className "traefik") $ingress.tlsSecret }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wagerweave
+  {{- if or $traefikTls $ingress.clusterIssuer }}
+  annotations:
+    {{- if $traefikTls }}
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+    {{- end }}
+    {{- with $ingress.clusterIssuer }}
+    cert-manager.io/cluster-issuer: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  ingressClassName: {{ $ingress.className | quote }}
+  {{- if $ingress.tlsSecret }}
+  tls:
+    - secretName: {{ $ingress.tlsSecret | quote }}
+      hosts:
+        {{- range $routes }}
+        - {{ .host | quote }}
+        {{- end }}
+  {{- end }}
+  rules:
+    {{- range $routes }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .service }}
+                port:
+                  number: {{ .port }}
+    {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: landing-demo
+data:
+  demo-redirect.conf: |
+    location = /demo-game {
+        add_header Cache-Control "no-store" always;
+        return 302 {{ include "wagerweave.gamesOrigin" . }}/$is_args$args;
+    }

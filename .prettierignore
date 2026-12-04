@@ -15,3 +15,4 @@ apps/landing/out
 apps/landing/next-env.d.ts
 apps/backoffice/web/.next
 apps/backoffice/web/next-env.d.ts
+infra/k3s/chart/templates

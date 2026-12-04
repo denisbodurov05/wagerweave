@@ -1,0 +1,39 @@
+images:
+  prefix: ''
+  tag: ''
+  pullSecret: ''
+
+ingress:
+  className: traefik
+  landingHost: ''
+  gamesHost: ''
+  backofficeHost: ''
+  tlsSecret: ''
+  clusterIssuer: ''
+
+existingSecret: wagerweave-secrets
+
+database:
+  image: postgres:17-alpine
+  storageClass: local-path
+  size: 10Gi
+
+resources:
+  staticWeb:
+    requests: { cpu: 20m, memory: 16Mi }
+    limits: { memory: 64Mi }
+  backofficeWeb:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  backofficeApi:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  rgs:
+    requests: { cpu: 200m, memory: 256Mi }
+    limits: { memory: 768Mi }
+  engine:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  postgres:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 1Gi }

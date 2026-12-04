@@ -81,6 +81,23 @@ jobs:
       - name: Check changed file formatting
         run: npx nx format:check
 
+      - name: Validate changed k3s configuration
+        env:
+          IMAGE_PREFIX: registry.example.com/wagerweave
+          IMAGE_TAG: ci
+          LANDING_HOST: wagerweave.example.com
+          GAMES_HOST: games.wagerweave.example.com
+          BACKOFFICE_HOST: backoffice.wagerweave.example.com
+          INGRESS_TLS_SECRET: wagerweave-ci-tls
+          CERT_MANAGER_CLUSTER_ISSUER: wagerweave-ci
+        run: |
+          if git diff --quiet "$NX_BASE" "$NX_HEAD" -- infra/k3s infra/deploy .github/workflows/ci.yml; then
+            exit 0
+          fi
+          bash infra/k3s/deploy.sh lint
+          bash infra/k3s/deploy.sh render > "$RUNNER_TEMP/wagerweave.yaml"
+          docker buildx bake -f infra/k3s/docker-bake.hcl --print > "$RUNNER_TEMP/wagerweave-images.json"
+
       - name: Lint and typecheck affected projects
         run: npx nx affected -t lint typecheck --parallel=2 --output-style=static
 

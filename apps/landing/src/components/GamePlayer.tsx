@@ -26,11 +26,15 @@ export function GamePlayer({
   const playButton = useRef<HTMLButtonElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const nativeFullscreen = useRef(false);
-  const url = new URL(gameUrl);
+  const url = new URL(gameUrl, 'https://wagerweave.invalid');
   url.searchParams.set('demo', '1');
   url.searchParams.set('game', game);
   if (game === 'tumble') url.searchParams.set('skin', theme);
   else url.searchParams.delete('skin');
+  const demoUrl =
+    gameUrl.startsWith('/') && !gameUrl.startsWith('//')
+      ? `${url.pathname}${url.search}${url.hash}`
+      : url.href;
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('play') === '1') setPlaying(true);
@@ -124,7 +128,7 @@ export function GamePlayer({
               <>
                 <a
                   className="icon-button"
-                  href={url.href}
+                  href={demoUrl}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Open demo in a new tab"
@@ -157,8 +161,8 @@ export function GamePlayer({
           {playing ? (
             <>
               <iframe
-                key={url.href}
-                src={url.href}
+                key={demoUrl}
+                src={demoUrl}
                 title={`${name}${canChooseTheme ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
                 allow="autoplay; fullscreen"
                 allowFullScreen

@@ -110,3 +110,7 @@ docker compose -f infra/local/compose.yaml --profile landing up --build -d
 ```
 
 Use the [RGS sandbox](docs/rgs-sandbox.md) to play with persistent round and wallet history in the [Backoffice](apps/backoffice/web/README.md).
+
+## K3s deployment
+
+The K3s chart runs the sandbox with PostgreSQL and configurable ingress hostnames for the landing site, game client, and Backoffice. Build the images and deploy using the kubeconfig and environment variables described in the [K3s guide](infra/k3s/README.md).
