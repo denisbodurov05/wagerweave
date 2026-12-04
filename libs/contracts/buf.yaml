@@ -6,6 +6,12 @@ lint:
     - STANDARD
   except:
     - ENUM_ZERO_VALUE_SUFFIX
+  # Preserve the published Plinko v1 response types.
+  ignore_only:
+    RPC_REQUEST_RESPONSE_UNIQUE:
+      - proto/plinko/v1/plinko.proto
+    RPC_RESPONSE_STANDARD_NAME:
+      - proto/plinko/v1/plinko.proto
 breaking:
   use:
     - FILE

@@ -1,17 +1,12 @@
 {
   "generated": "2026-11-27",
   "tool": "built-in image_gen",
-  "sources": [
-    "https://www.egt-digital.com/",
-    "https://www.egt-digital.com/casino/casino-games/"
-  ],
+  "sources": ["https://www.egt-digital.com/", "https://www.egt-digital.com/casino/casino-games/"],
   "images": [
     {
       "file": "plinko-banner-v2.png",
       "prompt": "Use case: stylized-concept.\nAsset type: ONE wide promotional game banner for Wagerweave's PLINKO game.\nInput image: reference for the polish and illustrated game-banner style only. The user likes the Blossom Bounty, Casino Mines and Moon Spire banners in it, but dislikes the Plinko panel. Create a genuinely new Plinko banner rather than reproducing that panel.\nPrimary request: a smooth, clean, modern purple-and-coral underwater Plinko identity. A softly illustrated underwater environment with broad flowing violet silhouettes, delicate coral shapes concentrated along the lowest corners, a few restrained bubbles, and calm depth. Rich plum, indigo, lilac, coral pink and warm peach. Friendly stylised 2D game art, not hand-drawn sketching and not photorealistic.\nComposition: wide approximately 1800 x 600 panorama, finished edge-to-edge. The left half has a strong, perfectly readable flat ivory wordmark reading exactly \"PLINKO\", bold rounded sans-serif letters, with a small coral ball used as a simple dot accent. Keep the wordmark clean and unembellished.\nThe right half shows a small elegant triangular field of pale lavender pegs, with three coral and peach balls descending through it. Treat the pegs as a secondary atmospheric game motif. The complete motif fits within the banner; no cropped triangular machine rails. A few subtle curved motion trails communicate falling and bouncing.\nLighting: soft stylized colour transitions, matte surfaces and gentle highlights on the balls. The design should feel as carefully illustrated as the other approved banners, with a strong logo and a sense of place rather than a literal close-up of the game board.\nNo glass, no acrylic machine, no extruded purple triangle frame, no chrome, no plastic shine, no rainbow bucket row, no photorealistic water, no fish characters, no people, no UI controls, no buttons, no multiplier numbers, no slogan, no watermark. One banner only, not a website or a sheet of variants.",
-      "references": [
-        "references/approved-banners.png"
-      ],
+      "references": ["references/approved-banners.png"],
       "transparent_background": false
     },
     {

@@ -3,10 +3,7 @@
   "root": "apps/landing",
   "sourceRoot": "apps/landing/src",
   "projectType": "application",
-  "tags": [
-    "type:app",
-    "platform:browser"
-  ],
+  "tags": ["type:app", "platform:browser"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",
@@ -27,9 +24,7 @@
           "env": "NEXT_PUBLIC_CONTACT_EMAIL"
         }
       ],
-      "outputs": [
-        "{projectRoot}/out"
-      ],
+      "outputs": ["{projectRoot}/out"],
       "options": {
         "command": "next build",
         "cwd": "apps/landing"
