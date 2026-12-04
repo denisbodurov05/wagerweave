@@ -224,6 +224,7 @@ em {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
+  width: 100%;
   aspect-ratio: 2.3;
   max-height: 640px;
   overflow: hidden;
@@ -993,4 +994,51 @@ em {
   .loading-orbit {
     animation: none;
   }
+}
+.card-banner-title {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12%;
+  color: #fff3d4;
+  font:
+    600 clamp(2.15rem, 8cqw, 9.5rem) / 1 Georgia,
+    serif;
+  letter-spacing: -0.07em;
+  text-shadow: 0 0.04em 0.22em #08020bcc;
+  transform: translateY(-50%);
+}
+
+.card-banner-hand {
+  position: absolute;
+  top: 45%;
+  right: 16%;
+  display: flex;
+  transform: translateY(-45%);
+  font:
+    700 clamp(1.05rem, 3.8cqw, 4.5rem) / 1 Georgia,
+    serif;
+}
+
+.card-banner-hand span {
+  display: grid;
+  place-items: center;
+  width: 1.65em;
+  aspect-ratio: 5 / 7;
+  border: 0.032em solid #fff9e9;
+  border-radius: 0.12em;
+  color: #132821;
+  background: linear-gradient(145deg, #fffdfa, #e4d7b8);
+  box-shadow: 0 0.15em 0.38em #0009;
+  transform: rotate(-17deg);
+}
+
+.card-banner-hand span + span {
+  margin-left: -0.3em;
+  color: #a82036;
+  transform: translateY(0.16em) rotate(13deg);
+}
+
+.featured-games .card-banner-hand {
+  right: 19%;
 }

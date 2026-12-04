@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CardGame } from '@wagerweave/cards-frontend';
 import { prepareSandboxGame, TumbleGame } from '@wagerweave/tumble-frontend';
 import { PlinkoGame } from '@wagerweave/plinko-frontend';
 import { MinesGame } from '@wagerweave/mines-frontend';
@@ -22,7 +23,14 @@ root.render(
 void openSandbox()
   .then((sandbox) => {
     const game = sandbox?.session.offer.game || query.get('game') || 'tumble';
-    if (game !== 'tumble' && game !== 'plinko' && game !== 'mines' && game !== 'spire')
+    if (
+      game !== 'tumble' &&
+      game !== 'plinko' &&
+      game !== 'mines' &&
+      game !== 'spire' &&
+      game !== 'blackjack' &&
+      game !== 'hilo'
+    )
       throw new Error('This game is unavailable.');
     const offerSkin = game === 'tumble' ? prepareSandboxGame(sandbox) : undefined;
     root.render(
@@ -33,6 +41,8 @@ void openSandbox()
           <MinesGame sandbox={sandbox} />
         ) : game === 'spire' ? (
           <SpireGame sandbox={sandbox} />
+        ) : game === 'blackjack' || game === 'hilo' ? (
+          <CardGame game={game} sandbox={sandbox} />
         ) : (
           <TumbleGame skinName={offerSkin ?? skinName} />
         )}

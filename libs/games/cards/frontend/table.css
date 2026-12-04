@@ -1,0 +1,459 @@
+.card-game {
+  --table-ink: #08130f;
+  --table-panel: #12241d;
+  --table-accent: #ecc481;
+  --table-copy: #f7f0e2;
+  --table-muted: #bdc9bf;
+  --table-border: #b0c2b54d;
+  --table-deck: #162e26;
+  --table-serif: Georgia, serif;
+  --card-width: clamp(46px, min(11vw, 12vh), 94px);
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.65vh, 18px);
+  padding: clamp(10px, 2.3vw, 26px);
+  color: var(--table-copy);
+  background: radial-gradient(ellipse at 42% 0%, #233d2d 0%, var(--table-ink) 70%);
+  font:
+    500 14px/1.35 system-ui,
+    sans-serif;
+}
+
+.card-game-header,
+.card-game-felt {
+  width: min(100%, 960px);
+}
+
+.card-game-header,
+.card-game-title,
+.card-game-tools,
+.card-game-balance {
+  display: flex;
+  align-items: center;
+}
+
+.card-game-header {
+  justify-content: space-between;
+  min-height: 46px;
+  gap: 12px;
+}
+
+.card-game-title {
+  gap: 10px;
+}
+
+.card-game-title > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 33px;
+  height: 39px;
+  border: 1px solid var(--table-accent);
+  border-radius: 6px;
+  color: var(--table-accent);
+  font: 23px/1 var(--table-serif);
+  transform: rotate(-8deg);
+}
+
+.card-game-title h1 {
+  font: 600 clamp(29px, 4.3vw, 47px) / 1 var(--table-serif);
+  letter-spacing: -0.035em;
+}
+
+.card-game-tools {
+  gap: 8px;
+}
+
+.card-game-balance,
+.card-rules-button {
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--table-border);
+  border-radius: 10px;
+  background: var(--table-panel);
+  color: var(--table-copy);
+}
+
+.card-game-balance {
+  gap: 7px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-game-balance svg {
+  color: var(--table-accent);
+}
+
+.card-rules-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.card-game button:focus-visible {
+  outline: 2px solid var(--table-accent);
+  outline-offset: 3px;
+}
+
+.card-game-felt {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 0;
+  max-height: 630px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 2.5vh, 23px);
+  padding: clamp(12px, 3.2vh, 32px) 7% 15px;
+  border: 1px solid var(--card-table-mark);
+  border-radius: clamp(13px, 2.6vw, 30px);
+  box-shadow: 0 10px 24px #0003;
+}
+
+.card-seat {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.card-seat-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  color: #f6e8cd;
+  font-size: 13px;
+  font-weight: 650;
+  text-shadow: 0 1px 5px #000;
+}
+
+.card-seat-label span {
+  border: 1px solid #c1e9ce42;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: #071d12aa;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-hand {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 0.9vw, 10px);
+}
+
+.card-hand-dense .table-playing-card + .table-playing-card {
+  margin-left: calc(var(--card-width) * -0.51);
+}
+
+.card-hand-dense {
+  max-width: 100%;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding-bottom: 5px;
+}
+
+.card-felt-mark {
+  position: absolute;
+  z-index: -1;
+  top: 49%;
+  left: 50%;
+  height: 105px;
+  width: 105px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #eed39b47;
+  border-radius: 50%;
+  color: #eed39b36;
+  font: 60px/1 var(--table-serif);
+  transform: translate(-50%, -50%);
+}
+
+.table-playing-card {
+  position: relative;
+  flex: none;
+  width: var(--card-width);
+  aspect-ratio: 5 / 7;
+  perspective: 700px;
+  animation: card-deal 490ms cubic-bezier(0.2, 0.74, 0.31, 1) var(--deal-delay) both;
+}
+
+.table-card-turn {
+  position: absolute;
+  inset: 0;
+  border-radius: 8%;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+
+.table-card-turn[data-up='true'] {
+  animation: card-turn 430ms cubic-bezier(0.25, 0.68, 0.31, 1) var(--deal-delay) both;
+}
+
+.table-card-face,
+.table-card-back {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  box-shadow: 0 6px 12px #0007;
+}
+
+.table-card-face {
+  padding: 4px;
+  border: 1px solid #faefda;
+  background: linear-gradient(155deg, #fffdf6, #f3e7d2);
+  color: #132821;
+}
+
+.table-card-red {
+  color: #a82036;
+}
+
+.table-card-corner {
+  position: absolute;
+  inset: 7% auto auto 10%;
+  display: grid;
+  justify-items: center;
+  font: 700 calc(var(--card-width) * 0.22) / 0.98 var(--table-serif);
+}
+
+.table-card-corner small {
+  font-size: 0.82em;
+}
+
+.table-card-other {
+  inset: auto 10% 7% auto;
+  transform: rotate(180deg);
+}
+
+.table-card-suit {
+  font: calc(var(--card-width) * 0.53) / 1 var(--table-serif);
+}
+
+.table-card-back {
+  border: 3px solid #ede2c5;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 7px, #e1ca9e2a 7px 8px),
+    repeating-linear-gradient(-45deg, transparent 0 7px, #e1ca9e2a 7px 8px), var(--table-deck);
+  color: var(--table-accent);
+  transform: rotateY(180deg);
+}
+
+.table-card-back span {
+  width: 49%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--table-accent);
+  border-radius: 50%;
+  background: var(--table-deck);
+  font-size: calc(var(--card-width) * 0.26);
+}
+
+.table-card-ghost {
+  opacity: 0.6;
+  animation: none;
+}
+
+.card-table-footer {
+  display: grid;
+  justify-items: center;
+  gap: clamp(5px, 1vh, 10px);
+  width: 100%;
+}
+
+.card-game-status {
+  min-height: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 11px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.card-game-status strong {
+  font: 600 clamp(15px, 2vw, 21px) / 1.1 var(--table-serif);
+}
+
+.card-game-status span {
+  color: var(--table-muted);
+  font-size: 12px;
+}
+
+.card-game-status[data-win='true'] {
+  color: var(--table-accent);
+}
+
+.card-game-controls {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.card-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.card-action {
+  min-width: 136px;
+  min-height: 46px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--table-border);
+  border-radius: 10px;
+  background: var(--table-panel);
+  color: var(--table-copy);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.card-action-main {
+  background: var(--table-accent);
+  border-color: var(--table-accent);
+  color: var(--table-ink);
+}
+
+.card-action small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-game button:not(:disabled):hover {
+  filter: brightness(1.13);
+}
+
+.card-game button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.card-game-notice {
+  margin: 0;
+  color: #ffcfad;
+  text-align: center;
+  font-size: 13px;
+}
+
+.card-rules {
+  width: min(calc(100% - 24px), 445px);
+  margin: auto;
+  padding: 18px;
+  border: 1px solid var(--table-border);
+  border-radius: 16px;
+  background: var(--table-panel);
+  color: var(--table-copy);
+}
+
+.card-rules::backdrop {
+  background: #070a0ac7;
+  backdrop-filter: blur(3px);
+}
+
+.card-rules-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-rules-header h2 {
+  font: 600 26px/1.15 var(--table-serif);
+}
+
+.card-rules ul {
+  margin-top: 12px;
+  padding-inline-start: 18px;
+  color: var(--table-muted);
+  line-height: 1.6;
+}
+
+.card-rules li + li {
+  margin-top: 6px;
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translate3d(20vw, -32px, 0) rotate(-23deg) scale(0.82);
+  }
+  67% {
+    opacity: 1;
+    transform: translate3d(-3px, 2px, 0) rotate(4deg) scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-turn {
+  from {
+    transform: rotateY(180deg) rotateZ(-5deg);
+  }
+  56% {
+    transform: rotateY(96deg) rotateZ(2deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@media (max-width: 470px) {
+  .card-game {
+    --card-width: clamp(46px, min(15vw, 12vh), 71px);
+  }
+  .card-game-balance {
+    padding-inline: 8px;
+  }
+  .card-game-felt {
+    padding-inline: 4%;
+  }
+}
+
+@media (max-height: 465px) {
+  .card-game {
+    padding: 8px;
+    gap: 7px;
+  }
+  .card-game-felt {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .card-seat {
+    gap: 3px;
+  }
+  .card-seat-label {
+    min-height: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-playing-card,
+  .table-card-turn[data-up='true'] {
+    animation: none;
+  }
+  .table-card-turn[data-up='true'] {
+    transform: none;
+  }
+}

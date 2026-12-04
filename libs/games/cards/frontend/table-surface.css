@@ -1,0 +1,43 @@
+[data-card-table] {
+  --card-table-rail: #19392f;
+  --card-table-felt: #285643;
+  --card-table-felt-shade: #1d4739;
+  --card-table-trim: #c4a7659e;
+  --card-table-mark: #9dc3a935;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--card-table-rail);
+}
+
+[data-card-table='hilo'] {
+  --card-table-rail: #30243f;
+  --card-table-felt: #503867;
+  --card-table-felt-shade: #3e2d54;
+  --card-table-trim: #c6a9e49e;
+  --card-table-mark: #d3b9eb36;
+}
+
+[data-card-table]::before,
+[data-card-table]::after {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+}
+
+[data-card-table]::before {
+  inset: clamp(4px, 1.15%, 12px);
+  border: 1px solid var(--card-table-trim);
+  border-radius: 22% / 25%;
+  background: linear-gradient(148deg, var(--card-table-felt), var(--card-table-felt-shade));
+  box-shadow:
+    inset 0 0 0 4px var(--card-table-rail),
+    inset 0 0 0 5px var(--card-table-mark);
+}
+
+[data-card-table]::after {
+  inset: 8% 6%;
+  border: 1px solid var(--card-table-mark);
+  border-radius: 22% / 25%;
+}

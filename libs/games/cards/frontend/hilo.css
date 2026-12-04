@@ -1,0 +1,225 @@
+.card-game-hilo {
+  --table-ink: #11101e;
+  --table-panel: #27203a;
+  --table-accent: #dec0fa;
+  --table-muted: #d3c7e1;
+  --table-border: #d3b9eb56;
+  --table-deck: #3a2454;
+  background: radial-gradient(ellipse at 42% 0%, #42294d 0%, var(--table-ink) 70%);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+.card-game-hilo :is(.card-game-title h1, .card-game-status strong, .card-rules-header h2) {
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.card-game-hilo .card-game-title h1 {
+  letter-spacing: -0.025em;
+}
+
+.card-game-hilo .card-game-header,
+.card-game-hilo .card-game-felt {
+  width: min(100%, 1120px);
+}
+
+.card-game-hilo .card-game-felt {
+  display: grid;
+  flex: 1 1 0;
+  min-height: min-content;
+  max-height: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(8px, 1.7vh, 18px);
+  padding: clamp(10px, 2.4vh, 25px) clamp(9px, 2.5vw, 34px) clamp(12px, 2.7vh, 26px);
+}
+
+.hilo-stage {
+  display: grid;
+  gap: clamp(8px, 2.2vh, 20px);
+  width: 100%;
+  justify-items: center;
+}
+
+.hilo-history {
+  --card-width: clamp(24px, 6vw, 35px);
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.hilo-history > span {
+  color: var(--table-muted);
+  font-size: clamp(13px, 1.2vw, 15px);
+}
+
+.hilo-history ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hilo-history li {
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+.hilo-history li[aria-current='true'] {
+  border-color: var(--table-accent);
+  background: #dec0fa21;
+}
+
+.hilo-history .table-playing-card,
+.hilo-history .table-card-turn[data-up='true'] {
+  animation: none;
+}
+
+.hilo-history .table-card-turn[data-up='true'] {
+  transform: none;
+}
+
+.hilo-track {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 4vw, 38px);
+}
+
+.hilo-main-card {
+  --card-width: clamp(65px, min(19vw, 23vh), 156px);
+}
+
+.hilo-side-card {
+  opacity: 0.7;
+  transform: rotate(-11deg);
+}
+
+.hilo-next-card {
+  transform: rotate(11deg);
+}
+
+.hilo-round-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.hilo-round-details .card-bet-spot {
+  --spot-size: clamp(35px, 5vw, 48px);
+  border-color: #e9c7ff70;
+  background: #180e2860;
+}
+
+.hilo-round-details .card-bet-mark {
+  color: var(--table-accent);
+}
+
+.hilo-streak {
+  min-height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border: 1px solid #e9c7ff52;
+  border-radius: 999px;
+  background: #180e28ac;
+  font-size: 13px;
+}
+
+.hilo-streak span {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #e9c7ff99;
+  border-radius: 2px;
+}
+
+.hilo-streak span[data-filled='true'] {
+  background: var(--table-accent);
+}
+
+.hilo-streak strong {
+  padding-inline-start: 4px;
+  font-weight: 400;
+}
+
+.card-game-hilo .card-action {
+  font-size: clamp(14px, 1.5vw, 17px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.card-game-hilo .card-action small {
+  margin-top: 2px;
+  font-size: clamp(11px, 1vw, 13px);
+  font-weight: 400;
+}
+
+.card-action-cash {
+  border-color: var(--table-accent);
+  color: var(--table-accent);
+}
+
+.hilo-higher {
+  border-color: #7bc8aa;
+  color: #e1faed;
+  background: linear-gradient(160deg, #29674f, #174134);
+}
+
+.hilo-lower {
+  border-color: #e497a5;
+  color: #ffedf1;
+  background: linear-gradient(160deg, #8b4055, #63273b);
+}
+
+.card-action-hilo .card-action {
+  flex: 1 1 30%;
+  max-width: 230px;
+  min-width: 0;
+}
+
+.card-action-cash small[data-earned='true'] {
+  animation: hilo-cash-out-gain 1s ease-out;
+}
+
+@keyframes hilo-cash-out-gain {
+  0%,
+  55% {
+    color: #8bf1ad;
+  }
+}
+
+@media (max-width: 470px) {
+  .card-action-hilo .card-action {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+
+  .card-action-hilo svg {
+    display: none;
+  }
+}
+
+@media (max-height: 465px) {
+  .card-game-hilo .card-game-felt {
+    gap: 5px;
+    padding-block: 8px;
+  }
+
+  .hilo-stage {
+    gap: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-action-cash small[data-earned='true'] {
+    animation: none;
+  }
+}

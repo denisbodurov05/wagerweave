@@ -1,0 +1,15 @@
+{
+  "name": "@wagerweave/cards-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./CardGame.tsx",
+    "./playing-card": "./PlayingCard.tsx",
+    "./table-surface.css": "./table-surface.css"
+  },
+  "dependencies": {
+    "@wagerweave/client-common": "*",
+    "@wagerweave/contracts": "*"
+  }
+}

@@ -18,6 +18,7 @@ Open http://127.0.0.1:3000. Browsing the site does not require the game stack. T
 - `/games`: the game catalogue. The Slots filter shows Blossom Bounty, Tropical Treats, Harvest Haven, and Frosted Feast as individual cards.
 - `/games/blossom-bounty`, `/games/tropical-treats`, `/games/harvest-haven`, `/games/frosted-feast`: individual Tumble slot demos.
 - `/games/tumble`, `/games/plinko`, `/games/mines`, `/games/spire`: game information and click-to-load demos, with fullscreen controls. Tumble starts with Blossom Bounty and includes seasonal theme selection.
+- `/games/blackjack` and `/games/hilo` open the card tables in the Table games filter.
 - `/operators`: integration overview and partner enquiries.
 
 ## Configuration

@@ -34,20 +34,20 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect(hero.getByRole('link', { name: 'Play Plinko demo' })).toBeVisible();
   await hero.getByRole('button', { name: 'Moon Spire' }).click();
   await expect(hero.getByRole('link', { name: 'Play Moon Spire demo' })).toBeVisible();
-  await hero.getByRole('button', { name: 'Next featured game' }).click();
+  await hero.getByRole('button', { name: 'Next featured game' }).click({ clickCount: 3 });
   await expect(hero.getByRole('button', { name: 'Blossom Bounty' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
 
   const games = page.locator('.game-card');
-  await expect(games).toHaveCount(4);
-  for (const card of await games.all()) {
-    await card.scrollIntoViewIfNeeded();
+  await expect(games).toHaveCount(6);
+  const banners = games.locator('.banner-image');
+  await expect(banners).toHaveCount(4);
+  for (const banner of await banners.all()) {
+    await banner.scrollIntoViewIfNeeded();
     await expect
-      .poll(() =>
-        card.locator('.banner-image').evaluate((image) => (image as HTMLImageElement).naturalWidth),
-      )
+      .poll(() => banner.evaluate((image) => (image as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
   }
   for (const selector of ['.tumble-game-logo', '.spire-game-logo']) {
@@ -65,8 +65,12 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await page.getByRole('button', { name: 'Arcade', exact: true }).click();
   await expect(games).toHaveCount(3);
   await expect(games.getByRole('heading', { name: 'Tumble' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Table games', exact: true }).click();
+  await expect(games.getByRole('heading')).toHaveText(['Blackjack', 'HiLo']);
+  await expect(games.locator('[data-card-table="blackjack"]')).toBeVisible();
+  await expect(games.locator('[data-card-table="hilo"]')).toBeVisible();
   await page.getByRole('button', { name: 'All games', exact: true }).click();
-  await expect(games).toHaveCount(4);
+  await expect(games).toHaveCount(6);
 
   await expect(page.getByRole('link', { name: 'Talk to the studio' })).toHaveAttribute(
     'href',
@@ -115,6 +119,8 @@ for (const [id, name] of [
   ['plinko', 'Plinko'],
   ['mines', 'Casino Mines'],
   ['spire', 'Moon Spire'],
+  ['blackjack', 'Blackjack'],
+  ['hilo', 'HiLo'],
 ]) {
   test(`${name} mounts the correct demo on demand and can close it`, async ({ page }) => {
     await page.goto(`/games/${id}`);
@@ -156,6 +162,18 @@ test('season selection reloads the demo and fullscreen retains exit controls', a
   await page.getByRole('button', { name: 'Enter fullscreen' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible();
+});
+
+test('the featured banner fills a wide viewport at its height cap', async ({ page }) => {
+  await page.setViewportSize({ width: 2200, height: 1100 });
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Featured games' });
+  await expect(hero).toBeVisible();
+  const width = await hero.evaluate((element) => ({
+    actual: element.getBoundingClientRect().width,
+    available: document.documentElement.clientWidth,
+  }));
+  expect(width.actual).toBeCloseTo(width.available);
 });
 
 test('mobile navigation, catalogue, and game player fit a narrow viewport', async ({ page }) => {

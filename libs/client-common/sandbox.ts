@@ -1,5 +1,6 @@
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
+import type { MoveRequest as CardMove } from '@wagerweave/contracts/cards';
 import type { MoveRequest, SpireRisk } from '@wagerweave/contracts/mines';
 import type { DropOptions } from '@wagerweave/contracts/plinko';
 import {
@@ -15,6 +16,8 @@ const sessionKey = 'wagerweave.sandbox.session';
 const pendingKey = 'wagerweave.sandbox.pending';
 
 type PlinkoOptions = Pick<DropOptions, 'rows' | 'risk' | 'balls'>;
+export type BlackjackSeatWager = { seat: number; betMinor: number };
+
 type Intent = {
   requestId: string;
   mode: GameMode;
@@ -22,6 +25,7 @@ type Intent = {
   plinkoOptions?: PlinkoOptions;
   mineCount?: number;
   spireRisk?: SpireRisk;
+  blackjackWagers?: BlackjackSeatWager[];
 };
 
 function storedIntent(): Intent | null {
@@ -41,6 +45,20 @@ function storedIntent(): Intent | null {
       value.baseBetMinor > 0 &&
       (value.mineCount === undefined ||
         (Number.isInteger(value.mineCount) && value.mineCount >= 1 && value.mineCount <= 24)) &&
+      (value.blackjackWagers === undefined ||
+        (Array.isArray(value.blackjackWagers) &&
+          value.blackjackWagers.length >= 1 &&
+          value.blackjackWagers.length <= 5 &&
+          value.blackjackWagers.every(
+            (bet, index, bets) =>
+              bet &&
+              Number.isInteger(bet.seat) &&
+              bet.seat > (bets[index - 1]?.seat ?? 0) &&
+              bet.seat <= 5 &&
+              Number.isSafeInteger(bet.betMinor) &&
+              bet.betMinor > 0,
+          ) &&
+          value.blackjackWagers[0]?.betMinor === value.baseBetMinor)) &&
       (value.plinkoOptions === undefined ||
         (value.plinkoOptions &&
           Number.isInteger(value.plinkoOptions.rows) &&
@@ -53,6 +71,7 @@ function storedIntent(): Intent | null {
         baseBetMinor: value.baseBetMinor,
         plinkoOptions: value.plinkoOptions,
         mineCount: value.mineCount,
+        blackjackWagers: value.blackjackWagers,
       };
     }
   } catch {
@@ -92,8 +111,18 @@ function account(token: string, session: Session & { offer: Offer }) {
 
   async function submit(intent: Intent): Promise<Round> {
     try {
+      const { blackjackWagers, ...request } = intent;
       const response = await api.spin(
-        { ...intent, baseBetMinor: BigInt(intent.baseBetMinor) },
+        {
+          ...request,
+          baseBetMinor: BigInt(intent.baseBetMinor),
+          blackjackWagers: blackjackWagers && {
+            bets: blackjackWagers.map(({ seat, betMinor }) => ({
+              seat,
+              betMinor: BigInt(betMinor),
+            })),
+          },
+        },
         options,
       );
       return observe(response.round);
@@ -133,6 +162,7 @@ function account(token: string, session: Session & { offer: Offer }) {
       plinkoOptions?: PlinkoOptions;
       mineCount?: number;
       spireRisk?: SpireRisk;
+      blackjackWagers?: BlackjackSeatWager[];
     }) => {
       if (pendingRoundId || storedIntent())
         throw new Error('Check the pending round before starting another spin.');
@@ -143,12 +173,15 @@ function account(token: string, session: Session & { offer: Offer }) {
         plinkoOptions: request.plinkoOptions,
         mineCount: request.mineCount,
         spireRisk: request.spireRisk,
+        blackjackWagers: request.blackjackWagers,
       };
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
       return submit(intent);
     },
     moveMines: async (move: Pick<MoveRequest, 'roundId' | 'version' | 'action'>) =>
       observe((await api.moveMines({ move }, options)).round),
+    moveCards: async (move: Pick<CardMove, 'roundId' | 'version' | 'action'>) =>
+      observe((await api.moveCards({ move }, options)).round),
     resume: async () => {
       if (pendingRoundId)
         return observe((await api.getRound({ roundId: pendingRoundId }, options)).round);

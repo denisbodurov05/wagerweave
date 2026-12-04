@@ -51,11 +51,33 @@ export const playableGames: readonly Game[] = [
       ['Risk', 'Low, Medium, High'],
     ],
   },
+  {
+    id: 'blackjack',
+    name: 'Blackjack',
+    type: 'Table',
+    artwork: 'card-table',
+    facts: [
+      ['Shoe', 'Six fresh decks per hand'],
+      ['Rules', 'Hit or stand, dealer stands on 17'],
+      ['Blackjack payout', '3:2'],
+    ],
+  },
+  {
+    id: 'hilo',
+    name: 'HiLo',
+    type: 'Table',
+    artwork: 'card-table',
+    facts: [
+      ['Rank order', 'Ace low, King high'],
+      ['Cashout', 'After any correct pick, automatic at five'],
+    ],
+  },
 ];
 
 export const gameSections = {
   slots: 'Slots',
   arcade: 'Arcade',
+  table: 'Table games',
   planned: 'Planned games',
 } as const;
 

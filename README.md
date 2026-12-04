@@ -1,6 +1,6 @@
 # Wagerweave
 
-Nx monorepo for Tumble, Plinko, Casino Mines, and Moon Spire, with independent Go engines and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
+Nx monorepo for Tumble, Plinko, Casino Mines, Moon Spire, Blackjack, and HiLo, with Go engines and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
 
 ## Run Locally
 
@@ -15,12 +15,15 @@ npm run dev
 - Plinko: http://127.0.0.1:5174/?game=plinko
 - Casino Mines: http://127.0.0.1:5174/?game=mines
 - Moon Spire: http://127.0.0.1:5174/?game=spire
+- Blackjack and HiLo: [Blackjack](http://127.0.0.1:5174/?game=blackjack), [HiLo](http://127.0.0.1:5174/?game=hilo)
 - Skins: `/?skin=tropical-treats` (default), `/?skin=frosted-feast`, `/?skin=harvest-haven`, or `/?skin=blossom-bounty`
 - RGS: http://127.0.0.1:9090/healthz and http://127.0.0.1:9090/readyz
 - Tumble engine: http://127.0.0.1:9091/healthz
 - Plinko engine: http://127.0.0.1:9092/healthz
 - Mines engine: http://127.0.0.1:9093/healthz
 - Spire engine: http://127.0.0.1:9094/healthz
+- Blackjack engine: http://127.0.0.1:9096/healthz
+- HiLo engine: http://127.0.0.1:9097/healthz
 
 The client proxies `/rpc` to the Spring Boot RGS, which routes to each independent Go engine over native gRPC. Services bind loopback by default. Use `RGS_ADDR` and `ENGINE_ADDR` to override the listeners, `TUMBLE_ENGINE_URL` for the RGS upstream, and `RGS_PROXY_TARGET` for the Vite proxy. Vite also honors `ENGINE_PROXY_TARGET` as a fallback for existing configurations. See `.env.example` for defaults.
 
@@ -63,7 +66,7 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | `apps/backoffice/api`           | Spring Boot staff API, sessions, and permissions                 |
 | `apps/tooling/operator-sandbox` | Local React QA lobby for mock-operator launches                  |
 | `apps/gaming/rgs`               | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/gaming/engines/`          | Independent Tumble, Plinko, Mines, and Spire RPC services        |
+| `apps/gaming/engines/`          | Independent Go RPC services for all six games                   |
 | `apps/tooling/math`             | Simulation CLI and reporting                                     |
 | `libs/games/tumble/math`        | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend`    | Tumble state, playback, rendering, dialogs, seasonal skins       |
@@ -86,7 +89,7 @@ See [Architecture](docs/architecture.md), [Skin Configuration](docs/skins.md), a
 docker compose -f infra/local/compose.yaml up --build
 ```
 
-This exposes the game client on [port 8080](http://127.0.0.1:8080). The RGS and the four Go engines listen on the container network. Enable the `landing` profile to serve the [website on port 3000](http://127.0.0.1:3000), with its demos pointing to the Docker game client.
+This exposes the game client on [port 8080](http://127.0.0.1:8080). The RGS and game engines listen on the container network. Enable the `landing` profile to serve the [website on port 3000](http://127.0.0.1:3000), with its demos pointing to the Docker game client.
 
 ```sh
 docker compose -f infra/local/compose.yaml --profile landing up --build -d

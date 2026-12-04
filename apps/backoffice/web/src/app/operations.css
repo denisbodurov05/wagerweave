@@ -56,12 +56,23 @@
 .game-card:hover {
   border-color: var(--orange-dark);
 }
-.game-card img {
-  display: block;
+.game-card img,
+.game-card-table-art {
   width: 100%;
   aspect-ratio: 2.08;
-  object-fit: cover;
   border-radius: 6px;
+}
+.game-card img {
+  display: block;
+  object-fit: cover;
+}
+.game-card-table-art {
+  display: grid;
+  place-items: center;
+  color: var(--card-table-trim);
+  font:
+    3rem/1 Georgia,
+    serif;
 }
 .game-card.planned-card {
   padding: 0.8rem 0.6rem 0.55rem;

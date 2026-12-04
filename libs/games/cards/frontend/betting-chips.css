@@ -1,0 +1,206 @@
+.card-bet {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 8px;
+  color: #f7ebd8;
+  background: transparent;
+}
+
+button.card-bet {
+  cursor: pointer;
+}
+
+.card-game .card-bet:disabled {
+  opacity: 1;
+}
+
+.card-bet-spot {
+  --spot-size: clamp(34px, 5.3vw, 58px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--spot-size);
+  height: var(--spot-size);
+  border: 1px dashed #ead3a788;
+  border-radius: 50%;
+  background: #071d121f;
+}
+
+.card-bet[aria-pressed='true'] .card-bet-spot,
+button.card-bet:not(:disabled):hover .card-bet-spot {
+  border: 1px solid var(--table-accent);
+  background: #08211980;
+}
+
+.card-bet-mark {
+  color: #ead3a7;
+  font-size: clamp(13px, 1.9vw, 18px);
+}
+
+.card-bet-total {
+  min-height: 16px;
+  font-size: clamp(10px, 1.5vw, 14px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-chip-rack,
+.card-chip-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-chip-rack {
+  gap: 8px clamp(10px, 1.5vw, 20px);
+  width: 100%;
+}
+
+.card-chip-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 30rem);
+}
+
+.card-chip-tools .card-action {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 6px;
+}
+
+.wager-chip {
+  --chip: #28559b;
+  --chip-core: #173a71;
+  --chip-edge: #10254d;
+  --chip-inlay: #f4eee0;
+  --chip-ink: #fffaf0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  padding: 0;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  color: var(--chip-ink);
+  background:
+    radial-gradient(circle closest-side, var(--chip-core) 72%, transparent 74%),
+    repeating-conic-gradient(from -11deg, var(--chip-inlay) 0 22deg, transparent 22deg 60deg),
+    var(--chip);
+  box-shadow:
+    inset 0 0 0 1px #fffa,
+    0 3px 0 var(--chip-edge),
+    0 4px 0 #0007,
+    0 7px 8px #0005;
+  font:
+    850 13px/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.wager-chip::after {
+  position: absolute;
+  inset: 15%;
+  border: 1px solid var(--chip-inlay);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.wager-chip[data-tone='0'] {
+  --chip: #e4d4b8;
+  --chip-core: #f5ead6;
+  --chip-edge: #8e765a;
+  --chip-inlay: #80634a;
+  --chip-ink: #30271f;
+}
+.wager-chip[data-tone='1'] {
+  --chip: #b4414c;
+  --chip-core: #892430;
+  --chip-edge: #511823;
+}
+.wager-chip[data-tone='3'] {
+  --chip: #3b8f6e;
+  --chip-core: #205f49;
+  --chip-edge: #12392e;
+}
+.wager-chip[data-tone='4'] {
+  --chip: #46464d;
+  --chip-core: #28282d;
+  --chip-edge: #17171a;
+}
+.wager-chip[data-tone='5'] {
+  --chip: #885aaf;
+  --chip-core: #59397a;
+  --chip-edge: #322048;
+}
+
+.wager-chip-stacked {
+  position: absolute;
+  width: calc(var(--spot-size) - 8px);
+  height: calc(var(--spot-size) - 8px);
+  font-size: clamp(9px, 1.4vw, 13px);
+  transform: translateY(calc(-1 * var(--stack-lift)));
+  animation: card-chip-land 200ms cubic-bezier(0.18, 0.78, 0.24, 1);
+}
+
+.wager-chip-flight {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+@keyframes card-chip-land {
+  45% {
+    transform: translateY(calc(-1 * var(--stack-lift))) scale(1.13);
+  }
+}
+
+@media (max-width: 470px) {
+  .card-chip-rack,
+  .card-chip-options {
+    gap: 7px 5px;
+  }
+
+  .card-chip-options .wager-chip,
+  .wager-chip-flight {
+    width: clamp(36px, 10.6vw, 43px);
+    height: clamp(36px, 10.6vw, 43px);
+    font-size: 11px;
+  }
+
+  .card-chip-tools .card-action {
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 465px) {
+  .card-bet-spot {
+    --spot-size: 35px;
+  }
+
+  .card-chip-options .wager-chip,
+  .wager-chip-flight {
+    width: 38px;
+    height: 38px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wager-chip-stacked {
+    animation: none;
+  }
+}

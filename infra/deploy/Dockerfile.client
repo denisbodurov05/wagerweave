@@ -8,6 +8,7 @@ COPY apps/backoffice/web/package.json apps/backoffice/web/package.json
 COPY apps/tooling/operator-sandbox/package.json apps/tooling/operator-sandbox/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/client-common/package.json libs/client-common/package.json
+COPY libs/games/cards/frontend/package.json libs/games/cards/frontend/package.json
 COPY libs/games/tumble/frontend/package.json libs/games/tumble/frontend/package.json
 COPY libs/games/plinko/frontend/package.json libs/games/plinko/frontend/package.json
 COPY libs/games/mines/frontend/package.json libs/games/mines/frontend/package.json

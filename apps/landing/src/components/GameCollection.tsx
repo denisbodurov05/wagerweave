@@ -8,6 +8,7 @@ const filters = [
   { id: 'all', label: 'All games' },
   { id: 'slots', label: 'Slots' },
   { id: 'arcade', label: 'Arcade' },
+  { id: 'table', label: 'Table games' },
 ] as const;
 type Filter = (typeof filters)[number]['id'];
 

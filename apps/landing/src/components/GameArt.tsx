@@ -1,3 +1,4 @@
+import '@wagerweave/cards-frontend/table-surface.css';
 import type { GameId, ThemeKey } from '../data/games';
 
 const banners = {
@@ -5,7 +6,7 @@ const banners = {
   plinko: 'plinko',
   mines: 'casino-mines',
   spire: 'moon-spire',
-} satisfies Record<GameId, string>;
+} satisfies Record<Exclude<GameId, 'blackjack' | 'hilo'>, string>;
 
 const themeLogoHeights = {
   'blossom-bounty': 239,
@@ -26,19 +27,28 @@ export function GameArt({
   eager?: boolean;
 }) {
   const seasonalPreview = game === 'tumble' && theme !== 'blossom-bounty';
-  const banner = seasonalPreview
-    ? `/images/${theme}.webp`
-    : `/images/banners/${banners[game]}.webp`;
+  const cardGame = game === 'blackjack' || game === 'hilo';
+  const banner = cardGame
+    ? undefined
+    : seasonalPreview
+      ? `/images/${theme}.webp`
+      : `/images/banners/${banners[game]}.webp`;
 
   return (
-    <div className={`game-art art-${game}`} aria-hidden="true">
-      <img
-        className="banner-image"
-        src={banner}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        fetchPriority={eager ? 'high' : undefined}
-      />
+    <div
+      className={`game-art art-${game}`}
+      data-card-table={cardGame ? game : undefined}
+      aria-hidden="true"
+    >
+      {banner && (
+        <img
+          className="banner-image"
+          src={banner}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : undefined}
+        />
+      )}
       {branded && game === 'tumble' && (
         <img
           className="banner-logo tumble-game-logo"
@@ -61,6 +71,17 @@ export function GameArt({
           height="97"
           alt=""
         />
+      )}
+      {cardGame && (
+        <>
+          {branded && (
+            <span className="card-banner-title">{game === 'blackjack' ? 'Blackjack' : 'HiLo'}</span>
+          )}
+          <div className="card-banner-hand">
+            <span>{game === 'blackjack' ? 'A♠' : '7♣'}</span>
+            <span>{game === 'blackjack' ? 'K♥' : 'Q♦'}</span>
+          </div>
+        </>
       )}
     </div>
   );

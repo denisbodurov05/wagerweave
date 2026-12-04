@@ -14,6 +14,7 @@ import {
   Layers3,
   LogOut,
   Shield,
+  Spade,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ const navigation = [
       { href: '/games', label: 'All Games', icon: Layers3 },
       { href: '/games/slots', label: 'Slots', icon: LayoutGrid },
       { href: '/games/arcade', label: 'Arcade', icon: Gamepad2 },
+      { href: '/games/table', label: 'Table games', icon: Spade },
       { href: '/games/planned', label: 'Planned games', icon: Clock3 },
     ],
   },

@@ -74,6 +74,28 @@ export const games = [
     instructions:
       'Pick your risk level and place a bet. Start at the bottom and choose one tile on each floor. A safe tile takes you higher; a mine ends the climb. Cash out early or reach the top. Auto Bet lets you configure a path and target floor.',
   },
+  {
+    id: 'blackjack',
+    name: 'Blackjack',
+    family: 'table',
+    category: 'Play to 21',
+    description:
+      'Take a seat at the green felt. Read your hand, watch the dealer turn their card, and decide when to stand.',
+    features: ['Six-deck shuffle', 'Blackjack pays 3:2', 'Dealer stands on 17'],
+    instructions:
+      'Place your bet, then hit or stand. Beat the dealer without going over 21. An ace can count as 1 or 11. Equal totals return your stake.',
+  },
+  {
+    id: 'hilo',
+    name: 'HiLo',
+    family: 'table',
+    category: 'Higher or lower',
+    description:
+      'One card sets the line. Call the next card, grow your payout with every correct guess, and decide when to collect.',
+    features: ['Odds before each guess', 'Cash out after a correct pick', 'Five-pick ladder'],
+    instructions:
+      'Deal a card and guess higher or lower. Ace is low and King is high. A matching rank loses the stake. Cash out after a correct guess or collect automatically at five.',
+  },
 ] as const;
 
 export const slots = themes.map(({ key, name, description }) => ({

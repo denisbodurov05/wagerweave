@@ -339,3 +339,18 @@ td pre {
     gap: 0.4rem;
   }
 }
+.card-round-replay {
+  display: grid;
+  gap: 12px;
+}
+
+.card-round-replay dt {
+  font-weight: 650;
+}
+
+.card-round-replay dd {
+  margin: 0.3rem 0 0;
+  font:
+    600 1.15rem / 1.4 Georgia,
+    serif;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import '@wagerweave/cards-frontend/table-surface.css';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
@@ -61,7 +62,13 @@ export function GamesPage({
             aria-pressed={game.id === selected?.id}
             onClick={() => setSelectedId(game.id)}
           >
-            {game.artwork && <img src={`/games-art/${game.artwork}.webp`} alt="" loading="lazy" />}
+            {game.artwork === 'card-table' ? (
+              <span className="game-card-table-art" data-card-table={game.id} aria-hidden="true">
+                {game.id === 'hilo' ? '♦' : '♠'}
+              </span>
+            ) : game.artwork ? (
+              <img src={`/games-art/${game.artwork}.webp`} alt="" loading="lazy" />
+            ) : null}
             <span className="game-card-caption">
               <strong>{game.name}</strong>
               <span className="game-card-meta">

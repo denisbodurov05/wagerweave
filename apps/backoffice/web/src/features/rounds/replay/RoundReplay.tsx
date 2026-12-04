@@ -14,9 +14,38 @@ export function RoundReplay({ round }: { round: Round }) {
         <PlinkoReplay replay={round.plinkoPlayback} board={round.plinkoPlayback.board} />
       ) : round.mines ? (
         <RevealReplay snapshot={round.mines} />
+      ) : round.cards ? (
+        <dl className="card-round-replay">
+          {round.cards.blackjack && (
+            <div>
+              <dt>Dealer · {round.cards.blackjack.dealerTotal}</dt>
+              <dd>{round.cards.blackjack.dealerCards.map(cardMark).join(' · ')}</dd>
+            </div>
+          )}
+          {round.cards.blackjack?.hands.length ? (
+            round.cards.blackjack.hands.map((hand) => (
+              <div key={hand.seat}>
+                <dt>
+                  Seat {hand.seat} · {hand.total}
+                </dt>
+                <dd>{hand.cards.map(cardMark).join(' · ')}</dd>
+              </div>
+            ))
+          ) : (
+            <div>
+              <dt>
+                {round.cards.blackjack
+                  ? `Player · ${round.cards.blackjack.playerTotal}`
+                  : `HiLo · ${round.cards.hilo?.streak ?? 0} correct picks`}
+              </dt>
+              <dd>{round.cards.cards.map(cardMark).join(' · ')}</dd>
+            </div>
+          )}
+        </dl>
       ) : (
         <Empty>Playback is unavailable for this round.</Empty>
       )}
     </section>
   );
 }
+import { cardMark } from '@wagerweave/cards-frontend/playing-card';

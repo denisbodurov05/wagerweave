@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@wagerweave/cards-frontend": "*",
     "@wagerweave/client-common": "*",
     "@wagerweave/plinko-frontend": "*",
     "@wagerweave/tumble-frontend": "*",
