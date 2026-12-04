@@ -86,4 +86,10 @@ See [Architecture](docs/architecture.md), [Skin Configuration](docs/skins.md), a
 docker compose -f infra/local/compose.yaml up --build
 ```
 
-This exposes the client on http://127.0.0.1:8080. The RGS and Go engine listen on the container network. Images run as non-root.
+This exposes the game client on [port 8080](http://127.0.0.1:8080). The RGS and the four Go engines listen on the container network. Enable the `landing` profile to serve the [website on port 3000](http://127.0.0.1:3000), with its demos pointing to the Docker game client.
+
+```sh
+docker compose -f infra/local/compose.yaml --profile landing up --build -d
+```
+
+Use the [RGS sandbox](docs/rgs-sandbox.md) to play with persistent round and wallet history in the [Backoffice](apps/backoffice/web/README.md).

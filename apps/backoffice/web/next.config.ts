@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
 const api = new URL(process.env.BACKOFFICE_API_URL || 'http://127.0.0.1:9095');
@@ -13,6 +14,8 @@ if (
 }
 
 const config: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: fileURLToPath(new URL('../../../', import.meta.url)),
   agentRules: false,
   devIndicators: false,
   poweredByHeader: false,

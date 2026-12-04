@@ -21,6 +21,8 @@ compose_sandbox run --rm --no-deps -e RGS_SANDBOX_OPERATOR_KEY migrate db bootst
 
 The `migrate` service uses the RGS image to apply Flyway migrations before Compose starts the Spring Boot RGS and Go engine. The migrator recognizes existing Goose versions and preserves data on existing sandbox volumes. Check readiness at [sandbox readiness](http://127.0.0.1:8080/rpc/readyz). Use `compose_sandbox down` to stop the services and keep the volume.
 
+To serve the landing page and guest demos from the same local stack, set `RGS_DEMO_ENABLED=true`, enable the `landing` profile, and enable the game profiles and credentials described below. Each game uses one engine process for both kinds of play. Landing links identify guest play with `demo=1`. The RGS serves those games through its public demo RPCs, and operator launches redeem a token for the authenticated player RPCs. Guest credits stay in the browser, outside the sandbox wallet and Backoffice reporting. Landing uses `CLIENT_PORT` by default. Set `DEMO_CLIENT_PORT` to publish the same client on a second local port for existing demo links.
+
 For native development, export `RGS_DATABASE_URL` and `TUMBLE_DATABASE_URL` with the same PostgreSQL URL and export the engine and operator tokens. Build the RGS with `mvn -B -ntp -f apps/gaming/rgs/pom.xml package`, then run `java -jar apps/gaming/rgs/target/rgs.jar db migrate` and `java -jar apps/gaming/rgs/target/rgs.jar db bootstrap-sandbox`. Set `ENGINE_MODE=sandbox` and `RGS_MODE=sandbox`, then run `npm run dev` with JDK 21 and Maven available. The native client's default port is 5174.
 
 ## Publish an offer and open a game
@@ -45,7 +47,9 @@ open "$BROWSER_URL/#launch=$token"
 
 The last two lines use `jq` and the macOS `open` command. The launch token is single-use and expires after five minutes. The browser removes it from the URL and retains the eight-hour player session in that tab. Launch the same player reference again to return to the same wallet and round history. A new sandbox player starts with $10,000 in virtual credits.
 
-The [mock operator](../stubs/operator/README.md) can also issue these launch links and settle wagers through its own wallet when configured for the dedicated seamless operator.
+The [mock operator](../stubs/operator/README.md) can also issue launch links. With `RGS_SANDBOX_OPERATOR_KEY` set and the sandbox operator bootstrapped, start it with `compose_sandbox --profile operator up -d --build mock-operator`. Enter a published offer key and a player reference, then select **Launch game**. [Launcher on port 8181](http://127.0.0.1:8181)
+
+The mock operator can settle wagers through its own wallet when configured for the dedicated seamless operator. [Seamless wallet setup](../stubs/operator/README.md#use-the-operator-wallet-for-tumble)
 
 For Plinko in a native sandbox, set `PLINKO_DATABASE_URL` to the same database URL, set `PLINKO_ENGINE_URL=http://127.0.0.1:9092`, and export a separate `PLINKO_ENGINE_TOKEN` for the RGS and Plinko engine before starting the stack. Apply the database migrations through V6 before startup. In Compose, enable `--profile plinko` and use `PLINKO_ENGINE_URL=http://plinko-engine:9092`.
 

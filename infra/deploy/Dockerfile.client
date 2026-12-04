@@ -1,6 +1,6 @@
-FROM node:24-alpine AS build
+FROM node:24-alpine AS workspace
 WORKDIR /workspace
-ENV NX_DAEMON=false NX_ISOLATE_PLUGINS=false
+ENV NX_DAEMON=false NX_ISOLATE_PLUGINS=false NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 COPY apps/gaming/client/package.json apps/gaming/client/package.json
 COPY apps/landing/package.json apps/landing/package.json
@@ -14,9 +14,34 @@ COPY libs/games/mines/frontend/package.json libs/games/mines/frontend/package.js
 COPY libs/games/spire/frontend/package.json libs/games/spire/frontend/package.json
 RUN npm ci --no-audit --no-fund
 COPY . .
+
+FROM workspace AS landing-build
+ARG NEXT_PUBLIC_DEMO_GAME_URL=http://127.0.0.1:8080/
+RUN npx nx build landing
+
+FROM nginxinc/nginx-unprivileged:stable-alpine AS landing
+COPY infra/deploy/nginx.landing.conf /etc/nginx/conf.d/default.conf
+COPY --from=landing-build /workspace/apps/landing/out /usr/share/nginx/html
+EXPOSE 8080
+
+FROM workspace AS backoffice-build
+ARG BACKOFFICE_API_URL=http://backoffice-api:9095
+RUN npx nx build backoffice
+
+FROM node:24-alpine AS backoffice
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3001
+COPY --from=backoffice-build --chown=node:node /workspace/apps/backoffice/web/.next/standalone ./
+COPY --from=backoffice-build --chown=node:node /workspace/apps/backoffice/web/.next/static ./apps/backoffice/web/.next/static
+COPY --from=backoffice-build --chown=node:node /workspace/apps/backoffice/web/public ./apps/backoffice/web/public
+USER node
+EXPOSE 3001
+CMD ["node", "apps/backoffice/web/server.js"]
+
+FROM workspace AS client-build
 RUN npx nx build client
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginxinc/nginx-unprivileged:stable-alpine AS client
 COPY infra/deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /workspace/dist/apps/client /usr/share/nginx/html
+COPY --from=client-build /workspace/dist/apps/client /usr/share/nginx/html
 EXPOSE 8080

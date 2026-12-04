@@ -4,7 +4,7 @@ The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/
 
 ## Run locally
 
-1. Apply the [RGS sandbox migrations](../../../docs/rgs-sandbox.md) through V10. Start RGS in sandbox mode with `RGS_OPERATIONS_ENABLED=true` and set `BACKOFFICE_RGS_TOKEN` to a dedicated token generated with `openssl rand -hex 32`.
+1. Apply the [RGS sandbox migrations](../../../docs/rgs-sandbox.md) through V11. Start RGS in sandbox mode with `RGS_OPERATIONS_ENABLED=true` and set `BACKOFFICE_RGS_TOKEN` to a dedicated token generated with `openssl rand -hex 32`.
 2. Generate a bcrypt hash for a dedicated staff password. The following prompts for the password and prints `ops:<hash>`.
 
    ```sh
@@ -20,26 +20,32 @@ The Next.js staff panel uses the standalone Spring Boot Backoffice API in `apps/
 
    Open [Backoffice](http://127.0.0.1:3001) and sign in with that username and password. Create a sandbox operator from the panel if operator management is enabled, or bootstrap one with the RGS CLI. Play a round to populate the rounds view.
 
-The Next app forwards `/api/backoffice/*` to the Backoffice API. Set `BACKOFFICE_API_URL` in the Next dev/build environment if the API uses a different HTTP(S) origin. Next compiles this value into its routing configuration during build. Run the built console with `next start` from `apps/backoffice/web`.
+The Next app forwards `/api/backoffice/*` to the Backoffice API. Set `BACKOFFICE_API_URL` in the Next dev/build environment if the API uses a different HTTP(S) origin. Next compiles this value into its routing configuration during build.
 
-To run the API with the sandbox in Docker, supply the RGS and API settings above to Compose and enable the `backoffice` profile.
+To run the console and API with the sandbox in Docker, supply the RGS and API settings above to Compose and enable the `backoffice` profile. Set `CLIENT_PORT=8081` for the sandbox when the public demo is running on port 8080.
 
 ```sh
-docker compose -f infra/local/compose.yaml -f infra/local/sandbox.yaml --profile backoffice up --build backoffice-api
+docker compose -f infra/local/compose.yaml -f infra/local/sandbox.yaml --profile backoffice up --build -d
 ```
 
-In the Compose sandbox the API connects to `rgs:9090` internally, and the Next console still connects to the API on `127.0.0.1:9095` by default.
+Open [Backoffice on port 3001](http://127.0.0.1:3001). The console connects to `backoffice-api:9095` and the API connects to `rgs:9090` on the Compose network. The API also listens on `127.0.0.1:9095` for native clients.
 
 ## Access and data
 
 Staff use a dedicated Spring Security session with an HTTP-only cookie, CSRF protection, and a 30-minute inactivity timeout. The configured account can read across operators. Set a comma-separated list of permissions for writes.
 
-| Permission          | Actions                                                           |
-| ------------------- | ----------------------------------------------------------------- |
-| `games.manage`      | Publish an immutable offer revision and change offer availability |
-| `operators.manage`  | Provision a sandbox operator and revoke player sessions           |
-| `promotions.manage` | Grant credits to an existing RGS sandbox wallet                   |
-| `limits.manage`     | Set and disable game, player, and operator wager rules            |
+| Permission          | Actions                                                             |
+| ------------------- | ------------------------------------------------------------------- |
+| `games.manage`      | Add planned games, publish offer revisions, and change availability |
+| `operators.manage`  | Provision a sandbox operator and revoke player sessions             |
+| `promotions.manage` | Grant credits to an existing RGS sandbox wallet                     |
+| `limits.manage`     | Set and disable game, player, and operator wager rules              |
+
+Use **Operators → Add operator** to create a sandbox operator with an RGS wallet. The slug identifies the operator in Backoffice. Creation generates a separate API key that staff copy from the result dialog and send to the RGS as an `Authorization: Bearer <key>` header. RGS stores the digest of the key.
+
+Use **Planned games → Add planned game** to save a title, key, and category in the internal catalogue. Publishing an offer requires a playable game with an engine and registered releases.
+
+**Overview → Game performance** shows daily settled rounds, stake, payout, and observed RTP for the selected period, operator, and game. Observed RTP divides the sum of settled payouts by the sum of settled stakes. The charts group rounds by settlement date in UTC.
 
 Credit grants add virtual USD to the player's shared RGS sandbox balance and are recorded in the wallet journal and audit log. The game field attributes the grant in promotion history. Seamless operators manage promotional balances in their own wallets.
 

@@ -2,6 +2,7 @@ name: wagerweave-sandbox
 
 x-database-url: &database-url postgres://wagerweave:${RGS_SANDBOX_DB_PASSWORD:?Set a generated hexadecimal database password}@postgres/wagerweave_sandbox?sslmode=disable
 x-engine-token: &engine-token ${TUMBLE_ENGINE_TOKEN:?Set a shared Tumble engine token}
+x-demo-enabled: &demo-enabled ${RGS_DEMO_ENABLED:-false}
 
 services:
   postgres:
@@ -30,6 +31,7 @@ services:
   tumble-engine:
     environment:
       ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
       TUMBLE_DATABASE_URL: *database-url
       TUMBLE_ENGINE_TOKEN: *engine-token
     depends_on:
@@ -38,6 +40,7 @@ services:
   rgs:
     environment:
       RGS_MODE: sandbox
+      RGS_DEMO_ENABLED: *demo-enabled
       RGS_DATABASE_URL: *database-url
       RGS_OPERATIONS_ENABLED: ${RGS_OPERATIONS_ENABLED:-false}
       BACKOFFICE_RGS_TOKEN: ${BACKOFFICE_RGS_TOKEN:-}
@@ -62,6 +65,13 @@ services:
       spire-engine:
         condition: service_started
         required: false
+  client:
+    ports:
+      - '127.0.0.1:${DEMO_CLIENT_PORT:-${CLIENT_PORT:-8080}}:8080'
+  landing:
+    build:
+      args:
+        NEXT_PUBLIC_DEMO_GAME_URL: http://127.0.0.1:${DEMO_CLIENT_PORT:-${CLIENT_PORT:-8080}}/
   backoffice-api:
     profiles: ['backoffice']
     build:
@@ -86,10 +96,47 @@ services:
     security_opt:
       - no-new-privileges:true
     init: true
+  backoffice-web:
+    profiles: ['backoffice']
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.client
+      target: backoffice
+    ports:
+      - '127.0.0.1:${BACKOFFICE_WEB_PORT:-3001}:3001'
+    depends_on:
+      - backoffice-api
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  mock-operator:
+    profiles: ['operator']
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.mock-operator
+    environment:
+      MOCK_OPERATOR_RGS_URL: http://client:8080
+      MOCK_OPERATOR_GAME_URL: http://127.0.0.1:${CLIENT_PORT:-8080}/
+      RGS_SANDBOX_OPERATOR_KEY: ${RGS_SANDBOX_OPERATOR_KEY:-}
+    ports:
+      - '127.0.0.1:${MOCK_OPERATOR_PORT:-8181}:8181'
+    depends_on:
+      - client
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
   plinko-engine:
     profiles: ['plinko']
     environment:
       ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
       PLINKO_DATABASE_URL: *database-url
       PLINKO_ENGINE_TOKEN: ${PLINKO_ENGINE_TOKEN:-}
     depends_on:
@@ -100,12 +147,14 @@ services:
     profiles: ['mines']
     environment:
       ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
       MINES_ENGINE_TOKEN: ${MINES_ENGINE_TOKEN:-}
 
   spire-engine:
     profiles: ['spire']
     environment:
       ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
       SPIRE_ENGINE_TOKEN: ${SPIRE_ENGINE_TOKEN:-}
 
 volumes:
