@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  affected:
+    name: Affected checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NX_DAEMON: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: wagerweave_test
+        ports:
+          - '5432/tcp'
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d wagerweave_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set fallback for the first successful run
+        id: baseline
+        run: printf 'sha=%s\n' "$(git mktree </dev/null)" >> "$GITHUB_OUTPUT"
+
+      - name: Select base and head for Nx
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+        with:
+          fallback-sha: ${{ steps.baseline.outputs.sha }}
+          lookup-strategy: per-commit
+          max-commits: 20
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - run: npm ci
+
+      - name: List affected projects
+        id: projects
+        shell: bash
+        run: |
+          projects="$(npx nx show projects --affected --json)"
+          jq -r '.[]' <<< "$projects"
+          rgs_integration="$(jq 'any(.[]; . == "rgs" or . == "backoffice-api" or . == "mock-operator" or startswith("engine-"))' <<< "$projects")"
+          printf 'rgs-integration=%s\n' "$rgs_integration" >> "$GITHUB_OUTPUT"
+
+      - name: Check changed file formatting
+        run: npx nx format:check
+
+      - name: Lint and typecheck affected projects
+        run: npx nx affected -t lint typecheck --parallel=2 --output-style=static
+
+      - name: Test affected projects
+        run: npx nx affected -t test --exclude=rgs --parallel=2 --output-style=static
+
+      - name: Build RGS test services
+        if: steps.projects.outputs.rgs-integration == 'true'
+        run: >-
+          npx nx run-many -t build
+          -p engine-tumble engine-plinko engine-mines engine-spire engine-blackjack engine-hilo
+          backoffice-api mock-operator --parallel=2 --output-style=static
+
+      - name: Test the RGS with PostgreSQL and game engines
+        if: steps.projects.outputs.rgs-integration == 'true'
+        env:
+          RGS_TEST_DATABASE_URL: postgres://postgres:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/wagerweave_test?sslmode=disable
+          RGS_TEST_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/tumble/server
+          RGS_TEST_PLINKO_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/plinko/server
+          RGS_TEST_MINES_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/mines/server
+          RGS_TEST_SPIRE_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/spire/server
+          RGS_TEST_BLACKJACK_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/blackjack/server
+          RGS_TEST_HILO_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/hilo/server
+          RGS_TEST_MOCK_OPERATOR_JAR: ${{ github.workspace }}/stubs/operator/target/mock-operator.jar
+          RGS_TEST_BACKOFFICE_API_JAR: ${{ github.workspace }}/apps/backoffice/api/target/backoffice-api.jar
+        run: npx nx run rgs:test --output-style=static
+
+      - name: Build affected projects
+        run: npx nx affected -t build --parallel=2 --output-style=static

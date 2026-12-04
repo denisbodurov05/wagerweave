@@ -56,6 +56,20 @@ The Maven build generates Java bindings from the shared Protobuf contracts. Go a
 
 For restricted execution environments that cannot create Nx worker sockets, set `NX_DAEMON=false NX_ISOLATE_PLUGINS=false`. Cache directories can be redirected with `GOCACHE` and `XDG_CACHE_HOME`. This does not require weakening application security.
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests into `main` and pushes to `main`. Nx compares the pull request merge commit with its base branch, or a push with the last successful run on `main`. The first run on `main` checks the whole workspace.
+
+CI checks formatting for changed files and runs lint, type checks, tests, and builds for affected projects. Changes to the RGS, game engines, Backoffice API, or mock operator also run the RGS integration suite with a disposable PostgreSQL database.
+
+Compare your committed branch with `origin/main` locally using the same affected selection.
+
+```sh
+npx nx show projects --affected --base=origin/main --head=HEAD
+npx nx affected -t lint typecheck test --base=origin/main --head=HEAD
+npx nx affected -t build --base=origin/main --head=HEAD
+```
+
 ## Structure
 
 | Location                        | Owns                                                             |
@@ -66,7 +80,7 @@ For restricted execution environments that cannot create Nx worker sockets, set 
 | `apps/backoffice/api`           | Spring Boot staff API, sessions, and permissions                 |
 | `apps/tooling/operator-sandbox` | Local React QA lobby for mock-operator launches                  |
 | `apps/gaming/rgs`               | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/gaming/engines/`          | Independent Go RPC services for all six games                   |
+| `apps/gaming/engines/`          | Independent Go RPC services for all six games                    |
 | `apps/tooling/math`             | Simulation CLI and reporting                                     |
 | `libs/games/tumble/math`        | The single authoritative rules implementation and frozen profile |
 | `libs/games/tumble/frontend`    | Tumble state, playback, rendering, dialogs, seasonal skins       |

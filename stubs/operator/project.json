@@ -1,0 +1,21 @@
+{
+  "name": "mock-operator",
+  "projectType": "application",
+  "sourceRoot": "stubs/operator/src/main/java",
+  "tags": ["type:app", "platform:server"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/target/mock-operator.jar"],
+      "options": { "command": "mvn -B -ntp -f stubs/operator/pom.xml package", "cwd": "." }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "mvn -B -ntp -f stubs/operator/pom.xml validate", "cwd": "." }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "mvn -B -ntp -f stubs/operator/pom.xml test", "cwd": "." }
+    }
+  }
+}

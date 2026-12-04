@@ -52,7 +52,7 @@
         "command": "eslint apps/gaming/client tools tests *.ts *.js",
         "cwd": "."
       },
-      "inputs": ["default", "{workspaceRoot}/tests/**/*"]
+      "inputs": ["default", "{workspaceRoot}/playwright.config.ts", "{workspaceRoot}/tests/**/*"]
     },
     "e2e": {
       "executor": "nx:run-commands",

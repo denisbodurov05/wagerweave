@@ -6,6 +6,8 @@
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/.nvmrc",
       "{workspaceRoot}/package-lock.json",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/go.mod",
