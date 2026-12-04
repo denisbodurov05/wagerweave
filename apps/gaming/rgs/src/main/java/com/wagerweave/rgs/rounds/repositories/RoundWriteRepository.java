@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 public class RoundWriteRepository {
 
     public record Previous(UUID id, UUID offer, int mode, long bet, byte[] plinkoOptions, Integer mineCount,
-            Integer spireRisk) {
+            Integer spireRisk, byte[] blackjackWagers) {
     }
 
     public record Settlement(String status, Long balance) {
@@ -27,12 +27,14 @@ public class RoundWriteRepository {
 
     public Optional<Previous> previous(PlayerIdentity actor, UUID requestId) {
         return db.sql("""
-                SELECT id, offer_id, mode, base_bet_minor, plinko_options, mine_count, spire_risk FROM rgs.rounds
+                SELECT id, offer_id, mode, base_bet_minor, plinko_options, mine_count, spire_risk, blackjack_wagers
+                FROM rgs.rounds
                 WHERE operator_id = ? AND player_id = ? AND request_id = ?
                 """)
             .params(actor.operator(), actor.player(), requestId)
             .query((rs, n) -> new Previous(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getInt(3),
-                    rs.getLong(4), rs.getBytes(5), rs.getObject(6, Integer.class), rs.getObject(7, Integer.class)))
+                    rs.getLong(4), rs.getBytes(5), rs.getObject(6, Integer.class), rs.getObject(7, Integer.class),
+                    rs.getBytes(8)))
             .optional();
     }
 
@@ -43,15 +45,15 @@ public class RoundWriteRepository {
     }
 
     public UUID open(PlayerIdentity actor, UUID requestId, int mode, long baseBet, long wager, byte[] plinkoOptions,
-            Integer mineCount, Integer spireRisk) {
-        return db
-            .sql("""
-                    INSERT INTO rgs.rounds
-                        (operator_id, player_id, session_id, offer_id, offer_revision, request_id, mode, base_bet_minor, wager_minor, plinko_options, mine_count, spire_risk)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
-                    """)
+            Integer mineCount, Integer spireRisk, byte[] blackjackWagers) {
+        return db.sql("""
+                INSERT INTO rgs.rounds
+                    (operator_id, player_id, session_id, offer_id, offer_revision, request_id, mode, base_bet_minor,
+                     wager_minor, plinko_options, mine_count, spire_risk, blackjack_wagers)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+                """)
             .params(actor.operator(), actor.player(), actor.id(), actor.offer(), actor.revision(), requestId, mode,
-                    baseBet, wager, plinkoOptions, mineCount, spireRisk)
+                    baseBet, wager, plinkoOptions, mineCount, spireRisk, blackjackWagers)
             .query(UUID.class)
             .single();
     }
@@ -64,6 +66,7 @@ public class RoundWriteRepository {
         return db
             .sql("""
                     SELECT id FROM rgs.rounds WHERE status = 'pending' AND next_attempt_at <= now() AND (mines_state IS NULL OR mines_finished)
+                      AND (cards_state IS NULL OR cards_finished)
                     ORDER BY next_attempt_at, id LIMIT 8
                     """)
             .query(UUID.class)
@@ -76,6 +79,7 @@ public class RoundWriteRepository {
                     UPDATE rgs.rounds SET attempts = attempts + 1,
                         next_attempt_at = now() + make_interval(secs => LEAST(120, 10 * (1 << LEAST(attempts, 4))))
                     WHERE id = ? AND status = 'pending' AND next_attempt_at <= now() AND (mines_state IS NULL OR mines_finished)
+                      AND (cards_state IS NULL OR cards_finished)
                     RETURNING operator_id
                     """)
             .param(round)
@@ -93,6 +97,21 @@ public class RoundWriteRepository {
     public void saveMinesMove(UUID round, byte[] state, boolean finished) {
         db.sql("""
                 UPDATE rgs.rounds SET mines_state = ?, mines_finished = ?, next_attempt_at = now()
+                WHERE id = ? AND status = 'pending'
+                """).params(state, finished, round).update();
+    }
+
+    public boolean openCards(UUID round, byte[] state, boolean finished) {
+        return db.sql("""
+                UPDATE rgs.rounds SET cards_state = ?, cards_finished = ?,
+                    next_attempt_at = CASE WHEN ? THEN now() ELSE next_attempt_at END
+                WHERE id = ? AND status = 'pending' AND cards_state IS NULL
+                """).params(state, finished, finished, round).update() == 1;
+    }
+
+    public void saveCardsMove(UUID round, byte[] state, boolean finished) {
+        db.sql("""
+                UPDATE rgs.rounds SET cards_state = ?, cards_finished = ?, next_attempt_at = now()
                 WHERE id = ? AND status = 'pending'
                 """).params(state, finished, round).update();
     }

@@ -1,7 +1,9 @@
 package com.wagerweave.rgs.rounds.repositories;
 
+import cards.v1.Cards;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.wagerweave.rgs.ProtoTime;
+import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.sessions.api.PlayerIdentity;
 import io.grpc.Status;
 import mines.v1.Mines.State;
@@ -27,7 +29,8 @@ public class RoundReadRepository {
     private static final String SELECT_ROUND = """
             SELECT r.id, r.operator_id, r.player_id, p.external_reference, r.offer_id, o.key AS offer_key, r.offer_revision, v.game_key,
                    v.skin_key, v.skin_version, r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor,
-                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor, r.plinko_options, r.mine_count, r.mines_state, r.spire_risk
+                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor,
+                   r.plinko_options, r.mine_count, r.mines_state, r.spire_risk, r.cards_state, r.blackjack_wagers
             FROM rgs.rounds r
             JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
             JOIN rgs.offers o ON o.id = r.offer_id
@@ -41,7 +44,7 @@ public class RoundReadRepository {
             """;
 
     public record StoredRound(UUID id, UUID operator, UUID player, UUID offer, String reference, RoundSummary summary,
-            Long balance, State mines) {
+            Long balance, State mines, Cards.State cards) {
     }
 
     private final JdbcClient db;
@@ -108,8 +111,12 @@ public class RoundReadRepository {
         if (stored.mines() != null) {
             response.setMines(stored.mines().getRound());
         }
+        if (stored.cards() != null) {
+            response.setCards(stored.cards().getRound());
+        }
         if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_SETTLED
-                && !stored.summary().getGame().equals("mines") && !stored.summary().getGame().equals("spire")) {
+                && !stored.summary().getGame().equals("mines") && !stored.summary().getGame().equals("spire")
+                && !CardsGateway.supports(stored.summary().getGame())) {
             byte[] playback = db.sql("SELECT format_version, playback FROM rgs.round_results WHERE round_id = ?")
                 .param(stored.id())
                 .query((rs, n) -> {
@@ -175,6 +182,15 @@ public class RoundReadRepository {
         if (risk != null) {
             summary.setSpireRiskValue(risk);
         }
+        byte[] blackjackWagers = rs.getBytes("blackjack_wagers");
+        if (blackjackWagers != null) {
+            try {
+                summary.setBlackjackWagers(Cards.BlackjackWagers.parseFrom(blackjackWagers));
+            }
+            catch (InvalidProtocolBufferException error) {
+                throw new SQLException("Invalid stored Blackjack wagers", error);
+            }
+        }
         State mines = null;
         byte[] state = rs.getBytes("mines_state");
         if (state != null) {
@@ -185,13 +201,23 @@ public class RoundReadRepository {
                 throw new SQLException("Invalid stored Mines state", error);
             }
         }
+        Cards.State cards = null;
+        byte[] cardState = rs.getBytes("cards_state");
+        if (cardState != null) {
+            try {
+                cards = Cards.State.parseFrom(cardState);
+            }
+            catch (InvalidProtocolBufferException error) {
+                throw new SQLException("Invalid stored card state", error);
+            }
+        }
         OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
         if (completed != null) {
             summary.setCompletedAt(ProtoTime.from(completed));
         }
         return new StoredRound(id, rs.getObject("operator_id", UUID.class), rs.getObject("player_id", UUID.class),
                 rs.getObject("offer_id", UUID.class), rs.getString("external_reference"), summary.build(),
-                rs.getObject("balance_after_minor", Long.class), mines);
+                rs.getObject("balance_after_minor", Long.class), mines, cards);
     }
 
 }

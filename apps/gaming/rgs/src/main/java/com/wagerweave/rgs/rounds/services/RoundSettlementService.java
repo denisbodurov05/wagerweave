@@ -1,7 +1,9 @@
 package com.wagerweave.rgs.rounds.services;
 
+import cards.v1.Cards;
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
+import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
@@ -18,6 +20,7 @@ import com.wagerweave.rgs.wallet.api.Wallet;
 import io.grpc.Status;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Objects;
@@ -67,13 +70,15 @@ class RoundSettlementService implements RoundSettlement {
 
     private final MinesGateway mines;
 
+    private final CardsGateway cards;
+
     private final OperatorAudit audit;
 
     private final WagerLimits limits;
 
     RoundSettlementService(RoundWriteRepository rounds, TransactionTemplate transactions, RoundReadRepository history,
             PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, PlinkoGateway plinko,
-            MinesGateway mines, OperatorAudit audit, WagerLimits limits) {
+            MinesGateway mines, CardsGateway cards, OperatorAudit audit, WagerLimits limits) {
         this.rounds = rounds;
         this.transactions = transactions;
         this.history = history;
@@ -83,6 +88,7 @@ class RoundSettlementService implements RoundSettlement {
         this.engine = engine;
         this.plinko = plinko;
         this.mines = mines;
+        this.cards = cards;
         this.audit = audit;
         this.limits = limits;
     }
@@ -105,12 +111,15 @@ class RoundSettlementService implements RoundSettlement {
         byte[] encodedOptions = options == null ? null : options.toByteArray();
         Integer mineCount = request.hasMineCount() ? request.getMineCount() : null;
         Integer spireRisk = request.hasSpireRisk() ? request.getSpireRiskValue() : null;
+        var blackjackWagers = request.hasBlackjackWagers() ? canonicalBlackjackWagers(request) : null;
+        byte[] encodedWagers = blackjackWagers == null ? null : blackjackWagers.toByteArray();
         Optional<Previous> previous = rounds.previous(actor, requestId);
         if (previous.isPresent()) {
             Previous saved = previous.get();
             if (!saved.offer().equals(actor.offer()) || saved.mode() != request.getModeValue()
                     || saved.bet() != request.getBaseBetMinor() || !Arrays.equals(saved.plinkoOptions(), encodedOptions)
-                    || !Objects.equals(saved.mineCount(), mineCount) || !Objects.equals(saved.spireRisk(), spireRisk)) {
+                    || !Objects.equals(saved.mineCount(), mineCount) || !Objects.equals(saved.spireRisk(), spireRisk)
+                    || !Arrays.equals(saved.blackjackWagers(), encodedWagers)) {
                 throw Status.ALREADY_EXISTS.withDescription("request ID is bound to a different wager")
                     .asRuntimeException();
             }
@@ -125,10 +134,25 @@ class RoundSettlementService implements RoundSettlement {
         }
         int mode = request.getModeValue();
         long baseBet = request.getBaseBetMinor();
-        long wager = offers.lockWagerPrice(actor.operator(), actor.offer(), actor.revision(), mode, baseBet)
-            .orElseThrow(() -> Status.FAILED_PRECONDITION.withDescription("wager is unavailable for this session")
-                .asRuntimeException());
         var offer = offers.revision(actor.operator(), actor.offer(), actor.revision());
+        long wager;
+        if (blackjackWagers != null) {
+            if (!offer.getGame().equals("blackjack")) {
+                throw Status.INVALID_ARGUMENT.withDescription("Blackjack wagers require a Blackjack offer")
+                    .asRuntimeException();
+            }
+            wager = 0;
+            for (var bet : blackjackWagers.getBetsList()) {
+                long price = lockWagerPrice(actor, mode, bet.getBetMinor());
+                if (price != bet.getBetMinor()) {
+                    throw new IllegalStateException("Blackjack seat price differs from the stake");
+                }
+                wager = Math.addExact(wager, price);
+            }
+        }
+        else {
+            wager = lockWagerPrice(actor, mode, baseBet);
+        }
         if (spireRisk != null && (!offer.getGame().equals("spire") || spireRisk < 1 || spireRisk > 3
                 || !Integer.valueOf(1).equals(mineCount))) {
             throw Status.INVALID_ARGUMENT.withDescription("provide a supported Spire risk and one mine per floor")
@@ -152,11 +176,44 @@ class RoundSettlementService implements RoundSettlement {
             wager = Math.multiplyExact(wager, options.getBalls());
         }
         limits.requireWager(actor.operator(), offer.getGame(), actor.player(), wager);
-        UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions, mineCount, spireRisk);
+        UUID round = rounds.open(actor, requestId, mode, baseBet, wager, encodedOptions, mineCount, spireRisk,
+                encodedWagers);
         if (!wallet.isSeamless(actor.operator())) {
             recordDebit(round, wallet.debit(actor.operator(), actor.player(), round, wager));
         }
         return round;
+    }
+
+    private long lockWagerPrice(PlayerIdentity actor, int mode, long stake) {
+        return offers.lockWagerPrice(actor.operator(), actor.offer(), actor.revision(), mode, stake)
+            .orElseThrow(() -> Status.FAILED_PRECONDITION.withDescription("wager is unavailable for this session")
+                .asRuntimeException());
+    }
+
+    private static Cards.BlackjackWagers canonicalBlackjackWagers(SpinRequest request) {
+        var wagers = request.getBlackjackWagers();
+        if (wagers.getBetsCount() < 1 || wagers.getBetsCount() > 5) {
+            throw Status.INVALID_ARGUMENT.withDescription("choose one to five Blackjack seats").asRuntimeException();
+        }
+        var ordered = wagers.getBetsList()
+            .stream()
+            .sorted(Comparator.comparingInt(Cards.BlackjackBet::getSeat))
+            .toList();
+        if (ordered.getFirst().getBetMinor() != request.getBaseBetMinor()) {
+            throw Status.INVALID_ARGUMENT.withDescription("base stake must match the first Blackjack seat")
+                .asRuntimeException();
+        }
+        var canonical = Cards.BlackjackWagers.newBuilder();
+        int lastSeat = 0;
+        for (var bet : ordered) {
+            if (bet.getSeat() <= lastSeat || bet.getSeat() > 5 || bet.getBetMinor() <= 0) {
+                throw Status.INVALID_ARGUMENT.withDescription("each Blackjack seat requires one positive wager")
+                    .asRuntimeException();
+            }
+            canonical.addBets(Cards.BlackjackBet.newBuilder().setSeat(bet.getSeat()).setBetMinor(bet.getBetMinor()));
+            lastSeat = bet.getSeat();
+        }
+        return canonical.build();
     }
 
     private void recordDebit(UUID round, Wallet.Debit debit) {
@@ -187,6 +244,9 @@ class RoundSettlementService implements RoundSettlement {
             if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
                 if (isMines(stored.summary().getGame())) {
                     processMines(stored);
+                }
+                else if (CardsGateway.supports(stored.summary().getGame())) {
+                    processCards(stored);
                 }
                 else {
                     finalizeRound(stored, resolve(stored, false));
@@ -229,16 +289,7 @@ class RoundSettlementService implements RoundSettlement {
     public Round moveMines(PlayerIdentity actor, MoveRequest request) {
         UUID id = RoundHistoryService.requireId(request.getRoundId(), "valid Mines round ID required");
         transactions.executeWithoutResult(transaction -> {
-            sessions.lockPlayer(actor);
-            if (!sessions.isActive(actor)) {
-                throw Status.UNAUTHENTICATED.withDescription("launch or session is invalid or expired")
-                    .asRuntimeException();
-            }
-            // Authorize the round before locking it, then read its latest state under the
-            // lock.
-            history.find(actor.operator(), actor.player(), id);
-            rounds.lockForSettlement(id);
-            StoredRound stored = history.find(actor.operator(), actor.player(), id);
+            StoredRound stored = lockPlayerRound(actor, id);
             if (!isMines(stored.summary().getGame()) || !stored.offer().equals(actor.offer())) {
                 throw Status.FAILED_PRECONDITION.withDescription("round belongs to a different offer")
                     .asRuntimeException();
@@ -267,6 +318,134 @@ class RoundSettlementService implements RoundSettlement {
         });
         processPending(id);
         return history.read(history.find(actor.operator(), actor.player(), id));
+    }
+
+    private void processCards(StoredRound stored) {
+        Cards.State state = stored.cards();
+        if (state == null) {
+            RoundSummary summary = stored.summary();
+            var open = Cards.OpenRequest.newBuilder()
+                .setRoundId(summary.getId())
+                .setBetMinor(summary.getWagerMinor())
+                .setGame(CardsGateway.game(summary.getGame()))
+                .setFingerprint(summary.getMathFingerprint());
+            if (summary.hasBlackjackWagers()) {
+                open.setBlackjackWagers(summary.getBlackjackWagers());
+            }
+            state = cards.open(open.build());
+            verifyCards(stored, state, 1);
+            if (!rounds.openCards(stored.id(), state.toByteArray(), cardHandEnded(state))) {
+                return;
+            }
+        }
+        if (cardHandEnded(state)) {
+            var snapshot = state.getRound();
+            finalizeRound(stored, new Outcome(false, snapshot.getPayoutMinor(), snapshot.toByteArray()));
+        }
+    }
+
+    @Override
+    public Round moveCards(PlayerIdentity actor, Cards.MoveRequest request) {
+        UUID id = RoundHistoryService.requireId(request.getRoundId(), "valid card round ID required");
+        transactions.executeWithoutResult(transaction -> {
+            StoredRound stored = lockPlayerRound(actor, id);
+            if (!CardsGateway.supports(stored.summary().getGame()) || !stored.offer().equals(actor.offer())) {
+                throw Status.FAILED_PRECONDITION.withDescription("round belongs to a different offer")
+                    .asRuntimeException();
+            }
+            if (stored.summary().getStatus() != RoundStatus.ROUND_STATUS_PENDING) {
+                return;
+            }
+            if (stored.cards() == null) {
+                throw Status.FAILED_PRECONDITION.withDescription("card hand is still opening").asRuntimeException();
+            }
+            int version = stored.cards().getRound().getVersion();
+            if (cardHandEnded(stored.cards()) || request.getVersion() != version) {
+                return;
+            }
+            var next = cards.apply(Cards.ApplyRequest.newBuilder()
+                .setState(stored.cards())
+                .setMove(request)
+                .setFingerprint(stored.summary().getMathFingerprint())
+                .build());
+            verifyCards(stored, next, version + 1);
+            rounds.saveCardsMove(id, next.toByteArray(), cardHandEnded(next));
+        });
+        processPending(id);
+        return history.read(history.find(actor.operator(), actor.player(), id));
+    }
+
+    private StoredRound lockPlayerRound(PlayerIdentity actor, UUID id) {
+        sessions.lockPlayer(actor);
+        if (!sessions.isActive(actor)) {
+            throw Status.UNAUTHENTICATED.withDescription("launch or session is invalid or expired")
+                .asRuntimeException();
+        }
+        // Authorize before acquiring the row lock, then read the current round.
+        history.find(actor.operator(), actor.player(), id);
+        rounds.lockForSettlement(id);
+        return history.find(actor.operator(), actor.player(), id);
+    }
+
+    private static boolean cardHandEnded(Cards.State state) {
+        return state.getRound().getResult() != Cards.Result.RESULT_ACTIVE;
+    }
+
+    private static void verifyCards(StoredRound stored, Cards.State state, int expectedVersion) {
+        var snapshot = state.getRound();
+        var game = CardsGateway.game(stored.summary().getGame());
+        if (!state.hasRound() || !snapshot.getRoundId().equals(stored.summary().getId())
+                || snapshot.getBetMinor() != stored.summary().getWagerMinor() || snapshot.getGame() != game
+                || snapshot.getVersion() != expectedVersion || snapshot.getPayoutMinor() < 0
+                || snapshot.getResult() == Cards.Result.RESULT_UNSPECIFIED
+                || snapshot.getResult() == Cards.Result.UNRECOGNIZED || snapshot.getCardsCount() == 0
+                || !cardHandEnded(state) && snapshot.getPayoutMinor() != 0) {
+            throw new IllegalStateException("card state does not match the accepted wager");
+        }
+        if (game == Cards.Game.GAME_BLACKJACK) {
+            boolean ended = cardHandEnded(state);
+            if (!snapshot.hasBlackjack() || snapshot.hasHilo() || state.hasDealerHoleCard() == ended
+                    || (ended ? snapshot.getBlackjack().getDealerCardsCount() < 2
+                            : snapshot.getBlackjack().getDealerCardsCount() != 1)
+                    || state.getShoe().isEmpty() != ended) {
+                throw new IllegalStateException("invalid Blackjack state");
+            }
+            verifyBlackjackHands(stored.summary(), snapshot, ended);
+        }
+        else if (!snapshot.hasHilo() || snapshot.hasBlackjack() || state.hasDealerHoleCard()
+                || !state.getShoe().isEmpty()) {
+            throw new IllegalStateException("invalid HiLo state");
+        }
+    }
+
+    private static void verifyBlackjackHands(RoundSummary accepted, Cards.Snapshot snapshot, boolean ended) {
+        var table = snapshot.getBlackjack();
+        var requested = accepted.getBlackjackWagers().getBetsList();
+        if (table.getHandsCount() == 0 && requested.isEmpty()) {
+            return;
+        }
+        if (table.getHandsCount() != (requested.isEmpty() ? 1 : requested.size())) {
+            throw new IllegalStateException("Blackjack seat count differs from the accepted wager");
+        }
+        long payout = 0;
+        boolean activeSeat = false;
+        for (int index = 0; index < table.getHandsCount(); index++) {
+            var hand = table.getHands(index);
+            int seat = requested.isEmpty() ? 3 : requested.get(index).getSeat();
+            long stake = requested.isEmpty() ? accepted.getWagerMinor() : requested.get(index).getBetMinor();
+            if (hand.getSeat() != seat || hand.getBetMinor() != stake || hand.getCardsCount() < 2
+                    || hand.getPayoutMinor() < 0 || !ended && hand.getPayoutMinor() != 0
+                    || ended && hand.getResult() == Cards.Result.RESULT_ACTIVE) {
+                throw new IllegalStateException("invalid Blackjack hand");
+            }
+            payout = Math.addExact(payout, hand.getPayoutMinor());
+            activeSeat |= seat == table.getActiveSeat() && hand.getResult() == Cards.Result.RESULT_ACTIVE
+                    && hand.getTotal() < 21;
+        }
+        if (payout != snapshot.getPayoutMinor() || (ended ? table.getActiveSeat() != 0 : !activeSeat)
+                || !table.getHands(0).getCardsList().equals(snapshot.getCardsList())) {
+            throw new IllegalStateException("invalid Blackjack settlement totals or active seat");
+        }
     }
 
     private static void verifyMines(StoredRound stored, Mines.State state) {
@@ -349,8 +528,9 @@ class RoundSettlementService implements RoundSettlement {
         if (stored.summary().getStatus() != RoundStatus.ROUND_STATUS_PENDING) {
             throw Status.FAILED_PRECONDITION.withDescription("only pending rounds can be voided").asRuntimeException();
         }
-        if (isMines(stored.summary().getGame())) {
-            throw Status.FAILED_PRECONDITION.withDescription("Mines rounds settle through play").asRuntimeException();
+        if (isMines(stored.summary().getGame()) || CardsGateway.supports(stored.summary().getGame())) {
+            throw Status.FAILED_PRECONDITION.withDescription("interactive rounds settle through play")
+                .asRuntimeException();
         }
         if (stored.balance() == null) {
             throw Status.FAILED_PRECONDITION.withDescription("wallet debit is awaiting confirmation")

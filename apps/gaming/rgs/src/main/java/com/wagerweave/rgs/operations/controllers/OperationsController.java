@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnProperty(name = "rgs.operations.enabled", havingValue = "true")
 class OperationsController {
 
-    private static final Set<String> GAMES = Set.of("", "tumble", "plinko", "mines", "spire");
+    private static final Set<String> GAMES = Set.of("", "tumble", "plinko", "mines", "spire", "blackjack", "hilo");
 
     private static final JsonFormat.Printer PROTO_JSON = JsonFormat.printer().omittingInsignificantWhitespace();
 

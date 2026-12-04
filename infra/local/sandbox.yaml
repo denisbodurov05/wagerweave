@@ -51,6 +51,10 @@ services:
       MINES_ENGINE_TOKEN: ${MINES_ENGINE_TOKEN:-}
       SPIRE_ENGINE_URL: ${SPIRE_ENGINE_URL:-}
       SPIRE_ENGINE_TOKEN: ${SPIRE_ENGINE_TOKEN:-}
+      BLACKJACK_ENGINE_URL: ${BLACKJACK_ENGINE_URL:-}
+      BLACKJACK_ENGINE_TOKEN: ${BLACKJACK_ENGINE_TOKEN:-}
+      HILO_ENGINE_URL: ${HILO_ENGINE_URL:-}
+      HILO_ENGINE_TOKEN: ${HILO_ENGINE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -63,6 +67,12 @@ services:
         condition: service_started
         required: false
       spire-engine:
+        condition: service_started
+        required: false
+      blackjack-engine:
+        condition: service_started
+        required: false
+      hilo-engine:
         condition: service_started
         required: false
   client:
@@ -156,6 +166,20 @@ services:
       ENGINE_MODE: sandbox
       ENGINE_DEMO_ENABLED: *demo-enabled
       SPIRE_ENGINE_TOKEN: ${SPIRE_ENGINE_TOKEN:-}
+
+  blackjack-engine:
+    profiles: ['blackjack']
+    environment:
+      ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
+      BLACKJACK_ENGINE_TOKEN: ${BLACKJACK_ENGINE_TOKEN:-}
+
+  hilo-engine:
+    profiles: ['hilo']
+    environment:
+      ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
+      HILO_ENGINE_TOKEN: ${HILO_ENGINE_TOKEN:-}
 
 volumes:
   sandbox_pgdata:

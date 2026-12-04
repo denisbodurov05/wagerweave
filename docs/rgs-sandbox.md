@@ -81,6 +81,15 @@ operator_rpc PublishOffer '{"key":"spire","game":"spire","title":"Moon Spire","s
 
 Launch the `spire` offer from the QA lobby. Low risk has four paths and three safe choices per floor, Medium has three paths and two safe choices, and High has two paths and one safe choice. Choose one path on each floor in order. The eighth safe pick cashes out automatically. Payouts discount the fair odds once by 4% and then round down to cents. Active climbs retain their hidden board in PostgreSQL and resume through **Check round**.
 
+Blackjack and HiLo each run in a Go service. Enable `--profile blackjack` for `BLACKJACK_ENGINE_URL=http://blackjack-engine:9096` and `--profile hilo` for `HILO_ENGINE_URL=http://hilo-engine:9097`. Generate distinct `BLACKJACK_ENGINE_TOKEN` and `HILO_ENGINE_TOKEN` values and configure each token on the RGS and its engine. For native development, use `http://127.0.0.1:9096` for Blackjack and `http://127.0.0.1:9097` for HiLo. Migration V12 registers both games and stores sandbox card rounds so they can resume through **Check hand** after a reload or interrupted request.
+
+```sh
+operator_rpc PublishOffer '{"key":"blackjack","game":"blackjack","title":"Blackjack","skin":"blackjack","baseBetsMinor":["20","50","100","200","500","1000"],"modes":["GAME_MODE_NORMAL"]}'
+operator_rpc PublishOffer '{"key":"hilo","game":"hilo","title":"HiLo","skin":"hilo","baseBetsMinor":["20","50","100","200","500","1000"],"modes":["GAME_MODE_NORMAL"]}'
+```
+
+Blackjack uses a fresh six-deck shuffle for each round. The dealer stands on soft 17, and a natural pays 3 to 2. HiLo uses an independent draw each time. Ties lose, and five correct picks collect the payout automatically. While a Blackjack round is active, only the dealer’s upcard is visible in the client or Backoffice.
+
 ## Data and recovery
 
 | PostgreSQL schema | Stores                                                                                                                                                            |

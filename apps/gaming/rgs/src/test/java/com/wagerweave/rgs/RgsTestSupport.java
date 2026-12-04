@@ -285,6 +285,11 @@ final class RgsTestSupport implements AutoCloseable {
             return start(binary, "", token, "SPIRE_ENGINE_ADDR", "SPIRE_DATABASE_URL", "SPIRE_ENGINE_TOKEN", false);
         }
 
+        static Engine startCardGame(String binary, String token, String name) throws Exception {
+            return start(binary, "", token, name + "_ENGINE_ADDR", name + "_DATABASE_URL", name + "_ENGINE_TOKEN",
+                    true);
+        }
+
         private static Engine start(String binary, String databaseUrl, String token, String addressKey,
                 String databaseKey, String tokenKey, boolean demoEnabled) throws Exception {
             int port;

@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package cards.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/cards/v1;cardsv1";
+
+service CardsService {
+  rpc Start(StartRequest) returns (StartResponse);
+  rpc Move(MoveRequest) returns (MoveResponse);
+  rpc GetRound(GetRoundRequest) returns (GetRoundResponse);
+}
+
+service CardsEngineService {
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  rpc Open(OpenRequest) returns (OpenResponse);
+  rpc Apply(ApplyRequest) returns (ApplyResponse);
+}
+
+enum Game {
+  GAME_UNSPECIFIED = 0;
+  GAME_BLACKJACK = 1;
+  GAME_HILO = 2;
+}
+
+enum Suit {
+  SUIT_UNSPECIFIED = 0;
+  SUIT_CLUBS = 1;
+  SUIT_DIAMONDS = 2;
+  SUIT_HEARTS = 3;
+  SUIT_SPADES = 4;
+}
+
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  ACTION_HIT = 1;
+  ACTION_STAND = 2;
+  ACTION_HIGHER = 3;
+  ACTION_LOWER = 4;
+  ACTION_CASH_OUT = 5;
+}
+
+enum Result {
+  RESULT_UNSPECIFIED = 0;
+  RESULT_ACTIVE = 1;
+  RESULT_BLACKJACK = 2;
+  RESULT_WIN = 3;
+  RESULT_PUSH = 4;
+  RESULT_BUST = 5;
+  RESULT_LOSS = 6;
+  RESULT_CASHED_OUT = 7;
+  RESULT_TIE = 8;
+}
+
+message Card {
+  uint32 rank = 1;
+  Suit suit = 2;
+}
+
+message Snapshot {
+  string round_id = 1;
+  uint32 version = 2;
+  Game game = 3;
+  int64 bet_minor = 4;
+  Result result = 5;
+  repeated Card cards = 6;
+  int64 payout_minor = 7;
+  Blackjack blackjack = 8;
+  HiLo hilo = 9;
+}
+
+message Blackjack {
+  // The hole card and full dealer total are published when the hand ends.
+  repeated Card dealer_cards = 1;
+  uint32 dealer_total = 2;
+  uint32 player_total = 3;
+  bool player_soft = 4;
+  repeated BlackjackHand hands = 5;
+  uint32 active_seat = 6;
+}
+
+message BlackjackBet {
+  uint32 seat = 1;
+  int64 bet_minor = 2;
+}
+
+message BlackjackWagers {
+  repeated BlackjackBet bets = 1;
+}
+
+message BlackjackHand {
+  uint32 seat = 1;
+  int64 bet_minor = 2;
+  repeated Card cards = 3;
+  uint32 total = 4;
+  bool soft = 5;
+  Result result = 6;
+  int64 payout_minor = 7;
+}
+
+message HiLo {
+  uint32 streak = 1;
+  int64 cash_out_minor = 2;
+  int64 higher_payout_minor = 3;
+  int64 lower_payout_minor = 4;
+  repeated Action guesses = 5;
+}
+
+// Engine and RGS only. The client receives Snapshot.
+message State {
+  Snapshot round = 1;
+  bytes shoe = 2;
+  Card dealer_hole_card = 3;
+}
+
+message StartRequest {
+  string request_id = 1;
+  Game game = 2;
+  int64 bet_minor = 3;
+  BlackjackWagers blackjack_wagers = 4;
+}
+message StartResponse { Snapshot round = 1; }
+message MoveRequest {
+  string round_id = 1;
+  uint32 version = 2;
+  Action action = 3;
+}
+message MoveResponse { Snapshot round = 1; }
+message GetRoundRequest { string round_id = 1; }
+message GetRoundResponse { Snapshot round = 1; }
+
+message QuoteRequest {
+  Game game = 1;
+  int64 bet_minor = 2;
+}
+message QuoteResponse {
+  string version = 1;
+  string fingerprint = 2;
+}
+message OpenRequest {
+  string round_id = 1;
+  Game game = 2;
+  int64 bet_minor = 3;
+  string fingerprint = 4;
+  BlackjackWagers blackjack_wagers = 5;
+}
+message OpenResponse { State state = 1; }
+message ApplyRequest {
+  State state = 1;
+  MoveRequest move = 2;
+  string fingerprint = 3;
+}
+message ApplyResponse { State state = 1; }

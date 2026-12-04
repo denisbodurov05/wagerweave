@@ -1,0 +1,30 @@
+{
+  "name": "engine-blackjack",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["blackjack-math", "engine-common", "contracts"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go run ./apps/gaming/engines/blackjack",
+        "cwd": "."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/engine/blackjack"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/engine/blackjack/server ./apps/gaming/engines/blackjack",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test ./apps/gaming/engines/blackjack/...",
+        "cwd": "."
+      }
+    }
+  }
+}

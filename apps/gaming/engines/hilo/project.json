@@ -1,0 +1,30 @@
+{
+  "name": "engine-hilo",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["hilo-math", "engine-common", "contracts"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go run ./apps/gaming/engines/hilo",
+        "cwd": "."
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/engine/hilo"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/engine/hilo/server ./apps/gaming/engines/hilo",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test ./apps/gaming/engines/hilo/...",
+        "cwd": "."
+      }
+    }
+  }
+}

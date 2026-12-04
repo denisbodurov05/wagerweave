@@ -12,6 +12,8 @@ public interface RoundSettlement {
 
     Round moveMines(PlayerIdentity actor, MoveRequest request);
 
+    Round moveCards(PlayerIdentity actor, cards.v1.Cards.MoveRequest request);
+
     Round voidRound(UUID operator, String roundId, String reason);
 
 }

@@ -1,5 +1,7 @@
 package com.wagerweave.rgs.transport.controllers;
 
+import cards.v1.Cards;
+import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
@@ -29,15 +31,18 @@ class DemoController {
 
     private final MinesGateway mines;
 
+    private final CardsGateway cards;
+
     private final UnaryRpc rpc;
 
     private final boolean demoEnabled;
 
-    DemoController(TumbleGateway engine, PlinkoGateway plinko, MinesGateway mines, UnaryRpc rpc,
+    DemoController(TumbleGateway engine, PlinkoGateway plinko, MinesGateway mines, CardsGateway cards, UnaryRpc rpc,
             @Value("${rgs.demo.enabled}") boolean demoEnabled) {
         this.engine = engine;
         this.plinko = plinko;
         this.mines = mines;
+        this.cards = cards;
         this.rpc = rpc;
         this.demoEnabled = !engine.sandbox() || demoEnabled;
     }
@@ -106,9 +111,47 @@ class DemoController {
         return mines.start(request);
     }
 
+    @PostMapping({ RpcRoutes.CARDS_DEMO + "/Start", RpcRoutes.BLACKJACK_DEMO + "/Start",
+            RpcRoutes.HILO_DEMO + "/Start" })
+    ResponseEntity<byte[]> cardStart(HttpServletRequest http) {
+        return demoEnabled ? rpc.handle(http, Cards.StartRequest.getDefaultInstance(), request -> {
+            var game = cardsDemoGame(http);
+            if (game != Cards.Game.GAME_UNSPECIFIED && game != request.getGame()) {
+                throw Status.INVALID_ARGUMENT.withDescription("Request belongs to a different game")
+                    .asRuntimeException();
+            }
+            return cards.start(request);
+        }) : rpc.unimplemented(http);
+    }
+
+    @PostMapping({ RpcRoutes.CARDS_DEMO + "/Move", RpcRoutes.BLACKJACK_DEMO + "/Move", RpcRoutes.HILO_DEMO + "/Move" })
+    ResponseEntity<byte[]> cardMove(HttpServletRequest http) {
+        return demoEnabled ? rpc.handle(http, Cards.MoveRequest.getDefaultInstance(),
+                request -> cards.move(request, cardsDemoGame(http))) : rpc.unimplemented(http);
+    }
+
+    @PostMapping({ RpcRoutes.CARDS_DEMO + "/GetRound", RpcRoutes.BLACKJACK_DEMO + "/GetRound",
+            RpcRoutes.HILO_DEMO + "/GetRound" })
+    ResponseEntity<byte[]> cardRound(HttpServletRequest http) {
+        return demoEnabled ? rpc.handle(http, Cards.GetRoundRequest.getDefaultInstance(),
+                request -> cards.round(request, cardsDemoGame(http))) : rpc.unimplemented(http);
+    }
+
+    private static Cards.Game cardsDemoGame(HttpServletRequest http) {
+        String path = http.getRequestURI().substring(http.getContextPath().length());
+        if (path.startsWith(RpcRoutes.BLACKJACK_DEMO + "/")) {
+            return Cards.Game.GAME_BLACKJACK;
+        }
+        if (path.startsWith(RpcRoutes.HILO_DEMO + "/")) {
+            return Cards.Game.GAME_HILO;
+        }
+        return Cards.Game.GAME_UNSPECIFIED;
+    }
+
     @PostMapping({ RpcRoutes.DEMO + "/{method}", RpcRoutes.PLINKO_DEMO + "/{method}",
             RpcRoutes.MINES_DEMO + "/{method}", RpcRoutes.SPIRE_DEMO + "/{method}", RpcRoutes.OPERATOR + "/{method}",
-            RpcRoutes.PLAYER + "/{method}" })
+            RpcRoutes.PLAYER + "/{method}", RpcRoutes.CARDS_DEMO + "/{method}", RpcRoutes.BLACKJACK_DEMO + "/{method}",
+            RpcRoutes.HILO_DEMO + "/{method}" })
     ResponseEntity<byte[]> unknownRpc(HttpServletRequest http) {
         return rpc.unimplemented(http);
     }

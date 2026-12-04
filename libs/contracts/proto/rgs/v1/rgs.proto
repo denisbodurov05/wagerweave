@@ -4,6 +4,7 @@ package rgs.v1;
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
+import "cards/v1/cards.proto";
 import "plinko/v1/plinko.proto";
 import "mines/v1/mines.proto";
 import "tumble/v1/tumble.proto";
@@ -28,6 +29,7 @@ service PlayerService {
   rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
   rpc Spin(SpinRequest) returns (SpinResponse);
   rpc MoveMines(MoveMinesRequest) returns (MoveMinesResponse);
+  rpc MoveCards(MoveCardsRequest) returns (MoveCardsResponse);
   rpc ListRounds(ListRoundsRequest) returns (ListRoundsResponse);
   rpc GetRound(GetRoundRequest) returns (GetRoundResponse);
   rpc EndSession(EndSessionRequest) returns (EndSessionResponse);
@@ -120,6 +122,7 @@ message RoundSummary {
   plinko.v1.DropOptions plinko_options = 16;
   optional uint32 mine_count = 17;
   optional mines.v1.SpireRisk spire_risk = 18;
+  cards.v1.BlackjackWagers blackjack_wagers = 19;
 }
 message Round {
   RoundSummary summary = 1;
@@ -127,6 +130,7 @@ message Round {
   optional int64 balance_after_minor = 3;
   plinko.v1.DropResponse plinko_playback = 4;
   mines.v1.Snapshot mines = 5;
+  cards.v1.Snapshot cards = 6;
 }
 message SpinRequest {
   string request_id = 1;
@@ -135,8 +139,11 @@ message SpinRequest {
   plinko.v1.DropOptions plinko_options = 4;
   optional uint32 mine_count = 5;
   optional mines.v1.SpireRisk spire_risk = 6;
+  cards.v1.BlackjackWagers blackjack_wagers = 7;
 }
 message SpinResponse { Round round = 1; }
+message MoveCardsRequest { cards.v1.MoveRequest move = 1; }
+message MoveCardsResponse { Round round = 1; }
 message ListRoundsRequest {
   uint32 limit = 1;
   string before_round_id = 2;

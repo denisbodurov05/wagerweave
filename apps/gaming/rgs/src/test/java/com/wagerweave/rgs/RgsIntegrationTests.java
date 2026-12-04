@@ -1,6 +1,10 @@
 package com.wagerweave.rgs;
 
+import cards.v1.Cards;
+import cards.v1.CardsEngineServiceGrpc;
+import cards.v1.CardsServiceGrpc;
 import io.grpc.ManagedChannel;
+import io.grpc.Metadata;
 import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -465,6 +469,225 @@ class RgsIntegrationTests {
     }
 
     @Test
+    void cardGamesPublishResumeAndSettleInSeparateEngines() throws Exception {
+        var sandbox = Sandbox.configured();
+        String blackjackBinary = System.getenv("RGS_TEST_BLACKJACK_ENGINE_BINARY");
+        String hiloBinary = System.getenv("RGS_TEST_HILO_ENGINE_BINARY");
+        assumeTrue(blackjackBinary != null && !blackjackBinary.isBlank() && hiloBinary != null && !hiloBinary.isBlank(),
+                "Set RGS_TEST_BLACKJACK_ENGINE_BINARY and RGS_TEST_HILO_ENGINE_BINARY");
+        String blackjackToken = Tokens.issue();
+        String hiloToken = Tokens.issue();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            String operator = operator(JdbcClient.create(pool));
+            try (var tumble = RgsTestSupport.Engine.start(sandbox.engineBinary(), sandbox.databaseUrl(),
+                    sandbox.engineToken(), true);
+                    var blackjackEngine = RgsTestSupport.Engine.startCardGame(blackjackBinary, blackjackToken,
+                            "BLACKJACK");
+                    var hiloEngine = RgsTestSupport.Engine.startCardGame(hiloBinary, hiloToken, "HILO");
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                            sandbox.engineToken(), "--BLACKJACK_ENGINE_URL=" + blackjackEngine.endpoint(),
+                            "--BLACKJACK_ENGINE_TOKEN=" + blackjackToken, "--HILO_ENGINE_URL=" + hiloEngine.endpoint(),
+                            "--HILO_ENGINE_TOKEN=" + hiloToken, "--rgs.demo.enabled=true")) {
+                assertCardEngineScope(blackjackEngine, blackjackToken, hiloToken, Cards.Game.GAME_BLACKJACK,
+                        Cards.Game.GAME_HILO);
+                assertCardEngineScope(hiloEngine, hiloToken, blackjackToken, Cards.Game.GAME_HILO,
+                        Cards.Game.GAME_BLACKJACK);
+                for (String game : List.of("blackjack", "hilo")) {
+                    boolean blackjack = game.equals("blackjack");
+                    Cards.Game variant = blackjack ? Cards.Game.GAME_BLACKJACK : Cards.Game.GAME_HILO;
+                    var wagers = Cards.BlackjackWagers.newBuilder()
+                        .addBets(Cards.BlackjackBet.newBuilder().setSeat(5).setBetMinor(200))
+                        .addBets(Cards.BlackjackBet.newBuilder().setSeat(1).setBetMinor(100))
+                        .build();
+                    long totalBet = blackjack ? 300 : 100;
+                    var offer = rgs
+                        .call(getPublishOfferMethod(), operator,
+                                PublishOfferRequest.newBuilder()
+                                    .setKey(game)
+                                    .setGame(game)
+                                    .setSkin(game)
+                                    .setTitle(game)
+                                    .addModes(GameMode.GAME_MODE_NORMAL)
+                                    .addBaseBetsMinor(100)
+                                    .addBaseBetsMinor(200)
+                                    .build())
+                        .getOffer();
+                    assertEquals(game, offer.getGame());
+
+                    var demo = Cards.StartRequest.newBuilder()
+                        .setRequestId(UUID.randomUUID().toString())
+                        .setGame(variant)
+                        .setBetMinor(totalBet);
+                    if (blackjack) {
+                        demo.setBlackjackWagers(wagers);
+                    }
+                    String prefix = "/" + game;
+                    String otherPrefix = blackjack ? "/hilo" : "/blackjack";
+                    var guest = rgs.call(CardsServiceGrpc.getStartMethod(), null, demo.build(), prefix);
+                    assertEquals(variant, guest.getRound().getGame());
+                    assertEquals(guest, rgs.call(CardsServiceGrpc.getStartMethod(), null, demo.build()));
+                    var guestLookup = Cards.GetRoundRequest.newBuilder()
+                        .setRoundId(guest.getRound().getRoundId())
+                        .build();
+                    assertEquals(guest.getRound(),
+                            rgs.call(CardsServiceGrpc.getGetRoundMethod(), null, guestLookup, prefix).getRound());
+                    assertEquals(guest.getRound(),
+                            rgs.call(CardsServiceGrpc.getGetRoundMethod(), null, guestLookup).getRound());
+                    assertCode(Status.Code.NOT_FOUND,
+                            () -> rgs.call(CardsServiceGrpc.getGetRoundMethod(), null, guestLookup, otherPrefix));
+                    assertCode(Status.Code.INVALID_ARGUMENT,
+                            () -> rgs.call(CardsServiceGrpc.getStartMethod(), null, demo.build(), otherPrefix));
+                    if (guest.getRound().getResult() == Cards.Result.RESULT_ACTIVE) {
+                        var guestMove = Cards.MoveRequest.newBuilder()
+                            .setRoundId(guest.getRound().getRoundId())
+                            .setVersion(guest.getRound().getVersion())
+                            .setAction(blackjack ? Cards.Action.ACTION_STAND
+                                    : guest.getRound().getCards(0).getRank() < 7 ? Cards.Action.ACTION_HIGHER
+                                            : Cards.Action.ACTION_LOWER)
+                            .build();
+                        assertEquals(variant,
+                                rgs.call(CardsServiceGrpc.getMoveMethod(), null, guestMove, prefix)
+                                    .getRound()
+                                    .getGame());
+                    }
+                    if (blackjack) {
+                        assertEquals(List.of(1, 5),
+                                guest.getRound()
+                                    .getBlackjack()
+                                    .getHandsList()
+                                    .stream()
+                                    .map(Cards.BlackjackHand::getSeat)
+                                    .toList());
+                    }
+
+                    var issued = rgs.call(getLaunchMethod(), operator,
+                            LaunchRequest.newBuilder().setOfferKey(game).setPlayerReference(game + "-player").build());
+                    var launch = redeem(rgs, issued);
+                    String token = launch.getSessionToken();
+                    var request = standardSpin().toBuilder();
+                    if (blackjack) {
+                        var duplicate = wagers.toBuilder()
+                            .setBets(0, Cards.BlackjackBet.newBuilder().setSeat(1).setBetMinor(200));
+                        assertCode(Status.Code.INVALID_ARGUMENT,
+                                () -> spin(rgs, token, request.clone().setBlackjackWagers(duplicate).build()));
+                        var unsupported = wagers.toBuilder()
+                            .setBets(0, Cards.BlackjackBet.newBuilder().setSeat(5).setBetMinor(50));
+                        assertCode(Status.Code.FAILED_PRECONDITION,
+                                () -> spin(rgs, token, request.clone().setBlackjackWagers(unsupported).build()));
+                        request.setBlackjackWagers(wagers);
+                    }
+                    Round round = spin(rgs, token, request.build());
+                    assertTrue(round.hasCards());
+                    String id = round.getSummary().getId();
+                    assertEquals(totalBet, round.getSummary().getWagerMinor());
+                    assertEquals(id, spin(rgs, token, request.build()).getSummary().getId());
+                    if (blackjack) {
+                        assertEquals(List.of(1, 5),
+                                round.getSummary()
+                                    .getBlackjackWagers()
+                                    .getBetsList()
+                                    .stream()
+                                    .map(Cards.BlackjackBet::getSeat)
+                                    .toList());
+                        var changed = wagers.toBuilder().setBets(0, wagers.getBets(0).toBuilder().setSeat(4));
+                        assertCode(Status.Code.ALREADY_EXISTS,
+                                () -> spin(rgs, token, request.clone().setBlackjackWagers(changed).build()));
+                    }
+                    var lookup = GetRoundRequest.newBuilder().setRoundId(id).build();
+                    assertEquals(variant, rgs.call(getGetRoundMethod(), token, lookup).getRound().getCards().getGame());
+
+                    if (round.getCards().getResult() == Cards.Result.RESULT_ACTIVE) {
+                        if (blackjack) {
+                            assertEquals(1, round.getCards().getBlackjack().getDealerCardsCount());
+                        }
+                        Cards.Action action = blackjack ? Cards.Action.ACTION_STAND
+                                : round.getCards().getCards(0).getRank() < 7 ? Cards.Action.ACTION_HIGHER
+                                        : Cards.Action.ACTION_LOWER;
+                        var move = MoveCardsRequest.newBuilder()
+                            .setMove(Cards.MoveRequest.newBuilder()
+                                .setRoundId(id)
+                                .setVersion(round.getCards().getVersion())
+                                .setAction(action))
+                            .build();
+                        assertCode(Status.Code.UNAUTHENTICATED, () -> rgs.call(getMoveCardsMethod(), null, move));
+                        round = rgs.call(getMoveCardsMethod(), token, move).getRound();
+                        assertEquals(round.getCards(),
+                                rgs.call(getMoveCardsMethod(), token, move).getRound().getCards());
+                    }
+                    if (blackjack && round.getCards().getResult() == Cards.Result.RESULT_ACTIVE) {
+                        assertEquals(5, round.getCards().getBlackjack().getActiveSeat());
+                        assertEquals(1, round.getCards().getBlackjack().getDealerCardsCount());
+                    }
+                    if (round.getCards().getResult() == Cards.Result.RESULT_ACTIVE) {
+                        round = rgs
+                            .call(getMoveCardsMethod(), token, MoveCardsRequest.newBuilder()
+                                .setMove(Cards.MoveRequest.newBuilder()
+                                    .setRoundId(id)
+                                    .setVersion(round.getCards().getVersion())
+                                    .setAction(blackjack ? Cards.Action.ACTION_STAND : Cards.Action.ACTION_CASH_OUT))
+                                .build())
+                            .getRound();
+                    }
+                    if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                        round = awaitSettlement(rgs, token, lookup);
+                    }
+                    assertEquals(RoundStatus.ROUND_STATUS_SETTLED, round.getSummary().getStatus());
+                    assertEquals(round.getCards().getPayoutMinor(), round.getSummary().getPayoutMinor());
+                    if (blackjack) {
+                        assertEquals(round.getCards().getPayoutMinor(),
+                                round.getCards()
+                                    .getBlackjack()
+                                    .getHandsList()
+                                    .stream()
+                                    .mapToLong(Cards.BlackjackHand::getPayoutMinor)
+                                    .sum());
+                    }
+                    assertEquals(launch.getSession().getBalanceMinor() - totalBet + round.getCards().getPayoutMinor(),
+                            round.getBalanceAfterMinor());
+                    var history = rgs.call(getListRoundsMethod(), token, ListRoundsRequest.getDefaultInstance());
+                    assertEquals(List.of(id), history.getRoundsList().stream().map(RoundSummary::getId).toList());
+                }
+                hiloEngine.close();
+                var blackjackDemo = Cards.StartRequest.newBuilder()
+                    .setGame(Cards.Game.GAME_BLACKJACK)
+                    .setRequestId(UUID.randomUUID().toString())
+                    .setBetMinor(20)
+                    .build();
+                assertEquals(Cards.Game.GAME_BLACKJACK,
+                        rgs.call(CardsServiceGrpc.getStartMethod(), null, blackjackDemo, "/blackjack")
+                            .getRound()
+                            .getGame());
+            }
+        }
+    }
+
+    private static void assertCardEngineScope(RgsTestSupport.Engine engine, String token, String otherToken,
+            Cards.Game game, Cards.Game otherGame) {
+        URI endpoint = URI.create(engine.endpoint());
+        var channel = NettyChannelBuilder.forAddress(endpoint.getHost(), endpoint.getPort()).usePlaintext().build();
+        try {
+            var authorization = Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER);
+            var headers = new Metadata();
+            headers.put(authorization, "Bearer " + token);
+            var stub = CardsEngineServiceGrpc.newBlockingStub(channel).withDeadlineAfter(2, TimeUnit.SECONDS);
+            var authorized = stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
+            var quote = Cards.QuoteRequest.newBuilder().setGame(game).setBetMinor(20).build();
+            assertFalse(authorized.quote(quote).getFingerprint().isBlank());
+            assertCode(Status.Code.INVALID_ARGUMENT,
+                    () -> authorized.quote(quote.toBuilder().setGame(otherGame).build()));
+            var foreignHeaders = new Metadata();
+            foreignHeaders.put(authorization, "Bearer " + otherToken);
+            assertCode(Status.Code.UNAUTHENTICATED,
+                    () -> stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(foreignHeaders))
+                        .quote(quote));
+        }
+        finally {
+            channel.shutdownNow();
+        }
+    }
+
+    @Test
     void minesKeepsBoardPrivateAndSettlesOnceAfterCashOut() throws Exception {
         var sandbox = Sandbox.configured();
         String binary = System.getenv("RGS_TEST_MINES_ENGINE_BINARY");
@@ -839,7 +1062,7 @@ class RgsIntegrationTests {
                     .statusCode());
                 csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
                 assertTrue(staffRequest(http, api + "/session").body().contains("promotions.manage"));
-                assertEquals(4, mapper.readTree(staffRequest(http, api + "/games").body()).size());
+                assertEquals(6, mapper.readTree(staffRequest(http, api + "/games").body()).size());
                 String plannedKey = "roadmap-" + UUID.randomUUID();
                 String plan = """
                         {"key":"%s","title":"Test road map game","family":"Arcade"}

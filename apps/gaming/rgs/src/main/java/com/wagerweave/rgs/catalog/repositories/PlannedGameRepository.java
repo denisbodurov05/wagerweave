@@ -22,7 +22,11 @@ public class PlannedGameRepository {
     }
 
     public List<Game> list() {
-        return db.sql("SELECT * FROM rgs.planned_games ORDER BY title, key").query(PlannedGameRepository::game).list();
+        return db.sql("""
+                SELECT p.* FROM rgs.planned_games p
+                WHERE NOT EXISTS (SELECT 1 FROM rgs.games g WHERE g.key = p.key)
+                ORDER BY p.title, p.key
+                """).query(PlannedGameRepository::game).list();
     }
 
     public Optional<Game> add(Entry entry, String staff) {

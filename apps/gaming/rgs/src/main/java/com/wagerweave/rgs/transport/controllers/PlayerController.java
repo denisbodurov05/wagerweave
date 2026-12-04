@@ -78,6 +78,14 @@ class PlayerController {
                     .build());
     }
 
+    @PostMapping("/MoveCards")
+    ResponseEntity<byte[]> moveCards(HttpServletRequest http, @AuthenticationPrincipal PlayerIdentity player) {
+        return rpc.handle(http, MoveCardsRequest.getDefaultInstance(),
+                request -> MoveCardsResponse.newBuilder()
+                    .setRound(settlement.moveCards(player, request.getMove()))
+                    .build());
+    }
+
     @PostMapping("/ListRounds")
     ResponseEntity<byte[]> listRounds(HttpServletRequest http, @AuthenticationPrincipal PlayerIdentity player) {
         return rpc.handle(http, ListRoundsRequest.getDefaultInstance(), request -> {

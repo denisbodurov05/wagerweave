@@ -23,6 +23,8 @@ services:
       PLINKO_ENGINE_URL: http://plinko-engine:9092
       MINES_ENGINE_URL: http://mines-engine:9093
       SPIRE_ENGINE_URL: http://spire-engine:9094
+      BLACKJACK_ENGINE_URL: http://blackjack-engine:9096
+      HILO_ENGINE_URL: http://hilo-engine:9097
     expose:
       - '9090'
     depends_on:
@@ -30,6 +32,8 @@ services:
       - plinko-engine
       - mines-engine
       - spire-engine
+      - blackjack-engine
+      - hilo-engine
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=64m
@@ -74,6 +78,34 @@ services:
         GAME: spire
     expose:
       - '9094'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  blackjack-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: blackjack
+    expose:
+      - '9096'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  hilo-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: hilo
+    expose:
+      - '9097'
     read_only: true
     cap_drop:
       - ALL
