@@ -36,19 +36,24 @@ func run(ctx context.Context, config Config) error {
 	}
 	mux := http.NewServeMux()
 	limits := connect.WithReadMaxBytes(4096)
-	switch os.Getenv("ENGINE_MODE") {
-	case "sandbox":
+	mode := os.Getenv("ENGINE_MODE")
+	if mode == "" {
+		mode = "demo"
+	}
+	if mode != "demo" && mode != "sandbox" {
+		return errors.New("ENGINE_MODE must be demo or sandbox")
+	}
+	if mode == "sandbox" {
 		token := os.Getenv(config.TokenEnv)
 		if !credentials.Valid(token) {
 			return errors.New("valid " + config.TokenEnv + " required")
 		}
 		path, handler := pb.NewMinesEngineServiceHandler(Sandbox{Digest: credentials.Digest(token), Rules: config.Rules}, limits)
 		mux.Handle(path, handler)
-	case "", "demo":
+	}
+	if mode == "demo" || os.Getenv("ENGINE_DEMO_ENABLED") == "true" {
 		path, handler := pb.NewMinesServiceHandler(&Demo{Rules: config.Rules}, limits)
 		mux.Handle(path, handler)
-	default:
-		return errors.New("ENGINE_MODE must be demo or sandbox")
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	protocols := new(http.Protocols)

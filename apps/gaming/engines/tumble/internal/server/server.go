@@ -25,6 +25,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if mode != "demo" && mode != "sandbox" {
 		return fmt.Errorf("unsupported ENGINE_MODE %q; expected demo or sandbox", mode)
 	}
+	demoEnabled := mode == "demo" || os.Getenv("ENGINE_DEMO_ENABLED") == "true"
 	address := os.Getenv("ENGINE_ADDR")
 	if address == "" {
 		address = "127.0.0.1:9091"
@@ -67,13 +68,14 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 		}
 		path, rpc := tumblev1connect.NewTumbleSettlementServiceHandler(settlement, options...)
 		mux.Handle(path, rpc)
-	} else {
+	}
+	if demoEnabled {
 		path, rpc := tumblev1connect.NewTumbleServiceHandler(handler, options...)
 		mux.Handle(path, rpc)
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = fmt.Fprintf(w, `{"ok":true,"demo":%t,"mode":%q}`, mode == "demo", mode)
+		_, _ = fmt.Fprintf(w, `{"ok":true,"demo":%t,"mode":%q}`, demoEnabled, mode)
 	})
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)

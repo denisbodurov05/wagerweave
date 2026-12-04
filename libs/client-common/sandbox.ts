@@ -165,6 +165,7 @@ function account(token: string, session: Session & { offer: Offer }) {
 
 export async function openSandbox(): Promise<SandboxAccount | null> {
   const url = new URL(window.location.href);
+  const demoRequested = url.searchParams.get('demo') === '1';
   const launch = new URLSearchParams(url.hash.slice(1)).get('launch');
   if (launch !== null) {
     sessionStorage.removeItem(sessionKey);
@@ -180,19 +181,26 @@ export async function openSandbox(): Promise<SandboxAccount | null> {
       sessionStorage.setItem(sessionKey, sessionToken);
       return account(sessionToken, { ...session, offer: session.offer });
     } finally {
+      if (demoRequested) url.searchParams.delete('demo');
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
     }
   }
 
-  const saved = sessionStorage.getItem(sessionKey);
+  const saved = demoRequested ? null : sessionStorage.getItem(sessionKey);
   if (!saved) {
     const response = await fetch(`${rpcBaseURL().replace(/\/$/, '')}/healthz`, {
       signal: AbortSignal.timeout(1500),
     })
-      .then((response) => (response.ok ? (response.json() as Promise<{ mode?: string }>) : null))
+      .then((response) =>
+        response.ok ? (response.json() as Promise<{ mode?: string; demo?: boolean }>) : null,
+      )
       .catch(() => null);
-    if (response?.mode === 'sandbox')
-      throw new Error('Open a sandbox launch link from your operator to play.');
+    if (response?.mode === 'sandbox' && response.demo !== true)
+      throw new Error(
+        demoRequested
+          ? 'Demo play is unavailable.'
+          : 'Open a sandbox launch link from your operator to play.',
+      );
     return null;
   }
 

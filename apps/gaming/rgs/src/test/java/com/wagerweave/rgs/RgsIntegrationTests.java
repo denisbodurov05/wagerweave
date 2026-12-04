@@ -90,6 +90,49 @@ class RgsIntegrationTests {
     }
 
     @Test
+    void guestAndOperatorWagersShareAnEngineWithoutSharingWalletHistory() throws Exception {
+        var sandbox = Sandbox.configured();
+        var demoRequest = Tumble.SpinRequest.newBuilder().setBet(1).setMode(GameMode.GAME_MODE_NORMAL).build();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            String operator = operator(JdbcClient.create(pool));
+            try (var engine = RgsTestSupport.Engine.start(sandbox.engineBinary(), sandbox.databaseUrl(),
+                    sandbox.engineToken(), true)) {
+                try (var rgs = sandbox.startRgs(engine.endpoint())) {
+                    assertCode(Status.Code.UNIMPLEMENTED,
+                            () -> rgs.call(TumbleServiceGrpc.getSpinMethod(), null, demoRequest));
+                }
+                try (var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), engine.endpoint(),
+                        sandbox.engineToken(), "--rgs.demo.enabled=true")) {
+                    assertEquals(200, rgs.status("/readyz"));
+                    publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL));
+                    var launched = launch(rgs, operator, "shared-engine-player");
+                    String token = launched.getSessionToken();
+                    assertCode(Status.Code.UNAUTHENTICATED, () -> spin(rgs, null, standardSpin()));
+
+                    var demo = rgs.call(TumbleServiceGrpc.getSpinMethod(), null, demoRequest);
+                    assertEquals(demoRequest.getBet(), demo.getBetCharged());
+                    assertEquals(launched.getSession().getBalanceMinor(),
+                            session(rgs, token).getSession().getBalanceMinor());
+                    assertEquals(0, rgs.call(getListRoundsMethod(), token, ListRoundsRequest.getDefaultInstance())
+                        .getRoundsCount());
+
+                    var round = spin(rgs, token, standardSpin());
+                    String id = round.getSummary().getId();
+                    if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
+                        round = awaitSettlement(rgs, token, GetRoundRequest.newBuilder().setRoundId(id).build());
+                    }
+                    assertEquals(RoundStatus.ROUND_STATUS_SETTLED, round.getSummary().getStatus());
+                    assertEquals(demo.getMathFingerprint(), round.getPlayback().getMathFingerprint());
+                    long payout = round.getSummary().getPayoutMinor();
+                    assertEquals(launched.getSession().getBalanceMinor() - 100 + payout, round.getBalanceAfterMinor());
+                    assertWalletEntries(rgs, operator, id, payout > 0 ? List.of("debit", "credit") : List.of("debit"));
+                }
+            }
+        }
+    }
+
+    @Test
     void sandboxSessionsAndAuditStayScopedToTheOperator() throws Exception {
         var sandbox = Sandbox.configured();
         try (var pool = Database.openPool(sandbox.databaseUrl())) {
@@ -982,7 +1025,7 @@ class RgsIntegrationTests {
         }
 
         RgsTestSupport.Engine startEngine() throws Exception {
-            return RgsTestSupport.Engine.start(engineBinary, databaseUrl, engineToken);
+            return RgsTestSupport.Engine.start(engineBinary, databaseUrl, engineToken, false);
         }
 
         RgsTestSupport startRgs(String engine) {

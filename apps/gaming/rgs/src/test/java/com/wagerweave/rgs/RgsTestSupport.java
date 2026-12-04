@@ -267,25 +267,26 @@ final class RgsTestSupport implements AutoCloseable {
 
     record Engine(String endpoint, Process process) implements AutoCloseable {
 
-        static Engine start(String binary, String databaseUrl, String token) throws Exception {
-            return start(binary, databaseUrl, token, "ENGINE_ADDR", "TUMBLE_DATABASE_URL", "TUMBLE_ENGINE_TOKEN");
+        static Engine start(String binary, String databaseUrl, String token, boolean demoEnabled) throws Exception {
+            return start(binary, databaseUrl, token, "ENGINE_ADDR", "TUMBLE_DATABASE_URL", "TUMBLE_ENGINE_TOKEN",
+                    demoEnabled);
         }
 
         static Engine startPlinko(String binary, String databaseUrl, String token) throws Exception {
-            return start(binary, databaseUrl, token, "PLINKO_ENGINE_ADDR", "PLINKO_DATABASE_URL",
-                    "PLINKO_ENGINE_TOKEN");
+            return start(binary, databaseUrl, token, "PLINKO_ENGINE_ADDR", "PLINKO_DATABASE_URL", "PLINKO_ENGINE_TOKEN",
+                    false);
         }
 
         static Engine startMines(String binary, String token) throws Exception {
-            return start(binary, "", token, "MINES_ENGINE_ADDR", "MINES_DATABASE_URL", "MINES_ENGINE_TOKEN");
+            return start(binary, "", token, "MINES_ENGINE_ADDR", "MINES_DATABASE_URL", "MINES_ENGINE_TOKEN", false);
         }
 
         static Engine startSpire(String binary, String token) throws Exception {
-            return start(binary, "", token, "SPIRE_ENGINE_ADDR", "SPIRE_DATABASE_URL", "SPIRE_ENGINE_TOKEN");
+            return start(binary, "", token, "SPIRE_ENGINE_ADDR", "SPIRE_DATABASE_URL", "SPIRE_ENGINE_TOKEN", false);
         }
 
         private static Engine start(String binary, String databaseUrl, String token, String addressKey,
-                String databaseKey, String tokenKey) throws Exception {
+                String databaseKey, String tokenKey, boolean demoEnabled) throws Exception {
             int port;
             try (var listener = new ServerSocket(0)) {
                 port = listener.getLocalPort();
@@ -294,7 +295,7 @@ final class RgsTestSupport implements AutoCloseable {
             var command = new ProcessBuilder(binary).redirectError(ProcessBuilder.Redirect.INHERIT);
             command.environment()
                 .putAll(java.util.Map.of("ENGINE_MODE", "sandbox", addressKey, address, databaseKey, databaseUrl,
-                        tokenKey, token, "MATH_PROFILE", ""));
+                        tokenKey, token, "MATH_PROFILE", "", "ENGINE_DEMO_ENABLED", Boolean.toString(demoEnabled)));
             var engine = new Engine("http://" + address, command.start());
             try {
                 for (int attempt = 0; attempt < 100 && engine.process.isAlive(); attempt++) {

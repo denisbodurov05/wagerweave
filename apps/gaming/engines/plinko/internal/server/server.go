@@ -49,7 +49,8 @@ func Run(ctx context.Context, log *slog.Logger) error {
 		game.db, game.digest = db, credentials.Digest(token)
 		path, handler := plinkov1connect.NewPlinkoSettlementServiceHandler(game, limits)
 		mux.Handle(path, handler)
-	} else {
+	}
+	if mode == "demo" || os.Getenv("ENGINE_DEMO_ENABLED") == "true" {
 		path, handler := plinkov1connect.NewPlinkoServiceHandler(game, limits)
 		mux.Handle(path, handler)
 	}

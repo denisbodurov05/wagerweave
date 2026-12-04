@@ -3,6 +3,7 @@ package com.wagerweave.rgs.transport.controllers;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,9 +18,13 @@ class HealthController {
 
     private final ObjectProvider<JdbcClient> db;
 
-    HealthController(TumbleGateway engine, ObjectProvider<JdbcClient> db) {
+    private final boolean demoEnabled;
+
+    HealthController(TumbleGateway engine, ObjectProvider<JdbcClient> db,
+            @Value("${rgs.demo.enabled}") boolean demoEnabled) {
         this.engine = engine;
         this.db = db;
+        this.demoEnabled = !engine.sandbox() || demoEnabled;
     }
 
     @GetMapping("/healthz")
@@ -33,7 +38,9 @@ class HealthController {
             if (engine.sandbox()) {
                 db.getObject().sql("SELECT 1").query(Integer.class).single();
                 engine.quote(QuoteWagerRequest.newBuilder().setBaseBetMinor(20).build());
-                return health(true);
+                if (!demoEnabled) {
+                    return health(true);
+                }
             }
             var upstream = engine.health(HealthRequest.getDefaultInstance());
             return health(upstream.getOk() && upstream.getDemo());
@@ -46,7 +53,7 @@ class HealthController {
     private ResponseEntity<Map<String, Object>> health(boolean ok) {
         return ResponseEntity.status(ok ? 200 : 503)
             .header("Cache-Control", "no-store")
-            .body(Map.of("ok", ok, "demo", !engine.sandbox(), "mode", engine.sandbox() ? "sandbox" : "demo"));
+            .body(Map.of("ok", ok, "demo", demoEnabled, "mode", engine.sandbox() ? "sandbox" : "demo"));
     }
 
 }
