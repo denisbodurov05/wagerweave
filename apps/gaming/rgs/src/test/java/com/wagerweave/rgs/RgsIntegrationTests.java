@@ -658,7 +658,7 @@ class RgsIntegrationTests {
                             "")) {
                 publish(rgs, operator, List.of(GameMode.GAME_MODE_NORMAL, GameMode.GAME_MODE_FEATURE_BUY));
                 var request = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
-                var player = launch(rgs, operator, "backoffice-test-player").getSessionToken();
+                var player = launch(rgs, operator, "backoffice-test+player").getSessionToken();
                 var round = spin(rgs, player, request);
                 String roundId = round.getSummary().getId();
                 if (round.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
@@ -703,25 +703,50 @@ class RgsIntegrationTests {
                 assertEquals("qa-staff",
                         mapper.readTree(staffRequest(http, api + "/session").body()).get("username").asString());
                 csrf = mapper.readTree(staffRequest(http, api + "/csrf").body());
-                assertEquals(403, staffJson(http, "PUT", api + "/operators/" + operatorId + "/limits", "{}",
-                        csrf.get("token").asString())
-                    .statusCode());
+                String csrfToken = csrf.get("token").asString();
+                String scopedApi = api + "/operators/" + operatorId;
+                assertEquals(403, staffJson(http, "PUT", scopedApi + "/limits", "{}", csrfToken).statusCode());
+                assertEquals(403, staffJson(http, "POST", scopedApi + "/promotions", "{}", csrfToken).statusCode());
+                assertEquals(403, staffJson(http, "POST", api + "/planned-games", "{}", csrfToken).statusCode());
 
                 var summary = mapper.readTree(staffRequest(http, api + "/overview").body());
                 assertTrue(summary.get("roundsLastDay").asLong() >= 1);
+                var performance = staffRequest(http,
+                        api + "/overview/performance?days=7&game=tumble&operator=" + operatorId);
+                assertEquals(200, performance.statusCode(), performance.body());
+                var days = mapper.readTree(performance.body());
+                assertEquals(7, days.size());
+                long rounds = 0;
+                long wagered = 0;
+                long paid = 0;
+                for (var day : days) {
+                    rounds += day.get("rounds").asLong();
+                    wagered += Long.parseLong(day.get("wageredMinor").asString());
+                    paid += Long.parseLong(day.get("paidMinor").asString());
+                }
+                assertEquals(1, rounds);
+                assertEquals(round.getSummary().getWagerMinor(), wagered);
+                assertEquals(round.getSummary().getPayoutMinor(), paid);
+                var emptyDay = staffRequest(http,
+                        api + "/overview/performance?days=1&game=spire&operator=" + operatorId);
+                assertEquals(200, emptyDay.statusCode(), emptyDay.body());
+                assertEquals(0, mapper.readTree(emptyDay.body()).get(0).get("rounds").asLong());
+                assertEquals(200, staffRequest(http, api + "/overview/performance?days=1").statusCode());
+                assertEquals(400, staffRequest(http, api + "/overview/performance?days=91").statusCode());
                 var directory = staffRequest(http, api + "/operators");
                 assertEquals(200, directory.statusCode());
                 assertFalse(directory.body().contains(operator));
                 assertFalse(directory.body().contains("credential"));
                 var offers = staffRequest(http, api + "/operators/" + operatorId + "/offers");
                 assertTrue(mapper.readTree(offers.body()).has("offers"));
-                var page = staffRequest(http, api + "/operators/" + operatorId
-                        + "/rounds?game=tumble&playerReference=backoffice-test-player");
+                var page = staffRequest(http,
+                        scopedApi + "/rounds?game=tumble&playerReference=backoffice-test%2Bplayer");
                 assertEquals(roundId, mapper.readTree(page.body()).get("rounds").get(0).get("id").asString());
                 var otherPage = staffRequest(http, api + "/operators/" + otherId + "/rounds");
                 assertFalse(otherPage.body().contains(roundId));
-                assertEquals(400,
-                        staffRequest(http, api + "/operators/" + operatorId + "/rounds?game=unknown").statusCode());
+                var invalidFilter = staffRequest(http, scopedApi + "/rounds?game=unknown");
+                assertEquals(400, invalidFilter.statusCode());
+                assertEquals("Unknown game.", mapper.readTree(invalidFilter.body()).get("detail").asString());
 
                 var detail = staffRequest(http, api + "/rounds/" + roundId);
                 assertEquals(200, detail.statusCode());
@@ -772,6 +797,23 @@ class RgsIntegrationTests {
                 csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
                 assertTrue(staffRequest(http, api + "/session").body().contains("promotions.manage"));
                 assertEquals(4, mapper.readTree(staffRequest(http, api + "/games").body()).size());
+                String plannedKey = "roadmap-" + UUID.randomUUID();
+                String plan = """
+                        {"key":"%s","title":"Test road map game","family":"Arcade"}
+                        """.formatted(plannedKey);
+                assertEquals(403, staffJson(http, "POST", api + "/planned-games", plan, null).statusCode());
+                var added = staffJson(http, "POST", api + "/planned-games", plan, csrf);
+                assertEquals(200, added.statusCode(), added.body());
+                assertEquals("ops-manager", mapper.readTree(added.body()).get("createdBy").asString());
+                assertEquals(added.body(), staffJson(http, "POST", api + "/planned-games", plan, csrf).body());
+                assertEquals(409, staffJson(http, "POST", api + "/planned-games",
+                        plan.replace("Test road map game", "Another title"), csrf)
+                    .statusCode());
+                assertEquals(409,
+                        staffJson(http, "POST", api + "/planned-games", plan.replace(plannedKey, "tumble"), csrf)
+                            .statusCode());
+                assertTrue(staffRequest(http, api + "/planned-games").body().contains(plannedKey));
+                assertFalse(staffRequest(http, api + "/games").body().contains(plannedKey));
 
                 String credential = Tokens.issue();
                 String operatorKey = "ops-" + UUID.randomUUID();
@@ -849,6 +891,11 @@ class RgsIntegrationTests {
                 assertEquals(200,
                         staffJson(http, "PUT", operator + "/offers/spring", "{\"enabled\":false}", csrf).statusCode());
                 assertCode(Status.Code.NOT_FOUND, () -> issueLaunch(rgs, credential, "ops-test-player"));
+                var revoked = staffJson(http, "POST", operator + "/players/revoke-sessions",
+                        "{\"playerReference\":\"ops-test-player\"}", csrf);
+                assertEquals(200, revoked.statusCode(), revoked.body());
+                assertTrue(mapper.readTree(revoked.body()).get("revokedCount").asInt() >= 1);
+                assertCode(Status.Code.UNAUTHENTICATED, () -> session(rgs, player));
                 String audit = staffRequest(http, operator + "/audit").body();
                 assertTrue(audit.contains("promotion.credited") && audit.contains("limit.saved")
                         && audit.contains("offer.availability") && audit.contains("ops-manager"));

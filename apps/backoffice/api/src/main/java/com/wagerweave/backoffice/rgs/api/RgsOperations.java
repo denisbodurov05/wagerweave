@@ -1,13 +1,12 @@
 package com.wagerweave.backoffice.rgs.api;
 
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 
 public interface RgsOperations {
 
-    ResponseEntity<byte[]> read(String path, String query);
+    <T> T read(String route, Class<T> responseType, Object... variables);
 
-    ResponseEntity<byte[]> write(HttpMethod method, String path, byte[] body, String staff);
+    <T> T write(HttpMethod method, String route, Object body, String staff, Class<T> responseType, Object... variables);
 
     boolean ready();
 

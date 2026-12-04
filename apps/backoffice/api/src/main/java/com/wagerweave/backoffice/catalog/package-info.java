@@ -1,2 +1,2 @@
 @org.springframework.modulith.ApplicationModule(allowedDependencies = "rgs :: api")
-package com.wagerweave.backoffice.operations;
+package com.wagerweave.backoffice.catalog;

@@ -11,7 +11,7 @@ class ModularityTests {
     void modulesExposeOnlyTheirDeclaredApis() {
         ApplicationModules modules = ApplicationModules.of(BackofficeApplication.class);
         assertThat(modules.stream().map(module -> module.getIdentifier().toString())).containsExactlyInAnyOrder("auth",
-                "operations", "rgs");
+                "catalog", "limits", "operators", "promotions", "reporting", "rgs", "rounds", "transport");
         modules.verify();
     }
 

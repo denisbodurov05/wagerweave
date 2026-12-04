@@ -1,13 +1,14 @@
 package com.wagerweave.backoffice.auth.security;
 
+import com.wagerweave.backoffice.auth.config.StaffAccountProperties;
 import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.regex.Pattern;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -19,15 +20,16 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(StaffAccountProperties.class)
 class StaffSecurityConfiguration {
 
     private static final Pattern BCRYPT = Pattern.compile("\\$2[aby]\\$[0-9]{2}\\$[./A-Za-z0-9]{53}");
 
     @Bean
     @Order(1)
-    SecurityFilterChain staffSecurityChain(HttpSecurity http, Environment env) throws Exception {
-        String username = env.getProperty("BACKOFFICE_USERNAME", "").strip();
-        String hash = env.getProperty("BACKOFFICE_PASSWORD_HASH", "");
+    SecurityFilterChain staffSecurityChain(HttpSecurity http, StaffAccountProperties account) throws Exception {
+        String username = account.username().strip();
+        String hash = account.passwordHash();
         if (username.isEmpty() || username.codePoints().anyMatch(Character::isISOControl)
                 || !BCRYPT.matcher(hash).matches()) {
             throw new IllegalStateException("Set BACKOFFICE_USERNAME and a bcrypt BACKOFFICE_PASSWORD_HASH");
@@ -35,7 +37,7 @@ class StaffSecurityConfiguration {
 
         var authorities = new LinkedHashSet<String>();
         authorities.add(StaffPermissions.STAFF);
-        for (String permission : Arrays.stream(env.getProperty("BACKOFFICE_PERMISSIONS", "").split(","))
+        for (String permission : Arrays.stream(account.permissions().split(","))
             .map(String::strip)
             .filter(value -> !value.isEmpty())
             .toList()) {
@@ -58,7 +60,7 @@ class StaffSecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/api/backoffice/operators",
                         "/api/backoffice/operators/*/players/revoke-sessions")
                 .hasAuthority(StaffPermissions.OPERATORS)
-                .requestMatchers(HttpMethod.POST, "/api/backoffice/operators/*/offers")
+                .requestMatchers(HttpMethod.POST, "/api/backoffice/operators/*/offers", "/api/backoffice/planned-games")
                 .hasAuthority(StaffPermissions.GAMES)
                 .requestMatchers(HttpMethod.PUT, "/api/backoffice/operators/*/offers/*")
                 .hasAuthority(StaffPermissions.GAMES)

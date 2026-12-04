@@ -6,6 +6,7 @@ import com.google.protobuf.util.JsonFormat;
 import com.wagerweave.rgs.audit.api.OperatorAudit;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
 import com.wagerweave.rgs.operations.repositories.OperationsReadRepository;
+import com.wagerweave.rgs.operations.repositories.OperationsReadRepository.Day;
 import com.wagerweave.rgs.operations.repositories.OperationsReadRepository.Operator;
 import com.wagerweave.rgs.operations.repositories.OperationsReadRepository.Overview;
 import com.wagerweave.rgs.rounds.api.RoundHistory;
@@ -68,6 +69,19 @@ class OperationsController {
     @GetMapping("/overview")
     Overview overview() {
         return read.overview();
+    }
+
+    @GetMapping("/overview/performance")
+    List<Day> performance(@RequestParam(defaultValue = "30") int days, @RequestParam(defaultValue = "") String game,
+            @RequestParam(required = false) UUID operator) {
+        if (days < 1 || days > 90) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a period between 1 and 90 days.");
+        }
+        requireGameFilter(game);
+        if (operator != null) {
+            read.requireOperator(operator);
+        }
+        return read.performance(days, game, operator);
     }
 
     @GetMapping("/operators")

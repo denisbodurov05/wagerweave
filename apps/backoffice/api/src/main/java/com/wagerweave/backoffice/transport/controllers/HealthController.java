@@ -1,4 +1,4 @@
-package com.wagerweave.backoffice.operations.controllers;
+package com.wagerweave.backoffice.transport.controllers;
 
 import com.wagerweave.backoffice.rgs.api.RgsOperations;
 import java.util.Map;

@@ -53,6 +53,20 @@ The Spring Boot RGS is one deployable application. Spring Modulith discovers its
 
 The modules share PostgreSQL transactions for operations that update several records together. For wager admission, `rounds` asks `sessions` to lock the player and verify the session, asks `catalog` to lock the wager price, applies the operator's `limits` to the complete stake, and debits through `wallet`. Repositories stay inside their owning modules. Round history uses a read query across the persisted round, offer, and player tables. The [sandbox setup](rgs-sandbox.md) covers the operator workflow.
 
-The Backoffice API is a separate Spring Boot Modulith in `apps/backoffice/api`. Its `auth` module owns staff sessions, CSRF, and permission checks. Its `operations` module serves the console routes and calls the `rgs` module through its named `api` interface. The RGS client calls the sandbox's `/internal/operations` endpoints with a dedicated bearer token and supplies the signed-in staff name for write audit events. RGS owns the operational data and executes transactions. The Next console sends `/api/backoffice` requests to the Backoffice API. [Backoffice setup](../apps/backoffice/web/README.md)
+The Backoffice API is a separate Spring Boot Modulith in `apps/backoffice/api`. Its feature modules own the console endpoints and their DTOs under `/api/backoffice`. Spring Modulith verifies their dependencies at build time.
+
+| Module       | Serves                                                   |
+| ------------ | -------------------------------------------------------- |
+| `auth`       | Staff sign-in, sessions, CSRF, and permissions           |
+| `catalog`    | Game directory, offer publishing, and offer availability |
+| `operators`  | Operator provisioning, players, and wallet transactions  |
+| `rounds`     | Round history and replay                                 |
+| `reporting`  | Overview counts and operator audit history               |
+| `limits`     | Operator, game, and player wager rules                   |
+| `promotions` | Sandbox wallet credits and grant history                 |
+| `rgs`        | Authenticated client for the RGS internal operations API |
+| `transport`  | Liveness and readiness endpoints                         |
+
+Feature modules call RGS through the named `rgs :: api` interface. The client calls the sandbox's `/internal/operations` endpoints with a dedicated bearer token and supplies the signed-in staff name for write audit events. RGS owns the operational data, applies wager limits, and posts wallet credits within its transactions. [Backoffice setup](../apps/backoffice/web/README.md)
 
 `apps/gaming/engines/` groups independently deployed game engines. Tumble and Plinko each resolve a complete wager per call and store the decision before returning. A published offer pins the game and math release. Plinko records the peg directions and final bucket, which lets the client animate the settled result or replay it. A future Crash engine can own a live room and publish its events to the RGS. The RGS is the boundary for operator sessions, wallet settlement, and replay access.

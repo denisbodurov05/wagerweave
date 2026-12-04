@@ -3,6 +3,7 @@ package com.wagerweave.rgs.operations.controllers;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.util.JsonFormat;
 import com.wagerweave.rgs.catalog.api.OfferCatalog;
+import com.wagerweave.rgs.catalog.api.PlannedGames;
 import com.wagerweave.rgs.operations.repositories.OperationsReadRepository;
 import com.wagerweave.rgs.operations.repositories.StaffRecordRepository;
 import com.wagerweave.rgs.operations.repositories.StaffRecordRepository.Game;
@@ -34,11 +35,14 @@ class CatalogOperationsController {
 
     private final OfferCatalog catalog;
 
-    CatalogOperationsController(StaffRecordRepository records, OperationsReadRepository operators,
-            OfferCatalog catalog) {
+    private final PlannedGames planned;
+
+    CatalogOperationsController(StaffRecordRepository records, OperationsReadRepository operators, OfferCatalog catalog,
+            PlannedGames planned) {
         this.records = records;
         this.operators = operators;
         this.catalog = catalog;
+        this.planned = planned;
     }
 
     record Availability(Boolean enabled) {
@@ -47,6 +51,16 @@ class CatalogOperationsController {
     @GetMapping("/games")
     List<Game> games() {
         return records.games();
+    }
+
+    @GetMapping("/planned-games")
+    List<PlannedGames.Game> plannedGames() {
+        return planned.list();
+    }
+
+    @PostMapping("/planned-games")
+    PlannedGames.Game addPlannedGame(@RequestBody PlannedGames.Entry entry, Principal staff) {
+        return planned.add(entry, staff.getName());
     }
 
     @PostMapping(value = "/operators/{operator}/offers", consumes = MediaType.APPLICATION_JSON_VALUE)
