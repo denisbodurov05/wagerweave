@@ -3,8 +3,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ConsoleLayout } from '../../components/ConsoleLayout';
 import { Failure, Loading } from '../../components/Feedback';
-import { ApiError, read, sessionExpired, signOut, type Staff } from '../../lib/api';
-import { StaffAccount } from '../../lib/staff';
+import { ApiError, sessionExpired } from '../../lib/api';
+import { StaffAccount } from './access';
+import { readSession, signOut, type Staff } from './api';
 import { Login } from './Login';
 
 export function StaffConsole({ children }: { children: ReactNode }) {
@@ -17,15 +18,14 @@ export function StaffConsole({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     const expire = () => setStaff(null);
     window.addEventListener(sessionExpired, expire);
-    void read<Staff>('/session', controller.signal).then(
+    void readSession(controller.signal).then(
       (account) => {
         if (!controller.signal.aborted) setStaff(account);
       },
       (cause: unknown) => {
         if (controller.signal.aborted) return;
         if (cause instanceof ApiError && cause.status === 401) setStaff(null);
-        else
-          setError('Unable to reach the staff API. Start the RGS with backoffice access enabled.');
+        else setError('The Backoffice API is unavailable.');
       },
     );
     return () => {

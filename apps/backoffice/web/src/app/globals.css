@@ -20,6 +20,8 @@
   --line: #e4ded6;
   --orange: #f57425;
   --orange-dark: #a63c08;
+  --danger: #a42730;
+  --danger-surface: #fff1f0;
   --radius: 10px;
   font-family: Manrope, system-ui, sans-serif;
   background: var(--canvas);
@@ -47,12 +49,10 @@ a {
   text-decoration: none;
 }
 button,
-input,
-select {
+input {
   font: inherit;
 }
-button,
-select {
+button {
   cursor: pointer;
 }
 button:disabled {
@@ -63,8 +63,7 @@ button:disabled {
   outline: 2px solid var(--orange-dark);
   outline-offset: 3px;
 }
-input:not([type='range']),
-select {
+input:not([type='range']) {
   min-width: 0;
   min-height: 44px;
   width: 100%;
@@ -75,7 +74,105 @@ select {
   color: var(--ink);
 }
 
-label {
+.select-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+.select-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #d7cec4;
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.select-control:hover:not(:disabled) {
+  border-color: #a79484;
+}
+.select-control[aria-expanded='true'] {
+  border-color: var(--orange-dark);
+}
+.select-control:disabled {
+  color: var(--muted);
+  background: #f4f0eb;
+  opacity: 1;
+}
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-value[data-placeholder],
+.select-chevron {
+  color: var(--muted);
+}
+.select-chevron {
+  display: flex;
+  flex: none;
+}
+.select-control[aria-expanded='true'] .select-chevron {
+  transform: rotate(180deg);
+}
+.select-positioner {
+  z-index: 20;
+  width: var(--anchor-width);
+  min-width: min(10rem, var(--available-width));
+  max-width: var(--available-width);
+}
+.select-menu {
+  max-height: min(18rem, var(--available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.3rem;
+  border: 1px solid #d7cec4;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 9px 24px #23191224;
+  outline: none;
+}
+.select-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.4rem 0.55rem;
+  border-radius: 5px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.select-option[data-highlighted] {
+  background: #fff0e4;
+}
+.select-option[data-selected] {
+  color: var(--orange-dark);
+  font-weight: 800;
+}
+.select-option[data-disabled] {
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: default;
+}
+.select-check {
+  display: flex;
+  color: var(--orange-dark);
+}
+
+label,
+.select-label {
   display: grid;
   gap: 0.35rem;
   font-size: 0.83rem;
@@ -135,6 +232,81 @@ code {
   width: 44px;
   padding: 0;
   flex-shrink: 0;
+}
+.icon-button.row-action {
+  width: 36px;
+  min-height: 36px;
+}
+.button.compact {
+  min-height: 36px;
+  padding: 0.4rem 0.65rem;
+}
+.button.row-action {
+  gap: 0.35rem;
+  font-size: 0.78rem;
+}
+.button.danger-outline,
+.icon-button.danger-outline {
+  color: var(--danger);
+  background: var(--danger-surface);
+  border-color: #ebc3c0;
+}
+.button.danger-outline:hover:not(:disabled),
+.icon-button.danger-outline:hover:not(:disabled) {
+  background: #faddda;
+  border-color: #ce787b;
+}
+.button.danger {
+  color: #fff;
+  background: var(--danger);
+}
+.button.danger:hover:not(:disabled) {
+  background: #84212a;
+}
+
+.console-modal {
+  width: min(calc(100% - 2rem), 32rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 70px #20161145;
+}
+.console-modal::backdrop {
+  background: #23191280;
+}
+.console-modal.wide {
+  width: min(calc(100% - 2rem), 42rem);
+}
+.modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+.modal-heading h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.modal-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+.modal-form .modal-actions {
+  margin-top: 0.2rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

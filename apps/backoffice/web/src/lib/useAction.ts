@@ -7,10 +7,14 @@ export function useAction() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
-  async function run(action: () => Promise<string>) {
-    setWorking(true);
+  function reset() {
     setError('');
     setMessage('');
+  }
+
+  async function run(action: () => Promise<string>) {
+    setWorking(true);
+    reset();
     try {
       setMessage(await action());
     } catch (cause) {
@@ -20,5 +24,5 @@ export function useAction() {
     }
   }
 
-  return { working, error, message, run };
+  return { working, error, message, reset, run };
 }

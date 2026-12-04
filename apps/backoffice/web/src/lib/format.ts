@@ -1,11 +1,9 @@
 import { timestampDate, type Timestamp } from '@bufbuild/protobuf/wkt';
 import { RoundStatus } from '@wagerweave/contracts/rgs';
-import { allGames, playableGames } from './games';
-
-export const games = playableGames;
+import { playableGames } from './games';
 
 export function gameName(id: string) {
-  return allGames.find((game) => game.id === id)?.name ?? id;
+  return playableGames.find((game) => game.id === id)?.name ?? id;
 }
 
 export function roundStatus(status: RoundStatus) {

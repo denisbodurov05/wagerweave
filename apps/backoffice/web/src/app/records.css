@@ -22,6 +22,17 @@
   font-weight: 800;
   letter-spacing: -0.035em;
 }
+.record-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.record-heading h2 {
+  margin-bottom: 0;
+}
 
 .metrics {
   display: grid;
@@ -161,6 +172,14 @@ td pre {
   color: #8c410d;
   background: #fff0d9;
 }
+.status[data-status='disabled'] {
+  color: #8d2932;
+  background: #fae7e5;
+}
+.status[data-status='planned'] {
+  color: #65518e;
+  background: #f0eaf8;
+}
 .status:is([data-status='voided'], [data-status='rejected']) {
   color: #902a2f;
   background: #fce8e8;
@@ -180,14 +199,42 @@ td pre {
 .lookup input {
   flex: 1;
 }
-.operator-picker {
-  width: min(100%, 280px);
-  margin-bottom: 0.7rem;
+.scope-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+.scope-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+.scope-toolbar-row .scope-toolbar {
+  flex: 1 1 30rem;
+  min-width: 0;
+  margin: 0;
+}
+.scope-toolbar-row > .button {
+  margin-inline-start: auto;
+}
+.scope-toolbar > .select-field {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+.scope-toolbar .filters {
+  margin: 0;
+}
+.table-frame .row-actions {
+  gap: 0.4rem;
 }
 .filters {
   margin-bottom: 1rem;
 }
-.filters label {
+.filters > :is(label, .select-field) {
   flex: 1 1 11rem;
   max-width: 260px;
 }
@@ -275,6 +322,9 @@ td pre {
 }
 
 @media (max-width: 450px) {
+  .scope-toolbar > .select-field {
+    max-width: none;
+  }
   .metrics dt {
     font-size: 0.75rem;
   }

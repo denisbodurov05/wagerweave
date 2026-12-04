@@ -3,29 +3,18 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
+import { GameFilter } from '../../components/GameFilter';
 import { OperatorScope } from '../../components/OperatorScope';
 import { PageHeading, Pagination, Table } from '../../components/Records';
-import { read, type Operator } from '../../lib/api';
+import type { Operator } from '../../lib/api';
 import { gameName, recordedAt, usd } from '../../lib/format';
-import { playableGame, playableGames } from '../../lib/games';
+import { playableGame } from '../../lib/games';
 import { scopedHref } from '../../lib/query';
-import { useCan } from '../../lib/staff';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
+import { useCan } from '../staff/access';
+import { grantListPath, readGrants } from './api';
 import { PromotionForm } from './PromotionForm';
-
-interface Grant {
-  id: string;
-  playerReference: string;
-  game: string | null;
-  label: string;
-  amountMinor: number;
-  balanceAfterMinor: string;
-  createdBy: string;
-  createdAt: string;
-}
-
-const readGrants = read<{ grants: Grant[]; nextBefore: string | null }>;
 
 export function PromotionsPage({
   operator,
@@ -39,20 +28,11 @@ export function PromotionsPage({
   const [filter, setFilter] = useState(playableGame(game)?.id ?? '');
   return (
     <>
-      <PageHeading title="Promotions">
-        <label>
-          Game filter
-          <select value={filter} onChange={(event) => setFilter(event.currentTarget.value)}>
-            <option value="">All games</option>
-            {playableGames.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </PageHeading>
-      <OperatorScope initialOperator={operator}>
+      <PageHeading title="Promotions" />
+      <OperatorScope
+        initialOperator={operator}
+        filters={<GameFilter value={filter} onValueChange={setFilter} />}
+      >
         {(selected) => (
           <PromotionWorkspace
             key={`${selected.id}:${filter}`}
@@ -100,9 +80,7 @@ function PromotionWorkspace({
 
 function GrantHistory({ operator, game }: { operator: string; game: string }) {
   const cursor = useCursor();
-  const query = new URLSearchParams({ game });
-  if (cursor.cursor) query.set('before', cursor.cursor);
-  const result = useResource(`/operators/${operator}/promotions?${query}`, readGrants);
+  const result = useResource(grantListPath(operator, game, cursor.cursor), readGrants);
   const next = result.data?.nextBefore;
 
   return (

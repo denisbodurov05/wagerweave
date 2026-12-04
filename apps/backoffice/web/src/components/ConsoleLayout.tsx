@@ -80,7 +80,6 @@ export function ConsoleLayout({
       <aside className="sidebar">
         <div className="sidebar-brand">
           <Brand />
-          <span>Backoffice</span>
         </div>
         <nav aria-label="Backoffice">
           {navigation.map(({ group, items }) => (

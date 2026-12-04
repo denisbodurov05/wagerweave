@@ -4,7 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Brand } from '../../components/Brand';
 import { Failure } from '../../components/Feedback';
-import { ApiError, signIn, type Staff } from '../../lib/api';
+import { ApiError } from '../../lib/api';
+import { signIn, type Staff } from './api';
 
 export function Login({ onSignIn }: { onSignIn: (staff: Staff) => void }) {
   const [error, setError] = useState('');
@@ -20,8 +21,8 @@ export function Login({ onSignIn }: { onSignIn: (staff: Staff) => void }) {
     } catch (cause) {
       setError(
         cause instanceof ApiError && cause.status === 401
-          ? 'Sign-in failed. Check your staff credentials and that backoffice access is enabled.'
-          : 'The staff API is unavailable. Try again.',
+          ? 'Sign-in failed. Check your staff credentials.'
+          : 'The Backoffice API is unavailable. Try again.',
       );
     } finally {
       setBusy(false);

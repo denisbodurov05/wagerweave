@@ -1,10 +1,17 @@
 import Link from 'next/link';
-import { ArrowUpRight, Copy } from 'lucide-react';
+import { CirclePlay, Coins, Copy, Gift, Shield } from 'lucide-react';
 import { useState } from 'react';
-import type { allGames } from '../../lib/games';
+import type { Game } from '../../lib/games';
 import { scopedHref } from '../../lib/query';
 
-export function GameDetails({ game }: { game: (typeof allGames)[number] }) {
+const gameActions = [
+  { href: '/offers', label: 'Offers', icon: Coins },
+  { href: '/rounds', label: 'Rounds', icon: CirclePlay },
+  { href: '/promotions', label: 'Promotions', icon: Gift },
+  { href: '/limits', label: 'Limits', icon: Shield },
+];
+
+export function GameDetails({ game }: { game: Game }) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -50,20 +57,18 @@ export function GameDetails({ game }: { game: (typeof allGames)[number] }) {
         )}
       </dl>
       {game.artwork && (
-        <div className="game-actions">
-          <Link className="button secondary" href={scopedHref('/offers', { game: game.id })}>
-            View offers
-          </Link>
-          <Link className="button primary" href={scopedHref('/rounds', { game: game.id })}>
-            View rounds <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-          <Link className="text-action" href={scopedHref('/promotions', { game: game.id })}>
-            Promotions
-          </Link>
-          <Link className="text-action" href={scopedHref('/limits', { game: game.id })}>
-            Limits
-          </Link>
-        </div>
+        <nav className="game-actions" aria-label="Game actions">
+          {gameActions.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href}
+              className="button secondary"
+              href={scopedHref(href, { game: game.id })}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
+        </nav>
       )}
     </aside>
   );

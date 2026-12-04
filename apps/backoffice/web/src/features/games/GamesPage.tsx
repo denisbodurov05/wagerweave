@@ -1,11 +1,16 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Empty } from '../../components/Feedback';
-import { PageHeading } from '../../components/Records';
-import { allGames, gameSections, type GameSection } from '../../lib/games';
+import { Empty, Failure, Loading } from '../../components/Feedback';
+import { PageHeading, Status } from '../../components/Records';
+import { recordedAt } from '../../lib/format';
+import { gameSections, playableGames, type Game, type GameSection } from '../../lib/games';
+import { useResource } from '../../lib/useResource';
+import { useCan } from '../staff/access';
+import { readPlans } from './api';
 import { GameDetails } from './GameDetails';
+import { PlanGame } from './PlanGame';
 
 export function GamesPage({
   section,
@@ -16,9 +21,26 @@ export function GamesPage({
 }) {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(initialGame);
+  const [planning, setPlanning] = useState(false);
+  const canPlan = useCan('games.manage');
+  const plans = useResource('/planned-games', readPlans);
+  const plannedGames: Game[] = (plans.data ?? []).map((game) => ({
+    id: game.key,
+    name: game.title,
+    type: game.family,
+    facts:
+      game.createdBy === 'system'
+        ? []
+        : [
+            ['Added by', game.createdBy],
+            ['Added', recordedAt(game.createdAt)],
+          ],
+  }));
+  const allGames = [...playableGames, ...plannedGames];
+  const missingGame = initialGame && !allGames.some((game) => game.id === initialGame);
   const scope =
     section === 'planned'
-      ? allGames.filter((game) => !game.artwork)
+      ? plannedGames
       : allGames.filter((game) => !section || game.type.toLowerCase() === section);
   const query = search.trim().toLowerCase();
   const visible = scope.filter((game) =>
@@ -42,7 +64,10 @@ export function GamesPage({
             {game.artwork && <img src={`/games-art/${game.artwork}.webp`} alt="" loading="lazy" />}
             <span className="game-card-caption">
               <strong>{game.name}</strong>
-              <small>{game.type}</small>
+              <span className="game-card-meta">
+                <small>{game.type}</small>
+                {!game.artwork && <Status value="planned" />}
+              </span>
             </span>
           </button>
         ))}
@@ -52,7 +77,8 @@ export function GamesPage({
 
   return (
     <>
-      <PageHeading title={section ? gameSections[section] : 'All Games'}>
+      <PageHeading title={section ? gameSections[section] : 'All Games'} />
+      <div className="game-toolbar">
         <label className="game-search">
           <Search size={18} aria-hidden="true" />
           <input
@@ -63,8 +89,39 @@ export function GamesPage({
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </label>
-      </PageHeading>
-      {selected ? (
+        {section === 'planned' && canPlan && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              setPlanning(true);
+            }}
+          >
+            <Plus size={17} aria-hidden="true" />
+            Add planned game
+          </button>
+        )}
+      </div>
+      {planning && (
+        <PlanGame
+          onDismiss={() => setPlanning(false)}
+          onSaved={(game) => {
+            setPlanning(false);
+            setSearch('');
+            setSelectedId(game.key);
+            plans.retry();
+          }}
+        />
+      )}
+      {plans.error && <Failure message={plans.error} retry={plans.retry} />}
+      {missingGame ? (
+        plans.loading ? (
+          <Loading />
+        ) : (
+          !plans.error && <Empty>Game not found.</Empty>
+        )
+      ) : selected ? (
         <div className="game-library">
           <div>
             {!!playable.length && cards(playable)}
@@ -77,8 +134,10 @@ export function GamesPage({
           </div>
           <GameDetails key={selected.id} game={selected} />
         </div>
+      ) : plans.loading ? (
+        <Loading />
       ) : (
-        <Empty>No games match this search.</Empty>
+        !plans.error && <Empty>No games match this search.</Empty>
       )}
     </>
   );

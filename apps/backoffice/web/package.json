@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@bufbuild/protobuf": "^2.10.0",
     "@wagerweave/contracts": "*",
     "@wagerweave/plinko-frontend": "*",
+    "@wagerweave/spire-frontend": "*",
     "lucide-react": "^0.468.0",
     "next": "16.4.6",
     "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "@wagerweave/spire-frontend": "*"
+    "react-dom": "19.2.6"
   }
 }

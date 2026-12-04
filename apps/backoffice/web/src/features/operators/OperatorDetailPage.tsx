@@ -8,11 +8,14 @@ import { readOffers, readOperators } from '../../lib/api';
 import { gameName } from '../../lib/format';
 import { scopedHref } from '../../lib/query';
 import { useResource } from '../../lib/useResource';
+import { PublishOffer } from '../offers/PublishOffer';
+import { useCan } from '../staff/access';
 
 export function OperatorDetailPage({ id }: { id: string }) {
   const directory = useResource('/operators', readOperators);
   const operator = directory.data?.find((item) => item.id === id);
   const offers = useResource(operator ? `/operators/${id}/offers` : null, readOffers);
+  const canManageOffers = useCan('games.manage');
 
   if (directory.loading) return <Loading />;
   if (directory.error) return <Failure message={directory.error} retry={directory.retry} />;
@@ -42,14 +45,17 @@ export function OperatorDetailPage({ id }: { id: string }) {
           <dd>{operator.seamlessWallet ? 'Seamless' : 'RGS sandbox'}</dd>
         </div>
         <div>
+          <dt>API authentication</dt>
+          <dd>Bearer API key</dd>
+        </div>
+        <div>
           <dt>Enabled offers</dt>
-          <dd>{operator.enabledOffers}</dd>
+          <dd>
+            {offers.data?.offers.filter((offer) => offer.enabled).length ?? operator.enabledOffers}
+          </dd>
         </div>
       </dl>
       <div className="section-tools record-section" aria-label="Operator tools">
-        <Link className="button secondary" href={scopedHref('/offers', { operator: id })}>
-          Manage offers
-        </Link>
         <Link className="button secondary" href={scopedHref('/players', { operator: id })}>
           Players
         </Link>
@@ -67,7 +73,21 @@ export function OperatorDetailPage({ id }: { id: string }) {
         </Link>
       </div>
       <section className="record-section" aria-labelledby="offer-title">
-        <h2 id="offer-title">Offers</h2>
+        <div className="record-heading">
+          <h2 id="offer-title">Offers</h2>
+          <div className="section-tools">
+            <Link className="button secondary" href={scopedHref('/offers', { operator: id })}>
+              Manage offers
+            </Link>
+            {canManageOffers && (
+              <PublishOffer
+                operator={operator.id}
+                operatorName={operator.key}
+                refresh={offers.retry}
+              />
+            )}
+          </div>
+        </div>
         {offers.loading && <Loading />}
         {offers.error && <Failure message={offers.error} retry={offers.retry} />}
         {offers.data &&

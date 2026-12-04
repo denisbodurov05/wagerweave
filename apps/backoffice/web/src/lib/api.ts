@@ -17,11 +17,6 @@ export class ApiError extends Error {
   }
 }
 
-export interface Staff {
-  username: string;
-  permissions: string[];
-}
-
 export interface Operator {
   id: string;
   key: string;
@@ -58,23 +53,11 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await request(path, { signal })).json() as Promise<T>;
 }
 
-async function csrfRequest(path: string, init: RequestInit) {
+export async function csrfRequest(path: string, init: RequestInit) {
   const csrf = await read<{ token: string; headerName: string }>('/csrf');
   const headers = new Headers(init.headers);
   headers.set(csrf.headerName, csrf.token);
   return request(path, { ...init, headers });
-}
-
-export async function signIn(username: string, password: string) {
-  await csrfRequest('/login', {
-    method: 'POST',
-    body: new URLSearchParams({ username, password }),
-  });
-  return read<Staff>('/session');
-}
-
-export function signOut() {
-  return csrfRequest('/logout', { method: 'POST' });
 }
 
 export async function write<T>(path: string, payload: object, method: 'POST' | 'PUT' = 'POST') {

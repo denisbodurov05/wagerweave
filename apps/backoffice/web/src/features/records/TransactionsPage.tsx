@@ -37,21 +37,26 @@ export function TransactionsPage({
   }
   return (
     <>
-      <PageHeading title="Transactions">
-        <form className="lookup" onSubmit={apply}>
-          <input
-            name="player"
-            aria-label="Player reference"
-            placeholder="Exact player reference"
-            maxLength={128}
-            defaultValue={playerReference}
-          />
-          <button type="submit" className="button secondary">
-            Apply filter
-          </button>
-        </form>
-      </PageHeading>
-      <OperatorScope initialOperator={operator}>
+      <PageHeading title="Transactions" />
+      <OperatorScope
+        initialOperator={operator}
+        filters={
+          <form className="filters" onSubmit={apply}>
+            <label>
+              Player reference
+              <input
+                name="player"
+                placeholder="Exact player reference"
+                maxLength={128}
+                defaultValue={playerReference}
+              />
+            </label>
+            <button type="submit" className="button secondary">
+              Apply filter
+            </button>
+          </form>
+        }
+      >
         {(selected) => (
           <TransactionResults
             key={`${selected.id}:${player}`}

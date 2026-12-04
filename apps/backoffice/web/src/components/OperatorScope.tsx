@@ -8,9 +8,13 @@ import { OperatorPicker } from './OperatorPicker';
 
 export function OperatorScope({
   initialOperator,
+  filters,
+  actions,
   children,
 }: {
   initialOperator?: string;
+  filters?: ReactNode;
+  actions?: (operator: Operator) => ReactNode;
   children: (operator: Operator) => ReactNode;
 }) {
   const directory = useResource('/operators', readOperators);
@@ -22,7 +26,13 @@ export function OperatorScope({
   if (!operators.length) return <Empty>No operators are available.</Empty>;
   return (
     <>
-      <OperatorPicker operators={operators} selected={selected?.id ?? ''} onChange={setId} />
+      <div className="scope-toolbar-row">
+        <div className="scope-toolbar" role="group" aria-label="Filters">
+          <OperatorPicker operators={operators} selected={selected?.id ?? ''} onChange={setId} />
+          {filters}
+        </div>
+        {selected && actions?.(selected)}
+      </div>
       {selected ? children(selected) : <Empty>Choose an operator.</Empty>}
     </>
   );

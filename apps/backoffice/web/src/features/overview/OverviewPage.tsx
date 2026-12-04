@@ -6,6 +6,7 @@ import { PageHeading } from '../../components/Records';
 import { readOperators, readOverview } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { OperatorTable } from '../operators/OperatorTable';
+import { GamePerformance } from './GamePerformance';
 
 const metrics = [
   { label: 'Operators', key: 'operators', icon: Building2 },
@@ -37,6 +38,7 @@ export function OverviewPage() {
           </dl>
         )}
       </section>
+      <GamePerformance operators={operators.data ?? []} />
       <section className="record-section" aria-labelledby="overview-operators">
         <h2 id="overview-operators">Operators</h2>
         {operators.loading && <Loading />}

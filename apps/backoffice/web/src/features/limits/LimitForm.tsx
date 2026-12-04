@@ -1,21 +1,9 @@
 import type { FormEvent } from 'react';
 import { ActionFeedback } from '../../components/ActionFeedback';
-import { write } from '../../lib/api';
+import { GameFilter } from '../../components/GameFilter';
 import { parseDollars } from '../../lib/format';
-import { playableGames } from '../../lib/games';
 import { useAction } from '../../lib/useAction';
-
-export interface LimitRule {
-  id: string;
-  game: string | null;
-  playerReference: string;
-  maxWagerMinor: number | null;
-  blocked: boolean;
-  enabled: boolean;
-  reason: string;
-  updatedBy: string;
-  updatedAt: string;
-}
+import { saveLimit, type LimitRule } from './api';
 
 export function LimitForm({
   operator,
@@ -39,18 +27,14 @@ export function LimitForm({
     const data = new FormData(event.currentTarget);
     void action.run(async () => {
       const cap = String(data.get('cap')).trim();
-      await write(
-        `/operators/${operator}/limits`,
-        {
-          game: rule ? rule.game : String(data.get('game')),
-          playerReference: rule ? rule.playerReference : String(data.get('playerReference')).trim(),
-          maxWagerMinor: cap ? parseDollars(cap) : null,
-          blocked: data.has('blocked'),
-          enabled: data.has('enabled'),
-          reason: String(data.get('reason')).trim(),
-        },
-        'PUT',
-      );
+      await saveLimit(operator, {
+        game: rule ? rule.game : String(data.get('game')),
+        playerReference: rule ? rule.playerReference : String(data.get('playerReference')).trim(),
+        maxWagerMinor: cap ? parseDollars(cap) : null,
+        blocked: data.has('blocked'),
+        enabled: data.has('enabled'),
+        reason: String(data.get('reason')).trim(),
+      });
       refresh();
       return 'Limit saved.';
     });
@@ -63,17 +47,12 @@ export function LimitForm({
         Stake caps apply to the total per round. Blocked players can resume a pending round.
       </p>
       <div className="staff-fields">
-        <label>
-          Game scope
-          <select name="game" defaultValue={rule ? (rule.game ?? '') : game} disabled={!!rule}>
-            <option value="">All games</option>
-            {playableGames.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GameFilter
+          label="Game scope"
+          name="game"
+          defaultValue={rule ? (rule.game ?? '') : game}
+          disabled={!!rule}
+        />
         <label>
           Player reference
           <input

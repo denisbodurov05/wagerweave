@@ -1,15 +1,17 @@
 'use client';
 
-import Link from 'next/link';
+import { CirclePlay, Gift, LogOut, ReceiptText, Search, Shield } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ActionFeedback } from '../../components/ActionFeedback';
 import { Empty, Failure, Loading } from '../../components/Feedback';
+import { ConfirmAction } from '../../components/Modal';
 import { OperatorScope } from '../../components/OperatorScope';
 import { PageHeading, Pagination, Table } from '../../components/Records';
+import { RowAction } from '../../components/RowAction';
 import { read, write } from '../../lib/api';
 import { recordedAt, usd } from '../../lib/format';
 import { scopedHref } from '../../lib/query';
-import { useCan } from '../../lib/staff';
+import { useCan } from '../staff/access';
 import { useAction } from '../../lib/useAction';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
@@ -24,17 +26,6 @@ interface Player {
 const readPlayers = read<{ rows: Player[]; cursor: string }>;
 
 export function PlayersPage({ operator }: { operator: string }) {
-  return (
-    <>
-      <PageHeading title="Players" />
-      <OperatorScope initialOperator={operator}>
-        {(selected) => <PlayersWorkspace key={selected.id} operator={selected.id} />}
-      </OperatorScope>
-    </>
-  );
-}
-
-function PlayersWorkspace({ operator }: { operator: string }) {
   const [search, setSearch] = useState('');
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,16 +35,26 @@ function PlayersWorkspace({ operator }: { operator: string }) {
 
   return (
     <>
-      <form className="filters" onSubmit={submit}>
-        <label>
-          Player reference
-          <input type="search" name="search" maxLength={128} placeholder="Search reference" />
-        </label>
-        <button className="button secondary" type="submit">
-          Search
-        </button>
-      </form>
-      <PlayerResults key={search} operator={operator} search={search} />
+      <PageHeading title="Players" />
+      <OperatorScope
+        initialOperator={operator}
+        filters={
+          <form className="filters" onSubmit={submit}>
+            <label>
+              Player reference
+              <input type="search" name="search" maxLength={128} placeholder="Search reference" />
+            </label>
+            <button className="button secondary" type="submit">
+              <Search size={16} aria-hidden="true" />
+              Search
+            </button>
+          </form>
+        }
+      >
+        {(selected) => (
+          <PlayerResults key={`${selected.id}:${search}`} operator={selected.id} search={search} />
+        )}
+      </OperatorScope>
     </>
   );
 }
@@ -62,12 +63,13 @@ function PlayerResults({ operator, search }: { operator: string; search: string 
   const cursor = useCursor();
   const canRevoke = useCan('operators.manage');
   const action = useAction();
+  const [revoking, setRevoking] = useState<string>();
   const query = new URLSearchParams({ search, after: cursor.cursor });
   const result = useResource(`/operators/${operator}/players?${query}`, readPlayers);
   const next = result.data?.cursor;
 
   function revoke(playerReference: string) {
-    if (!window.confirm(`Revoke game sessions and launch links for ${playerReference}?`)) return;
+    setRevoking(undefined);
     void action.run(async () => {
       const saved = await write<{ revokedCount: number }>(
         `/operators/${operator}/players/revoke-sessions`,
@@ -80,11 +82,25 @@ function PlayerResults({ operator, search }: { operator: string; search: string 
   return (
     <section className="record-section" aria-label="Player results">
       <ActionFeedback error={action.error} message={action.message} />
+      {revoking && (
+        <ConfirmAction
+          title="Revoke player sessions?"
+          description={
+            <>
+              Active sessions and unused launch links for <strong>{revoking}</strong> will expire.
+              The player will need a fresh launch link.
+            </>
+          }
+          action="Revoke sessions"
+          onDismiss={() => setRevoking(undefined)}
+          onConfirm={() => revoke(revoking)}
+        />
+      )}
       {result.loading && <Loading />}
       {result.error && <Failure message={result.error} retry={result.retry} />}
       {result.data &&
         (result.data.rows.length ? (
-          <Table headings={['Player reference', 'Wallet balance', 'Last round', 'Tools']}>
+          <Table headings={['Player reference', 'Wallet balance', 'Last round', 'Actions']}>
             {result.data.rows.map((player) => {
               const scope = { operator, playerReference: player.reference };
               return (
@@ -98,27 +114,39 @@ function PlayerResults({ operator, search }: { operator: string; search: string 
                   <td>{player.lastRoundAt ? recordedAt(player.lastRoundAt) : '—'}</td>
                   <td>
                     <div className="row-actions">
-                      <Link className="record-link" href={scopedHref('/rounds', scope)}>
-                        Rounds
-                      </Link>
-                      <Link className="record-link" href={scopedHref('/transactions', scope)}>
-                        Transactions
-                      </Link>
-                      <Link className="record-link" href={scopedHref('/promotions', scope)}>
-                        Promotions
-                      </Link>
-                      <Link className="record-link" href={scopedHref('/limits', scope)}>
-                        Limits
-                      </Link>
+                      <RowAction
+                        label="Rounds"
+                        context={player.reference}
+                        icon={CirclePlay}
+                        href={scopedHref('/rounds', scope)}
+                      />
+                      <RowAction
+                        label="Transactions"
+                        context={player.reference}
+                        icon={ReceiptText}
+                        href={scopedHref('/transactions', scope)}
+                      />
+                      <RowAction
+                        label="Promotions"
+                        context={player.reference}
+                        icon={Gift}
+                        href={scopedHref('/promotions', scope)}
+                      />
+                      <RowAction
+                        label="Limits"
+                        context={player.reference}
+                        icon={Shield}
+                        href={scopedHref('/limits', scope)}
+                      />
                       {canRevoke && (
-                        <button
-                          className="button secondary"
-                          type="button"
+                        <RowAction
+                          label="Revoke sessions"
+                          context={player.reference}
+                          icon={LogOut}
+                          danger
                           disabled={action.working}
-                          onClick={() => revoke(player.reference)}
-                        >
-                          Revoke sessions
-                        </button>
+                          onClick={() => setRevoking(player.reference)}
+                        />
                       )}
                     </div>
                   </td>

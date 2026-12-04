@@ -3,11 +3,11 @@
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Empty, Failure, Loading } from '../../components/Feedback';
-import { OperatorPicker } from '../../components/OperatorPicker';
+import { Failure, Loading } from '../../components/Feedback';
+import { GameFilter } from '../../components/GameFilter';
+import { OperatorScope } from '../../components/OperatorScope';
 import { PageHeading, Pagination } from '../../components/Records';
-import { readOperators, readRounds } from '../../lib/api';
-import { games } from '../../lib/format';
+import { readRounds } from '../../lib/api';
 import { playableGame } from '../../lib/games';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
@@ -26,10 +26,19 @@ export function RoundsPage({
   initialPlayer?: string;
 }) {
   const router = useRouter();
-  const directory = useResource('/operators', readOperators);
-  const [id, setId] = useState(initialOperator);
-  const operators = directory.data ?? [];
-  const selected = operators.find((operator) => operator.id === id) ?? operators[0];
+  const [filters, setFilters] = useState({
+    game: playableGame(initialGame)?.id ?? '',
+    playerReference: initialPlayer ?? '',
+  });
+
+  function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    setFilters({
+      game: String(values.get('game')),
+      playerReference: String(values.get('playerReference')).trim(),
+    });
+  }
 
   function openRound(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,73 +63,34 @@ export function RoundsPage({
           </button>
         </form>
       </PageHeading>
-      {directory.loading && <Loading />}
-      {directory.error && <Failure message={directory.error} retry={directory.retry} />}
-      {directory.data &&
-        (selected ? (
-          <>
-            <OperatorPicker operators={operators} selected={selected.id} onChange={setId} />
-            <OperatorRounds
-              key={selected.id}
-              operator={selected.id}
-              initialGame={playableGame(initialGame)?.id ?? ''}
-              initialPlayer={initialPlayer ?? ''}
-            />
-          </>
-        ) : (
-          <Empty>No operators are available.</Empty>
-        ))}
-    </>
-  );
-}
-
-function OperatorRounds({
-  operator,
-  initialGame,
-  initialPlayer,
-}: {
-  operator: string;
-  initialGame: string;
-  initialPlayer: string;
-}) {
-  const [filters, setFilters] = useState({ game: initialGame, playerReference: initialPlayer });
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    setFilters({
-      game: String(values.get('game')),
-      playerReference: String(values.get('playerReference')).trim(),
-    });
-  }
-
-  return (
-    <>
-      <form className="filters" aria-label="Round filters" onSubmit={apply}>
-        <label>
-          Game
-          <select name="game" defaultValue={initialGame}>
-            <option value="">All games</option>
-            {games.map((game) => (
-              <option key={game.id} value={game.id}>
-                {game.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Player reference
-          <input
-            name="playerReference"
-            maxLength={128}
-            placeholder="Exact reference"
-            defaultValue={initialPlayer}
+      <OperatorScope
+        initialOperator={initialOperator}
+        filters={
+          <form className="filters" aria-label="Round filters" onSubmit={apply}>
+            <GameFilter name="game" defaultValue={filters.game} />
+            <label>
+              Player reference
+              <input
+                name="playerReference"
+                maxLength={128}
+                placeholder="Exact reference"
+                defaultValue={filters.playerReference}
+              />
+            </label>
+            <button type="submit" className="button secondary">
+              Apply filters
+            </button>
+          </form>
+        }
+      >
+        {(selected) => (
+          <RoundResults
+            key={`${selected.id}:${JSON.stringify(filters)}`}
+            operator={selected.id}
+            filters={filters}
           />
-        </label>
-        <button type="submit" className="button secondary">
-          Apply filters
-        </button>
-      </form>
-      <RoundResults key={JSON.stringify(filters)} operator={operator} filters={filters} />
+        )}
+      </OperatorScope>
     </>
   );
 }

@@ -1,6 +1,7 @@
-export type GameType = 'Slots' | 'Arcade' | 'Table';
+export const gameTypes = ['Slots', 'Arcade', 'Table'] as const;
+export type GameType = (typeof gameTypes)[number];
 
-interface Game {
+export interface Game {
   id: string;
   name: string;
   type: GameType;
@@ -51,15 +52,6 @@ export const playableGames: readonly Game[] = [
     ],
   },
 ];
-
-export const plannedGames: readonly Game[] = [
-  { id: 'reels', name: 'Classic Reels', type: 'Slots' },
-  { id: 'crash', name: 'Crash', type: 'Arcade' },
-  { id: 'wheel', name: 'Wheel', type: 'Arcade' },
-  { id: 'blackjack', name: 'Blackjack', type: 'Table' },
-];
-
-export const allGames = [...playableGames, ...plannedGames];
 
 export const gameSections = {
   slots: 'Slots',

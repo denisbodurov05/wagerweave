@@ -1,17 +1,18 @@
 'use client';
 
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
+import { GameFilter } from '../../components/GameFilter';
 import { OperatorScope } from '../../components/OperatorScope';
 import { PageHeading, Status, Table } from '../../components/Records';
-import { read } from '../../lib/api';
+import { RowAction } from '../../components/RowAction';
 import { gameName, recordedAt, usd } from '../../lib/format';
-import { playableGame, playableGames } from '../../lib/games';
-import { useCan } from '../../lib/staff';
+import { playableGame } from '../../lib/games';
 import { useResource } from '../../lib/useResource';
-import { LimitForm, type LimitRule } from './LimitForm';
-
-const readLimits = read<LimitRule[]>;
+import { useCan } from '../staff/access';
+import { limitListPath, readLimits, type LimitRule } from './api';
+import { LimitForm } from './LimitForm';
 
 export function LimitsPage({
   operator,
@@ -25,20 +26,11 @@ export function LimitsPage({
   const [filter, setFilter] = useState(playableGame(game)?.id ?? '');
   return (
     <>
-      <PageHeading title="Limits">
-        <label>
-          Game filter
-          <select value={filter} onChange={(event) => setFilter(event.currentTarget.value)}>
-            <option value="">All games</option>
-            {playableGames.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </PageHeading>
-      <OperatorScope initialOperator={operator}>
+      <PageHeading title="Limits" />
+      <OperatorScope
+        initialOperator={operator}
+        filters={<GameFilter value={filter} onValueChange={setFilter} />}
+      >
         {(selected) => (
           <LimitWorkspace
             key={`${selected.id}:${filter}`}
@@ -63,8 +55,7 @@ function LimitWorkspace({
 }) {
   const canManage = useCan('limits.manage');
   const [editing, setEditing] = useState<LimitRule>();
-  const query = new URLSearchParams({ game, playerReference: player });
-  const result = useResource(`/operators/${operator}/limits?${query}`, readLimits);
+  const result = useResource(limitListPath(operator, game, player), readLimits);
 
   return (
     <>
@@ -116,18 +107,16 @@ function LimitWorkspace({
                   </td>
                   {canManage && (
                     <td>
-                      <button
-                        className="button secondary"
-                        type="button"
+                      <RowAction
+                        label="Edit limit"
+                        icon={Pencil}
                         onClick={() => {
                           setEditing(rule);
                           document
                             .getElementById('limit-form')
                             ?.scrollIntoView({ block: 'center' });
                         }}
-                      >
-                        Edit
-                      </button>
+                      />
                     </td>
                   )}
                 </tr>

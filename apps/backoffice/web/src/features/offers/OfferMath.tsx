@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Risk, type Board } from '@wagerweave/contracts/plinko';
 import type { Offer } from '@wagerweave/contracts/rgs';
 import { GameMode } from '@wagerweave/contracts';
+import { SelectField } from '../../components/SelectField';
 import { money } from '../../lib/format';
 
 const modes = {
@@ -23,16 +24,15 @@ function Paytable({ board }: { board: Board }) {
   return (
     <div className="offer-paytable">
       {paytables.length > 1 && (
-        <label>
-          Paytable
-          <select value={index} onChange={(event) => setIndex(Number(event.currentTarget.value))}>
-            {paytables.map((table, tableIndex) => (
-              <option value={tableIndex} key={`${table.rows}:${table.risk}`}>
-                {table.rows} lines · {risks[table.risk] || 'Default'}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Paytable"
+          value={String(index)}
+          onValueChange={(value) => setIndex(Number(value))}
+          options={paytables.map((table, tableIndex) => ({
+            value: String(tableIndex),
+            label: `${table.rows} lines · ${risks[table.risk] || 'Default'}`,
+          }))}
+        />
       )}
       <p className="form-note">
         {selected.multipliersHundredths.map((value) => `${value / 100}×`).join(' · ')}

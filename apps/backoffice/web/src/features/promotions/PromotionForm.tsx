@@ -1,9 +1,9 @@
-import { useRef, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ActionFeedback } from '../../components/ActionFeedback';
-import { write } from '../../lib/api';
+import { GameFilter } from '../../components/GameFilter';
 import { parseDollars, usd } from '../../lib/format';
-import { playableGames } from '../../lib/games';
 import { useAction } from '../../lib/useAction';
+import { grantPromotion } from './api';
 
 export function PromotionForm({
   operator,
@@ -17,6 +17,7 @@ export function PromotionForm({
   refresh: () => void;
 }) {
   const action = useAction();
+  const [game, setGame] = useState(initialGame);
   const attempt = useRef<{ id: string; data: string } | undefined>(undefined);
 
   function grant(event: FormEvent<HTMLFormElement>) {
@@ -33,9 +34,10 @@ export function PromotionForm({
       const packed = JSON.stringify(request);
       if (attempt.current?.data !== packed)
         attempt.current = { id: crypto.randomUUID(), data: packed };
-      await write(`/operators/${operator}/promotions`, { id: attempt.current.id, ...request });
+      await grantPromotion(operator, { id: attempt.current.id, ...request });
       attempt.current = undefined;
       form.reset();
+      setGame(initialGame);
       refresh();
       return `Credited ${usd(request.amountMinor)} to ${request.playerReference}.`;
     });
@@ -61,17 +63,7 @@ export function PromotionForm({
           Credit amount in USD
           <input name="amount" type="number" step="0.01" min="0.01" max="100000" required />
         </label>
-        <label>
-          Game
-          <select name="game" defaultValue={initialGame}>
-            <option value="">All games</option>
-            {playableGames.map((game) => (
-              <option key={game.id} value={game.id}>
-                {game.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GameFilter name="game" value={game} onValueChange={setGame} />
       </div>
       <ActionFeedback error={action.error} message={action.message} />
       <button type="submit" className="button primary" disabled={action.working}>
