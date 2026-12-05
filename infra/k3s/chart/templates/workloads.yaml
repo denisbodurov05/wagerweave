@@ -17,6 +17,9 @@
 -}}
 {{- range $app := concat $apps $engines }}
 {{- $image := printf "%s/%s:%s" $prefix $app.name $tag }}
+{{- with index $.Values.images.digests $app.name }}
+  {{- $image = printf "%s/%s@%s" $prefix $app.name . }}
+{{- end }}
 {{- $isRgs := eq $app.name "rgs" }}
 {{- $isLanding := eq $app.name "landing" }}
 {{- $health := default "/healthz" $app.health }}
@@ -145,7 +148,7 @@ spec:
             - name: BACKOFFICE_RGS_URL
               value: http://rgs:9090
             - name: SERVER_SERVLET_SESSION_COOKIE_SECURE
-              value: {{ ne $.Values.ingress.tlsSecret "" | quote }}
+              value: {{ and $.Values.ingress.backofficeEnabled (ne $.Values.ingress.tlsSecret "") | quote }}
             {{- range list "BACKOFFICE_RGS_TOKEN" "BACKOFFICE_USERNAME" "BACKOFFICE_PASSWORD_HASH" "BACKOFFICE_PERMISSIONS" }}
             {{- include "wagerweave.secretEnv" (dict "root" $ "key" .) | nindent 12 }}
             {{- end }}

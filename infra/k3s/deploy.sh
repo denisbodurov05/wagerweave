@@ -9,9 +9,15 @@ case "$mode" in
         exit 2
         ;;
 esac
+shift
 
 chart="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/chart"
 namespace="${KUBE_NAMESPACE:-wagerweave}"
+backoffice_enabled=${INGRESS_BACKOFFICE_ENABLED:-true}
+case "$backoffice_enabled" in
+    true|false) ;;
+    *) printf 'INGRESS_BACKOFFICE_ENABLED must be true or false.\n' >&2; exit 2 ;;
+esac
 values=(
     --set-string "images.prefix=${IMAGE_PREFIX:?Set IMAGE_PREFIX to the image repository prefix}"
     --set-string "images.tag=${IMAGE_TAG:?Set IMAGE_TAG to the application image tag}"
@@ -19,7 +25,8 @@ values=(
     --set-string "ingress.className=${INGRESS_CLASS:-traefik}"
     --set-string "ingress.landingHost=${LANDING_HOST:?Set LANDING_HOST to the landing hostname}"
     --set-string "ingress.gamesHost=${GAMES_HOST:?Set GAMES_HOST to the game client hostname}"
-    --set-string "ingress.backofficeHost=${BACKOFFICE_HOST:?Set BACKOFFICE_HOST to the Backoffice hostname}"
+    --set-string "ingress.backofficeHost=${BACKOFFICE_HOST:-}"
+    --set "ingress.backofficeEnabled=$backoffice_enabled"
     --set-string "ingress.tlsSecret=${INGRESS_TLS_SECRET:-}"
     --set-string "ingress.clusterIssuer=${CERT_MANAGER_CLUSTER_ISSUER:-}"
     --set-string "existingSecret=${APP_SECRET_NAME:-wagerweave-secrets}"
@@ -29,17 +36,20 @@ values=(
 
 case "$mode" in
     lint)
-        exec helm lint "$chart" "${values[@]}"
+        exec helm lint "$chart" "${values[@]}" "$@"
         ;;
     render)
-        exec helm template wagerweave "$chart" --namespace "$namespace" "${values[@]}"
+        exec helm template wagerweave "$chart" --namespace "$namespace" "${values[@]}" "$@"
         ;;
     apply)
         upgrade=(upgrade --install wagerweave "$chart" --namespace "$namespace"
-            --create-namespace --wait --timeout 10m)
+            --atomic --timeout 10m)
+        if [[ ${KUBE_CREATE_NAMESPACE:-true} == true ]]; then
+            upgrade+=(--create-namespace)
+        fi
         if [[ -n ${KUBE_CONTEXT:-} ]]; then
             upgrade+=(--kube-context "$KUBE_CONTEXT")
         fi
-        exec helm "${upgrade[@]}" "${values[@]}"
+        exec helm "${upgrade[@]}" "${values[@]}" "$@"
         ;;
 esac
