@@ -40,6 +40,10 @@
         "command": "tsc --noEmit -p apps/backoffice/web/tsconfig.json",
         "cwd": "."
       }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/backoffice/web", "cwd": "." }
     }
   }
 }

@@ -15,6 +15,7 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
@@ -28,26 +29,7 @@ class StaffSecurityConfiguration {
     @Bean
     @Order(1)
     SecurityFilterChain staffSecurityChain(HttpSecurity http, StaffAccountProperties account) throws Exception {
-        String username = account.username().strip();
-        String hash = account.passwordHash();
-        if (username.isEmpty() || username.codePoints().anyMatch(Character::isISOControl)
-                || !BCRYPT.matcher(hash).matches()) {
-            throw new IllegalStateException("Set BACKOFFICE_USERNAME and a bcrypt BACKOFFICE_PASSWORD_HASH");
-        }
-
-        var authorities = new LinkedHashSet<String>();
-        authorities.add(StaffPermissions.STAFF);
-        for (String permission : Arrays.stream(account.permissions().split(","))
-            .map(String::strip)
-            .filter(value -> !value.isEmpty())
-            .toList()) {
-            if (!StaffPermissions.MANAGE.contains(permission)) {
-                throw new IllegalStateException("BACKOFFICE_PERMISSIONS contains an unknown permission");
-            }
-            authorities.add(permission);
-        }
-        var user = User.withUsername(username).password(hash).authorities(authorities.toArray(String[]::new)).build();
-        var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(user));
+        var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(staffAccount(account)));
         provider.setPasswordEncoder(new BCryptPasswordEncoder());
 
         return http.securityMatcher("/api/backoffice/**")
@@ -83,6 +65,28 @@ class StaffSecurityConfiguration {
             .logout(logout -> logout.logoutUrl("/api/backoffice/logout")
                 .logoutSuccessHandler((request, response, authentication) -> response.setStatus(204)))
             .build();
+    }
+
+    static UserDetails staffAccount(StaffAccountProperties account) {
+        String username = account.username().strip();
+        String hash = account.passwordHash();
+        if (username.isEmpty() || username.codePoints().anyMatch(Character::isISOControl)
+                || !BCRYPT.matcher(hash).matches()) {
+            throw new IllegalStateException("Set BACKOFFICE_USERNAME and a bcrypt BACKOFFICE_PASSWORD_HASH");
+        }
+
+        var authorities = new LinkedHashSet<String>();
+        authorities.add(StaffPermissions.STAFF);
+        for (String permission : Arrays.stream(account.permissions().split(","))
+            .map(String::strip)
+            .filter(value -> !value.isEmpty())
+            .toList()) {
+            if (!StaffPermissions.MANAGE.contains(permission)) {
+                throw new IllegalStateException("BACKOFFICE_PERMISSIONS contains an unknown permission");
+            }
+            authorities.add(permission);
+        }
+        return User.withUsername(username).password(hash).authorities(authorities.toArray(String[]::new)).build();
     }
 
     @Bean
