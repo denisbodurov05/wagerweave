@@ -504,19 +504,16 @@ em {
 }
 .backoffice-screens img {
   display: block;
+  width: 96%;
   height: auto;
   border: 1px solid #dcd4cb;
   border-radius: clamp(5px, 0.8vw, 10px);
   background: var(--background);
   box-shadow: 0 12px 28px #3927171a;
 }
-.backoffice-overview {
-  width: 96%;
-}
 .backoffice-rounds {
   position: relative;
   justify-self: end;
-  width: 70%;
   margin-top: calc(-1 * clamp(5px, 0.65vw, 10px));
 }
 .backoffice-preview figcaption {
@@ -561,9 +558,6 @@ em {
       'intro'
       'preview'
       'features' / minmax(0, 1fr);
-  }
-  .backoffice-rounds {
-    width: 80%;
   }
 }
 

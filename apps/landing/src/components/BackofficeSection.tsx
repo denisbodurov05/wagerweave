@@ -30,7 +30,6 @@ export function BackofficeSection() {
         <figure className="backoffice-preview">
           <div className="backoffice-screens">
             <img
-              className="backoffice-overview"
               src="/backoffice/overview.webp"
               width="1800"
               height="1118"
@@ -40,9 +39,9 @@ export function BackofficeSection() {
             <img
               className="backoffice-rounds"
               src="/backoffice/rounds.webp"
-              width="1350"
-              height="696"
-              alt="Rounds view with filters and a table of game rounds, wagers, payouts and settlement status"
+              width="1800"
+              height="1118"
+              alt="Backoffice Rounds view with its navigation sidebar, round lookup, filters, and settlement table"
               loading="lazy"
             />
           </div>
