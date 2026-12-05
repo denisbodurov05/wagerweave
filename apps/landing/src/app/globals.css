@@ -470,6 +470,103 @@ em {
   text-underline-offset: 4px;
 }
 
+.backoffice-section {
+  padding-block: clamp(40px, 6vw, 88px);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.backoffice-layout {
+  display: grid;
+  grid-template:
+    'intro preview' auto
+    'features preview' 1fr / minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 24px clamp(28px, 4vw, 60px);
+}
+.backoffice-intro {
+  grid-area: intro;
+}
+.backoffice-intro p {
+  margin-top: 12px;
+  color: var(--muted);
+}
+.backoffice-preview {
+  grid-area: preview;
+  min-width: 0;
+  margin: 0;
+}
+.backoffice-screens {
+  display: grid;
+  padding: clamp(9px, 1.8vw, 24px);
+  border: 1px solid #ecdfd2;
+  border-radius: clamp(12px, 1.6vw, 22px);
+  background: linear-gradient(140deg, #f8eadd, #f2ede7 68%);
+}
+.backoffice-screens img {
+  display: block;
+  height: auto;
+  border: 1px solid #dcd4cb;
+  border-radius: clamp(5px, 0.8vw, 10px);
+  background: var(--background);
+  box-shadow: 0 12px 28px #3927171a;
+}
+.backoffice-overview {
+  width: 96%;
+}
+.backoffice-rounds {
+  position: relative;
+  justify-self: end;
+  width: 70%;
+  margin-top: calc(-1 * clamp(5px, 0.65vw, 10px));
+}
+.backoffice-preview figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.backoffice-features {
+  grid-area: features;
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.backoffice-features li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.backoffice-features svg {
+  margin-top: 1px;
+  color: var(--accent);
+}
+.backoffice-features h3 {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.backoffice-features p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .backoffice-layout {
+    grid-template:
+      'intro'
+      'preview'
+      'features' / minmax(0, 1fr);
+  }
+  .backoffice-rounds {
+    width: 80%;
+  }
+}
+
 .contact-section {
   text-align: center;
   padding-block: clamp(36px, 5vw, 66px);
