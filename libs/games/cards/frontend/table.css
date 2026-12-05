@@ -423,8 +423,30 @@
   .card-game {
     --card-width: clamp(46px, min(15vw, 12vh), 71px);
   }
+  .card-game-header {
+    flex: none;
+    min-height: 44px;
+    gap: 8px;
+  }
+  .card-game-title,
+  .card-game-tools {
+    gap: 6px;
+  }
+  .card-game-title > span {
+    width: 26px;
+    height: 32px;
+    font-size: 19px;
+  }
+  .card-game-title h1 {
+    font-size: clamp(24px, 7vw, 31px);
+  }
   .card-game-balance {
     padding-inline: 8px;
+    font-size: 13px;
+  }
+  .card-game-tools .card-rules-button {
+    width: 44px;
+    min-height: 44px;
   }
   .card-game-felt {
     padding-inline: 4%;

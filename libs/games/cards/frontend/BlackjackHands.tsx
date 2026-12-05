@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from 'react';
+import type { RefObject } from 'react';
 import { Result, type Snapshot } from '@wagerweave/contracts/cards';
 import { BetSpot, type TableChip } from './BettingChips';
 import {
@@ -45,7 +45,7 @@ function CardRow({
   const cards = hands[seat] ?? [];
   const slots = Math.max(2, cardCount ?? cards.length);
   return (
-    <div className="card-hand" style={{ '--blackjack-card-count': slots } as CSSProperties}>
+    <div className="card-hand">
       {Array.from({ length: showPlaceholders || cards.length ? slots : 0 }, (_, index) => (
         <PlayingCard
           key={index}
