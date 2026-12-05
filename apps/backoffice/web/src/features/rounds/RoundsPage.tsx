@@ -66,7 +66,7 @@ export function RoundsPage({
       <OperatorScope
         initialOperator={initialOperator}
         filters={
-          <form className="filters" aria-label="Round filters" onSubmit={apply}>
+          <form className="filters round-filters" aria-label="Round filters" onSubmit={apply}>
             <GameFilter name="game" defaultValue={filters.game} />
             <label>
               Player reference

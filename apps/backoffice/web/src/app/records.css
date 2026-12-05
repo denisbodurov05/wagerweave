@@ -228,6 +228,10 @@ td pre {
 .scope-toolbar .filters {
   margin: 0;
 }
+.scope-toolbar > .round-filters {
+  flex: 1 1 31rem;
+  min-width: 0;
+}
 .table-frame .row-actions {
   gap: 0.4rem;
 }
@@ -323,6 +327,9 @@ td pre {
 
 @media (max-width: 450px) {
   .scope-toolbar > .select-field {
+    max-width: none;
+  }
+  .round-filters > :is(label, .select-field) {
     max-width: none;
   }
   .metrics dt {
