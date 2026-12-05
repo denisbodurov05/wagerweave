@@ -23,7 +23,9 @@ export function GamePlayer({
   const theme = fixedTheme ?? selectedTheme;
   const canChooseTheme = game === 'tumble' && !fixedTheme;
   const player = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
+  const openButton = useRef<HTMLAnchorElement>(null);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const nativeFullscreen = useRef(false);
   const url = new URL(gameUrl, 'https://wagerweave.invalid');
@@ -41,18 +43,50 @@ export function GamePlayer({
   }, []);
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || !player.current) return;
+    const gameOrigin = new URL(demoUrl, window.location.href).origin;
+    const inertSiblings: HTMLElement[] = [];
+    for (
+      let branch: HTMLElement | null = player.current;
+      branch?.parentElement && branch !== document.body;
+      branch = branch.parentElement
+    ) {
+      for (const sibling of branch.parentElement.children) {
+        if (sibling !== branch && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          inertSiblings.push(sibling);
+        }
+      }
+    }
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.fullscreenElement) setExpanded(false);
+    fullscreenButton.current?.focus();
+    const exitFallback = () => {
+      if (document.fullscreenElement) return;
+      setExpanded(false);
+      fullscreenButton.current?.focus();
     };
-    document.addEventListener('keydown', close);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') exitFallback();
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (
+        event.origin === gameOrigin &&
+        event.source === frame.current?.contentWindow &&
+        event.data === 'wagerweave:demo-escape'
+      ) {
+        exitFallback();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('message', onMessage);
     return () => {
       document.body.style.overflow = originalOverflow;
-      document.removeEventListener('keydown', close);
+      for (const sibling of inertSiblings) sibling.inert = false;
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('message', onMessage);
     };
-  }, [expanded]);
+  }, [expanded, demoUrl]);
 
   useEffect(() => {
     const syncFullscreen = () => {
@@ -117,7 +151,17 @@ export function GamePlayer({
       <div
         ref={player}
         className={`game-player${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
+        role={expanded ? 'dialog' : undefined}
+        aria-modal={expanded || undefined}
+        aria-label={expanded ? `${name} demo` : undefined}
       >
+        {expanded && (
+          <span
+            className="player-focus-guard"
+            tabIndex={0}
+            onFocus={() => frame.current?.focus()}
+          />
+        )}
         <div className="player-toolbar">
           <span>
             <span className="status-dot" /> {name}
@@ -127,6 +171,7 @@ export function GamePlayer({
             {playing && (
               <>
                 <a
+                  ref={openButton}
                   className="icon-button"
                   href={demoUrl}
                   target="_blank"
@@ -162,6 +207,7 @@ export function GamePlayer({
             <>
               <iframe
                 key={demoUrl}
+                ref={frame}
                 src={demoUrl}
                 title={`${name}${canChooseTheme ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
                 allow="autoplay; fullscreen"
@@ -193,6 +239,13 @@ export function GamePlayer({
             </>
           )}
         </div>
+        {expanded && (
+          <span
+            className="player-focus-guard"
+            tabIndex={0}
+            onFocus={() => openButton.current?.focus()}
+          />
+        )}
       </div>
       <p className="demo-disclaimer">
         Demos use virtual credits and do not offer real-money wagering or prizes.

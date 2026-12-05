@@ -164,6 +164,41 @@ test('season selection reloads the demo and fullscreen retains exit controls', a
   await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeVisible();
 });
 
+test('fullscreen fallback keeps focus in the player and accepts Escape from the demo', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLElement.prototype.requestFullscreen = () => Promise.reject(new Error('Unavailable'));
+  });
+  await page.route(
+    (url) => url.searchParams.has('game'),
+    (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<button>Bet</button><script>
+          document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') parent.postMessage('wagerweave:demo-escape', '*');
+          });
+        </script>`,
+      }),
+  );
+  await page.goto('/games/mines');
+  await page.getByRole('button', { name: 'Play demo', exact: true }).click();
+  await page.getByRole('button', { name: 'Enter fullscreen' }).press('Enter');
+  const player = page.getByRole('dialog', { name: 'Casino Mines demo' });
+  await expect(player.getByRole('button', { name: 'Exit fullscreen' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  expect(await player.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+
+  await page.evaluate(() => window.postMessage('wagerweave:demo-escape', window.location.origin));
+  const bet = page.frameLocator('iframe').getByRole('button', { name: 'Bet' });
+  await bet.press('Escape');
+  await expect(player).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Enter fullscreen' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Back to the collection' })).toBeVisible();
+});
+
 test('the featured banner fills a wide viewport at its height cap', async ({ page }) => {
   await page.setViewportSize({ width: 2200, height: 1100 });
   await page.goto('/');

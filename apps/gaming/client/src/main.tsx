@@ -9,6 +9,17 @@ import { openSandbox } from '@wagerweave/client-common/sandbox';
 import './style.css';
 
 const query = new URLSearchParams(window.location.search);
+if (query.get('demo') === '1' && window.parent !== window) {
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !document.querySelector('dialog[open]')
+    ) {
+      window.parent.postMessage('wagerweave:demo-escape', '*');
+    }
+  });
+}
 const skinName = query.get('skin') ?? 'tropical-treats';
 const root = createRoot(document.getElementById('root')!);
 
