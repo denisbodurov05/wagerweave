@@ -143,17 +143,25 @@ export function usePlinkoRounds({
       let expectedOptions: Selection | undefined = dropOptions;
       try {
         if (sandbox) {
-          const round = recover
+          const { round, balanceMinor } = recover
             ? await sandbox.resume()
-            : await sandbox.spin({ mode: GameMode.NORMAL, bet, plinkoOptions: dropOptions });
+            : {
+                round: await sandbox.spin({
+                  mode: GameMode.NORMAL,
+                  bet,
+                  plinkoOptions: dropOptions,
+                }),
+                balanceMinor: undefined,
+              };
+          const latestBalance = balanceMinor ?? round.balanceAfterMinor;
           const status = round.summary?.status;
           if (status === RoundStatus.PENDING) {
-            if (round.balanceAfterMinor !== undefined) setBalance(round.balanceAfterMinor);
+            if (latestBalance !== undefined) setBalance(latestBalance);
             setError('The round is pending. Check its status shortly.');
             stopAuto('Auto Bet stopped while the round settles.');
             return;
           }
-          nextBalance = round.balanceAfterMinor ?? balance;
+          nextBalance = latestBalance ?? balance;
           if (status !== RoundStatus.SETTLED || round.summary?.game !== 'plinko') {
             setBalance(nextBalance);
             stopAuto('Auto Bet stopped.');

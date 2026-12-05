@@ -109,7 +109,7 @@ function account(token: string, session: Session & { offer: Offer }) {
     return round;
   }
 
-  async function submit(intent: Intent): Promise<Round> {
+  async function submit(intent: Intent): Promise<Round | undefined> {
     try {
       const { blackjackWagers, ...request } = intent;
       const response = await api.spin(
@@ -125,7 +125,7 @@ function account(token: string, session: Session & { offer: Offer }) {
         },
         options,
       );
-      return observe(response.round);
+      return response.round;
     } catch (error) {
       if (
         error instanceof ConnectError &&
@@ -176,18 +176,24 @@ function account(token: string, session: Session & { offer: Offer }) {
         blackjackWagers: request.blackjackWagers,
       };
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
-      return submit(intent);
+      return observe(await submit(intent));
     },
     moveMines: async (move: Pick<MoveRequest, 'roundId' | 'version' | 'action'>) =>
       observe((await api.moveMines({ move }, options)).round),
     moveCards: async (move: Pick<CardMove, 'roundId' | 'version' | 'action'>) =>
       observe((await api.moveCards({ move }, options)).round),
     resume: async () => {
-      if (pendingRoundId)
-        return observe((await api.getRound({ roundId: pendingRoundId }, options)).round);
-      const intent = storedIntent();
-      if (!intent) throw new Error('There is no pending round to check.');
-      return submit(intent);
+      let round: Round | undefined;
+      if (pendingRoundId) {
+        round = (await api.getRound({ roundId: pendingRoundId }, options)).round;
+      } else {
+        const intent = storedIntent();
+        if (!intent) throw new Error('There is no pending round to check.');
+        round = await submit(intent);
+      }
+      const { session: current } = await api.getSession({}, options);
+      if (!current) throw new Error('Could not verify the current wallet balance.');
+      return { round: observe(round), balanceMinor: current.balanceMinor };
     },
     history: (beforeRoundId: string, signal?: AbortSignal) =>
       api.listRounds({ beforeRoundId }, { ...options, signal }),

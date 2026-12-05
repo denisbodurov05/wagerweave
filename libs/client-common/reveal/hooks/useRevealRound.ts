@@ -112,14 +112,14 @@ export function useRevealRound(
     return snapshot;
   }
 
-  function acceptSandbox(result: Round) {
+  function acceptSandbox(result: Round, balanceMinor = result.balanceAfterMinor) {
     if (result.summary?.game !== (variant === Variant.SPIRE ? 'spire' : 'mines')) {
       throw new ConnectError(
         'Finish the pending wager in its original game.',
         Code.FailedPrecondition,
       );
     }
-    if (result.balanceAfterMinor !== undefined) setBalance(result.balanceAfterMinor);
+    if (balanceMinor !== undefined) setBalance(balanceMinor);
     const status = result.summary?.status;
     if (result.mines) setRound(result.mines);
     if (status === RoundStatus.REJECTED) setError('The wallet declined this wager.');
@@ -194,7 +194,8 @@ export function useRevealRound(
   function check() {
     void run(async () => {
       if (sandbox) {
-        acceptSandbox(await sandbox.resume());
+        const { round, balanceMinor } = await sandbox.resume();
+        acceptSandbox(round, balanceMinor);
         return;
       }
       const wallet = readDemo(variant);

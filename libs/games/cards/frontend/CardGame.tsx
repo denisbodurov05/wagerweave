@@ -43,14 +43,14 @@ function wait(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
-function sandboxUpdate(round: Round, game: Game): Update {
+function sandboxUpdate(round: Round, game: Game, balance = round.balanceAfterMinor): Update {
   if (round.summary?.game !== game) {
     throw new Error('Open the original game from your operator to finish your pending round.');
   }
   const pending = round.summary.status === RoundStatus.PENDING;
   return {
     round: round.cards,
-    balance: round.balanceAfterMinor,
+    balance,
     check: pending && round.cards?.result !== Result.ACTIVE,
     note:
       round.summary.status === RoundStatus.REJECTED
@@ -297,10 +297,11 @@ export function CardGame({ game, sandbox }: { game: Game; sandbox: SandboxAccoun
   }
 
   function resume() {
-    void run(
-      async () => (sandbox ? sandboxUpdate(await sandbox.resume(), game) : demo!.resume()),
-      false,
-    );
+    void run(async () => {
+      if (!sandbox) return demo!.resume();
+      const { round, balanceMinor } = await sandbox.resume();
+      return sandboxUpdate(round, game, balanceMinor);
+    }, false);
   }
 
   const status = check
