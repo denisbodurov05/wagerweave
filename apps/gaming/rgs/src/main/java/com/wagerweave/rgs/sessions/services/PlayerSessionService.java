@@ -60,6 +60,7 @@ class PlayerSessionService implements PlayerSessions {
         String token = Tokens.issue();
         OffsetDateTime expires = transactions.execute(transaction -> {
             var offer = offers.activeOffer(operator, request.getOfferKey())
+                .or(() -> sessions.recoverableOffer(operator, request.getOfferKey(), reference))
                 .orElseThrow(() -> Status.NOT_FOUND.withDescription("enabled offer not found").asRuntimeException());
             limits.requireLaunch(operator, offer.id(), offers.revision(operator, offer.id(), offer.number()).getGame(),
                     reference);
