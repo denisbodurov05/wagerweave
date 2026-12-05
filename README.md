@@ -1,6 +1,49 @@
-# Wagerweave
+<h1 align="center">
+  <img src="docs/assets/wagerweave-readme-logo.png" alt="Wagerweave" width="380" />
+</h1>
 
-Nx monorepo for Tumble, Plinko, Casino Mines, Moon Spire, Blackjack, and HiLo, with Go engines and a Spring Boot RGS. The React/PixiJS client uses gRPC-Web. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
+Nx monorepo for Tumble, Plinko, Casino Mines, Moon Spire, Blackjack, and HiLo. It contains a React/PixiJS game client, a Spring Boot Remote Game Server (RGS), and an independent Go engine for each game. The runtime supports a standalone demo and a PostgreSQL sandbox with virtual credits.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Landing["Landing site"] -->|Demo links| Client["Game client"]
+    Client -->|gRPC-Web via /rpc| RGS["Remote Game Server"]
+    RGS -->|Native gRPC| Engines["Game engines"]
+    Backoffice["Backoffice web"] -->|HTTP via /api/backoffice| StaffAPI["Backoffice API"]
+    StaffAPI -->|Internal REST| RGS
+    RGS -->|Sandbox data| Database[("PostgreSQL")]
+```
+
+The RGS manages player sessions, operator offers, wallet transactions, and round settlement. Game engines resolve gameplay and return outcomes to the RGS. Backoffice uses the RGS operations API to manage offers, promotions, and limits and to inspect rounds and transactions. See [Architecture](docs/architecture.md) for the application boundaries and round flow.
+
+## Application structure
+
+```text
+apps/
+├── backoffice/
+│   ├── api/                 Spring Boot Modulith for staff operations
+│   └── web/                 Next.js staff console
+├── gaming/
+│   ├── client/              React/PixiJS game client
+│   ├── engines/             One Go service per game
+│   │   ├── blackjack/
+│   │   ├── hilo/
+│   │   ├── mines/
+│   │   ├── plinko/
+│   │   ├── spire/
+│   │   └── tumble/
+│   └── rgs/                 Spring Boot RGS and PostgreSQL migrations
+├── landing/                 Next.js studio site and demo catalogue
+└── tooling/
+    ├── math/                Go simulator and RTP reporting
+    └── operator-sandbox/    React QA lobby for operator launches
+```
+
+Shared [Protobuf contracts](libs/contracts), [game math and frontends](libs/games), and [engine](libs/engine-common) and [client](libs/client-common) libraries live under `libs/`. The [mock operator](stubs/operator) simulates launches and wallet transactions. [Infrastructure](infra) contains the Docker and K3s deployment files.
+
+Tumble's rules screen uses the exported paytable, version, and RTP target. The engine owns the private weight profile. See [Skin Configuration](docs/skins.md) and [Production Readiness](docs/production-readiness.md).
 
 ## Run Locally
 
@@ -70,33 +113,6 @@ npx nx affected -t lint typecheck test --base=origin/main --head=HEAD
 npx nx affected -t build --base=origin/main --head=HEAD
 ```
 
-## Structure
-
-| Location                        | Owns                                                             |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `apps/gaming/client`            | Browser entry point and Vite configuration                       |
-| `apps/landing`                  | Public Next.js website, game catalogue, and playable demos       |
-| `apps/backoffice/web`           | Staff console for offers, rounds, replays, and audit history     |
-| `apps/backoffice/api`           | Spring Boot staff API, sessions, and permissions                 |
-| `apps/tooling/operator-sandbox` | Local React QA lobby for mock-operator launches                  |
-| `apps/gaming/rgs`               | Spring Boot RGS, PostgreSQL migrations, and integration tests    |
-| `apps/gaming/engines/`          | Independent Go RPC services for all six games                    |
-| `apps/tooling/math`             | Simulation CLI and reporting                                     |
-| `libs/games/tumble/math`        | The single authoritative rules implementation and frozen profile |
-| `libs/games/tumble/frontend`    | Tumble state, playback, rendering, dialogs, seasonal skins       |
-| `libs/games/plinko`             | Plinko math profile and animated pegboard                        |
-| `libs/games/mines`              | Casino Mines client, grid rules, math, and tests                 |
-| `libs/games/spire`              | Moon Spire client, tower rules, math, and tests                  |
-| `libs/client-common`            | Browser sessions, RPC, shared UI, animations, skins, and audio   |
-| `libs/engine-common`            | Shared engine randomness, credentials, storage, and RPC handling |
-| `libs/contracts`                | Versioned Protobuf schema and generated bindings                 |
-| `stubs/operator`                | Local mock operator for player launches and wallet scenarios     |
-| `infra`                         | Local container setup and deployment build definitions           |
-
-Crash remains a placeholder. Original sibling repositories were not changed or imported as nested Git repositories. No frontend code imports the private Tumble weight profile: the build exports only the public paytable, version, and RTP target to the rules screen.
-
-See [Architecture](docs/architecture.md), [Skin Configuration](docs/skins.md), and [Production Readiness](docs/production-readiness.md).
-
 ## Container Demo
 
 ```sh
@@ -113,4 +129,8 @@ Use the [RGS sandbox](docs/rgs-sandbox.md) to play with persistent round and wal
 
 ## K3s deployment
 
-The K3s chart runs the sandbox with PostgreSQL and configurable ingress hostnames for the landing site, game client, and Backoffice. Build the images and deploy using the kubeconfig and environment variables described in the [K3s guide](infra/k3s/README.md).
+The K3s chart runs the sandbox with PostgreSQL and configurable ingress hostnames. [Build images](.github/workflows/build-images.yml) publishes containers to GHCR. [Release to K3s](.github/workflows/release.yml) deploys the full stack or an individual module by image digest. See the [K3s guide](infra/k3s/README.md) for environment settings and release steps.
+
+## AI use
+
+I use AI to help implement, debug, test, and document Wagerweave. I made the core technical decisions, including the technology stack, the architecture of the game engines and RGS, and the monorepo structure.
