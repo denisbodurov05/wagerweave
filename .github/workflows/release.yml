@@ -1,0 +1,134 @@
+name: Release to K3s
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Deployment environment
+        type: environment
+        default: development
+        required: true
+      module:
+        description: Module to release
+        type: choice
+        default: all
+        options:
+          - all
+          - landing
+          - client
+          - backoffice
+          - rgs
+          - engines
+          - tumble-engine
+          - plinko-engine
+          - mines-engine
+          - spire-engine
+          - blackjack-engine
+          - hilo-engine
+      image_tag:
+        description: Release tag from the Build images run
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-k3s-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sign in to GHCR
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Deploy over the private Kubernetes connection
+        env:
+          MODULE: ${{ inputs.module }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          IMAGE_PREFIX: ${{ vars.IMAGE_PREFIX }}
+          IMAGE_PULL_SECRET: ${{ vars.IMAGE_PULL_SECRET || 'wagerweave-registry' }}
+          GHCR_USERNAME: ${{ vars.GHCR_USERNAME || github.repository_owner }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          DEPLOY_SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
+          DEPLOY_SSH_USER: ${{ vars.DEPLOY_SSH_USER || 'wagerweave-deploy' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+          KUBE_NAMESPACE: ${{ vars.KUBE_NAMESPACE || 'wagerweave' }}
+          KUBE_CREATE_NAMESPACE: 'false'
+          APP_SECRET_NAME: ${{ vars.APP_SECRET_NAME || 'wagerweave-secrets' }}
+          LANDING_HOST: ${{ vars.LANDING_HOST }}
+          GAMES_HOST: ${{ vars.GAMES_HOST }}
+          BACKOFFICE_HOST: ${{ vars.BACKOFFICE_HOST }}
+          INGRESS_BACKOFFICE_ENABLED: ${{ vars.INGRESS_BACKOFFICE_ENABLED || 'false' }}
+          INGRESS_CLASS: ${{ vars.INGRESS_CLASS }}
+          INGRESS_TLS_SECRET: ${{ vars.INGRESS_TLS_SECRET }}
+          CERT_MANAGER_CLUSTER_ISSUER: ${{ vars.CERT_MANAGER_CLUSTER_ISSUER }}
+          POSTGRES_STORAGE_CLASS: ${{ vars.POSTGRES_STORAGE_CLASS }}
+          POSTGRES_STORAGE_SIZE: ${{ vars.POSTGRES_STORAGE_SIZE }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          TUMBLE_ENGINE_TOKEN: ${{ secrets.TUMBLE_ENGINE_TOKEN }}
+          PLINKO_ENGINE_TOKEN: ${{ secrets.PLINKO_ENGINE_TOKEN }}
+          MINES_ENGINE_TOKEN: ${{ secrets.MINES_ENGINE_TOKEN }}
+          SPIRE_ENGINE_TOKEN: ${{ secrets.SPIRE_ENGINE_TOKEN }}
+          BLACKJACK_ENGINE_TOKEN: ${{ secrets.BLACKJACK_ENGINE_TOKEN }}
+          HILO_ENGINE_TOKEN: ${{ secrets.HILO_ENGINE_TOKEN }}
+          BACKOFFICE_RGS_TOKEN: ${{ secrets.BACKOFFICE_RGS_TOKEN }}
+          BACKOFFICE_PASSWORD_HASH: ${{ secrets.BACKOFFICE_PASSWORD_HASH }}
+          BACKOFFICE_USERNAME: ${{ vars.BACKOFFICE_USERNAME }}
+          BACKOFFICE_PERMISSIONS: ${{ vars.BACKOFFICE_PERMISSIONS }}
+        run: |
+          : "${DEPLOY_SSH_HOST:?Set DEPLOY_SSH_HOST in the release environment}"
+          : "${DEPLOY_SSH_KNOWN_HOSTS:?Set the verified SSH host key in DEPLOY_SSH_KNOWN_HOSTS}"
+          : "${DEPLOY_SSH_KEY:?Set the deployment SSH key secret}"
+          : "${KUBE_CONFIG:?Set the namespace-scoped kubeconfig secret}"
+          export IMAGE_PREFIX="${IMAGE_PREFIX:-ghcr.io/${GITHUB_REPOSITORY,,}}"
+
+          umask 077
+          connection="$(mktemp -d "$RUNNER_TEMP/wagerweave.XXXXXXXX")"
+          destination="$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST"
+          cleanup() {
+            ssh -F /dev/null -S "$connection/socket" -O exit "$destination" 2>/dev/null || true
+            rm -f -- "$connection/socket" "$connection/key" "$connection/known_hosts" "$connection/kubeconfig"
+            rmdir -- "$connection"
+          }
+          trap cleanup EXIT
+
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$connection/key"
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$connection/known_hosts"
+          printf '%s\n' "$KUBE_CONFIG" > "$connection/kubeconfig"
+          unset DEPLOY_SSH_KEY KUBE_CONFIG
+          export KUBECONFIG="$connection/kubeconfig"
+          if [[ $(kubectl config view --minify --output 'jsonpath={.clusters[0].cluster.server}') != https://127.0.0.1:6443 ]]; then
+            printf 'The deployment kubeconfig must point to the loopback SSH tunnel.\n' >&2
+            exit 1
+          fi
+
+          ssh -F /dev/null -M -S "$connection/socket" -fNT -i "$connection/key" \
+            -o "UserKnownHostsFile=$connection/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=20 \
+            -L 127.0.0.1:6443:127.0.0.1:6443 "$destination"
+
+          if [[ $MODULE == all ]]; then
+            if [[ $INGRESS_BACKOFFICE_ENABLED == true && -z $INGRESS_TLS_SECRET ]]; then
+              printf 'Set INGRESS_TLS_SECRET before publishing Backoffice ingress.\n' >&2
+              exit 1
+            fi
+            bash infra/k3s/prepare-secrets.sh
+          fi
+          bash infra/k3s/release.sh "$MODULE"
+          kubectl --namespace "$KUBE_NAMESPACE" get deployments,statefulsets,pods

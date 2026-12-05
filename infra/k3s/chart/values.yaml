@@ -2,12 +2,16 @@ images:
   prefix: ''
   tag: ''
   pullSecret: ''
+  digests: {}
+
+releaseChart: ''
 
 ingress:
   className: traefik
   landingHost: ''
   gamesHost: ''
   backofficeHost: ''
+  backofficeEnabled: true
   tlsSecret: ''
   clusterIssuer: ''
 

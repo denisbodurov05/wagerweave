@@ -91,7 +91,7 @@ jobs:
           INGRESS_TLS_SECRET: wagerweave-ci-tls
           CERT_MANAGER_CLUSTER_ISSUER: wagerweave-ci
         run: |
-          if git diff --quiet "$NX_BASE" "$NX_HEAD" -- infra/k3s infra/deploy .github/workflows/ci.yml; then
+          if git diff --quiet "$NX_BASE" "$NX_HEAD" -- infra/k3s infra/deploy .github/workflows; then
             exit 0
           fi
           bash infra/k3s/deploy.sh lint

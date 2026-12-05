@@ -11,7 +11,11 @@ variable "IMAGE_PLATFORMS" {
 }
 
 group "default" {
-  targets = ["landing", "client", "backoffice-web", "backoffice-api", "rgs", "engines"]
+  targets = ["landing", "client", "backoffice", "rgs", "engines"]
+}
+
+group "backoffice" {
+  targets = ["backoffice-web", "backoffice-api"]
 }
 
 target "_app" {

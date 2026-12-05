@@ -2,7 +2,33 @@
 
 The chart runs the virtual-credit sandbox and public demos on K3s. It installs PostgreSQL on a persistent volume, runs the database migrations before starting the RGS, and deploys the six engines, landing site, game client, and Backoffice. A NetworkPolicy restricts inbound connections to the internal services to pods in this release.
 
-Use the DevOps repo's `bootstrap.sh --web` for Traefik and ServiceLB. Point the three DNS records at the server and allow TCP 80 and 443. Run the deployment commands with Helm, kubectl, and a kubeconfig that can reach the cluster, such as from the server or through SSH. [K3s ingress documentation](https://docs.k3s.io/networking/networking-services)
+Use the DevOps repo's `bootstrap.sh --web` for Traefik and ServiceLB. Point the published hostnames at the server and allow TCP 80 and 443. Run the deployment commands with Helm, kubectl, and a kubeconfig that can reach the cluster through SSH or from the server. [K3s ingress documentation](https://docs.k3s.io/networking/networking-services)
+
+## Release from GitHub Actions
+
+1. Run **Build images** from the default branch. Select `all` for the first deployment, or select `landing`, `client`, `backoffice`, `rgs`, `engines`, or one named engine. Use `linux/amd64` for the Netcup development VPS. The run summary reports the published tag to release.
+2. Run **Release to K3s** from the default branch. Select the environment and module, then enter that tag. Use `all` for the first release and for changes to the chart, registry prefix, or ingress settings.
+
+Each release resolves the chosen images to registry digests before applying Helm. `backoffice` releases both the web and API images. `rgs` uses the same digest for the API and its migration init container. A module release reuses the installed chart values and updates only its image digests. Helm waits for readiness and rolls back a failed upgrade. Keep RGS database migrations compatible with the versions still running during a release.
+
+### Prepare a GitHub environment
+
+Create the namespace on the target cluster and apply [the deployment account and role](deployer.yaml) there. Give the workflow a kubeconfig for that account with the cluster CA and server URL `https://127.0.0.1:6443`. Create a dedicated SSH login whose deployment key only forwards TCP to `127.0.0.1:6443` on the server.
+
+| Setting                  | GitHub environment entry                                  |
+| ------------------------ | --------------------------------------------------------- |
+| `KUBE_CONFIG`            | Secret containing the namespace-scoped kubeconfig YAML    |
+| `DEPLOY_SSH_KEY`         | Secret containing the dedicated SSH private key           |
+| `DEPLOY_SSH_HOST`        | VPS address on SSH port 22                                |
+| `DEPLOY_SSH_USER`        | SSH login, defaults to `wagerweave-deploy`                |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Verified SSH host key in OpenSSH known-hosts format       |
+| `GHCR_READ_TOKEN`        | Secret holding a classic PAT with `read:packages`         |
+| `GHCR_USERNAME`          | Account holding the PAT, defaults to the repository owner |
+| `IMAGE_PULL_SECRET`      | Pull Secret name, defaults to `wagerweave-registry`       |
+
+The build publishes to `ghcr.io/<owner>/<repo>` by default. To use a different GHCR prefix, set `IMAGE_PREFIX` in both the repository variables for builds and the GitHub environment variables for releases. The workflow can use a pre-provisioned pull Secret in place of `GHCR_READ_TOKEN`.
+
+The first full release provisions the application Secret from the password and token secrets below. Set `BACKOFFICE_USERNAME` and `BACKOFFICE_PERMISSIONS` as environment variables. Later releases reuse that Secret. The development workflow defaults to private Backoffice access. Set `INGRESS_BACKOFFICE_ENABLED=true` and configure TLS when publishing the Backoffice hostname.
 
 ## Set the environment
 
@@ -13,13 +39,14 @@ Copy [the environment example](.env.example) to `.env.k3s` in the repo root, set
 | `LANDING_HOST`                   | Hostname for the studio site                                    |
 | `GAMES_HOST`                     | Hostname for the game client and its public RPC proxy           |
 | `BACKOFFICE_HOST`                | Hostname for the Backoffice web app                             |
-| `INGRESS_TLS_SECRET`             | TLS Secret covering all three hostnames                         |
+| `INGRESS_BACKOFFICE_ENABLED`     | Whether to publish Backoffice ingress                           |
+| `INGRESS_TLS_SECRET`             | TLS Secret covering the published hostnames                     |
 | `CERT_MANAGER_CLUSTER_ISSUER`    | Existing cert-manager ClusterIssuer that provisions that Secret |
 | `IMAGE_PREFIX`, `IMAGE_TAG`      | Registry prefix and tag shared by all application images        |
 | `IMAGE_PLATFORMS`                | Platforms to build, such as `linux/arm64` for an Ampere node    |
 | `KUBE_NAMESPACE`, `KUBE_CONTEXT` | Namespace and optional kubeconfig context for Helm              |
 
-Use hostnames such as `games.wagerweave.example.com` without a scheme or path. The landing app redirects demo requests to the configured games hostname, so the same images can move between environments. With `INGRESS_TLS_SECRET` set, the chart uses HTTPS for demo URLs and enables secure Backoffice session cookies. Supply a TLS Secret in the namespace or set `CERT_MANAGER_CLUSTER_ISSUER` to an existing issuer. Leave both variables empty for a local HTTP environment. [cert-manager Ingress configuration](https://cert-manager.io/docs/usage/ingress/)
+Use hostnames such as `games.wagerweave.example.com` without a scheme or path. The landing app redirects demo requests to the configured games hostname, so the same images can move between environments. With `INGRESS_TLS_SECRET` set, the chart uses HTTPS for demo URLs and enables secure cookies on the published Backoffice ingress. Supply a TLS Secret in the namespace or set `CERT_MANAGER_CLUSTER_ISSUER` to an existing issuer. Leave both variables empty for a local HTTP environment. [cert-manager Ingress configuration](https://cert-manager.io/docs/usage/ingress/)
 
 ## Prepare images and secrets
 

@@ -2,15 +2,19 @@
 {{- $routes := list
   (dict "host" $ingress.landingHost "service" "landing" "port" 8080)
   (dict "host" $ingress.gamesHost "service" "client" "port" 8080)
-  (dict "host" $ingress.backofficeHost "service" "backoffice-web" "port" 3001)
 -}}
+{{- if $ingress.backofficeEnabled }}
+  {{- $routes = append $routes (dict "host" $ingress.backofficeHost "service" "backoffice-web" "port" 3001) }}
+{{- end }}
+{{- $hosts := list }}
 {{- range $routes }}
   {{- if not (regexMatch "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" .host) }}
     {{- fail (printf "Set a DNS hostname for the %s ingress" .service) }}
   {{- end }}
+  {{- $hosts = append $hosts .host }}
 {{- end }}
-{{- if ne (len (uniq (list $ingress.landingHost $ingress.gamesHost $ingress.backofficeHost))) (len $routes) }}
-  {{- fail "The landing, games, and Backoffice hostnames must be distinct" }}
+{{- if ne (len (uniq $hosts)) (len $routes) }}
+  {{- fail "Ingress hostnames must be distinct" }}
 {{- end }}
 {{- if and $ingress.clusterIssuer (not $ingress.tlsSecret) }}
   {{- fail "A cert-manager ClusterIssuer requires an ingress TLS secret name" }}
