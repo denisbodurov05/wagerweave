@@ -11,6 +11,19 @@ const compactUsd = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
+function rtpTicks(samples: Sample[]) {
+  const values = samples.flatMap(({ rtp }) => (rtp === null ? [] : [rtp]));
+  const low = Math.min(100, ...values);
+  const high = Math.max(100, ...values);
+  const interval = Math.max(5, Math.ceil((high - low + 4) / 20) * 5);
+  const bottom = Math.max(0, Math.floor((low - 2) / interval) * interval);
+  const top = Math.ceil((high + 2) / interval) * interval;
+  return Array.from(
+    { length: (top - bottom) / interval + 1 },
+    (_, index) => top - index * interval,
+  );
+}
+
 export function PerformanceChart({
   metric,
   samples,
@@ -21,13 +34,18 @@ export function PerformanceChart({
   const [active, setActive] = useState<number>();
   const id = useId();
   const isRtp = metric === 'rtp';
-  const max = isRtp
-    ? Math.max(100, Math.ceil(Math.max(...samples.map((point) => point.rtp ?? 0)) / 100) * 100)
-    : Math.max(100, ...samples.flatMap((point) => [Number(point.wagered), Number(point.paid)]));
+  const volumePeak = Math.max(
+    100,
+    ...samples.flatMap((point) => [Number(point.wagered), Number(point.paid)]),
+  );
+  const ticks = isRtp
+    ? rtpTicks(samples)
+    : [1, 0.75, 0.5, 0.25, 0].map((fraction) => fraction * volumePeak);
+  const max = ticks[0];
+  const min = ticks[ticks.length - 1];
   const step = width / samples.length;
   const x = (index: number) => index * step + step / 2;
-  const y = (value: number) => height - 4 - (value / max) * (height - 8);
-  const grid = [1, 0.75, 0.5, 0.25, 0];
+  const y = (value: number) => height - 6 - ((value - min) / (max - min)) * (height - 12);
   const recent = samples.findLastIndex((point) => point.rounds > 0);
   const selected = samples[active ?? recent];
   const dates = [samples[0], samples[Math.floor(samples.length / 2)], samples.at(-1)];
@@ -54,10 +72,8 @@ export function PerformanceChart({
       </header>
       <div className="chart-plot">
         <div className="chart-scale" aria-hidden="true">
-          {grid.map((fraction) => (
-            <span key={fraction}>
-              {isRtp ? `${fraction * max}%` : compactUsd.format((fraction * max) / 100)}
-            </span>
+          {ticks.map((tick) => (
+            <span key={tick}>{isRtp ? `${tick}%` : compactUsd.format(tick / 100)}</span>
           ))}
         </div>
         <svg
@@ -75,14 +91,16 @@ export function PerformanceChart({
           }}
           onPointerLeave={() => setActive(undefined)}
         >
-          {grid.map((fraction) => (
+          {ticks.map((tick) => (
             <line
-              key={fraction}
+              key={tick}
               className="chart-gridline"
+              data-reference={(isRtp && tick === 100) || undefined}
               x1={0}
               x2={width}
-              y1={y(fraction * max)}
-              y2={y(fraction * max)}
+              y1={y(tick)}
+              y2={y(tick)}
+              vectorEffect="non-scaling-stroke"
             />
           ))}
           {active !== undefined && (
@@ -99,7 +117,8 @@ export function PerformanceChart({
                       className="rtp-dot"
                       cx={x(index)}
                       cy={y(point.rtp)}
-                      r={index === active ? 4.5 : 3.2}
+                      r={point === selected ? 4 : 1.8}
+                      data-selected={point === selected || undefined}
                     />
                   ),
               )}
