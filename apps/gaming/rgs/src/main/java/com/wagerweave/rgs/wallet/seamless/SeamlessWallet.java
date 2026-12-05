@@ -163,6 +163,10 @@ public class SeamlessWallet {
         catch (RestClientException error) {
             throw unavailable();
         }
+        return confirm(request, kind, response);
+    }
+
+    static Debit confirm(TransactionRequest request, WalletEntryKind kind, TransactionResponse response) {
         if (response == null || !request.equals(response.transaction()) || response.balanceAfterMinor() == null
                 || response.balanceAfterMinor() < 0) {
             throw unavailable();
@@ -186,11 +190,11 @@ public class SeamlessWallet {
     private record BalanceResponse(String playerReference, String currency, Long balanceMinor) {
     }
 
-    private record TransactionRequest(String transactionId, String roundId, String playerReference, String currency,
+    record TransactionRequest(String transactionId, String roundId, String playerReference, String currency,
             String operation, long amountMinor) {
     }
 
-    private record TransactionResponse(TransactionRequest transaction, String status, Long balanceAfterMinor) {
+    record TransactionResponse(TransactionRequest transaction, String status, Long balanceAfterMinor) {
     }
 
 }
