@@ -140,8 +140,8 @@ export function useRevealRound(
       const invalid =
         cause instanceof ConnectError &&
         (cause.code === Code.InvalidArgument || cause.code === Code.FailedPrecondition);
-      if (!invalid || sandbox?.hasPending())
-        setNeedsCheck(checkOnFailure || !!sandbox?.hasPending());
+      if (sandbox) setNeedsCheck(sandbox.hasPending());
+      else if (!invalid) setNeedsCheck(checkOnFailure);
     } finally {
       actionPending.current = false;
       setBusy(false);
