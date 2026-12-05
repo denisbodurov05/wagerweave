@@ -14,9 +14,14 @@
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.5rem;
   padding: clamp(0.65rem, 1.8vh, 1.5rem) clamp(0.75rem, 3vw, 2.5rem);
   background: radial-gradient(ellipse at 72% 20%, #30304b, #141727 55%, #101622);
+}
+.spire-game > .spire-mode {
+  margin-bottom: 0.5rem;
+}
+.spire-game > .spire-layout {
+  grid-row: 2;
 }
 .spire-sky {
   position: absolute;
@@ -285,17 +290,12 @@
   }
   .spire-floor {
     gap: 0.3rem;
-  }
-  .spire-game:has(.spire-payouts:not([hidden]), .spire-cashout, .spire-loss) .spire-tower-wrap {
-    padding-top: calc(var(--spire-moon-size) * 0.12);
-  }
-  .spire-game:has(.spire-payouts:not([hidden]), .spire-cashout, .spire-loss) .spire-moon {
-    top: 0;
-  }
-  .spire-game:has(.spire-payouts:not([hidden]), .spire-cashout, .spire-loss) .spire-floor {
     padding-block: 0;
   }
-  .spire-game:has(.spire-payouts:not([hidden]), .spire-cashout, .spire-loss) .spire-board {
+  .spire-tower-wrap {
+    padding-top: calc(var(--spire-moon-size) * 0.4);
+  }
+  .spire-board {
     gap: 0.25rem;
   }
 }
