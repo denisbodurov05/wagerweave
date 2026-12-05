@@ -6,6 +6,7 @@ import { PlinkoGame } from '@wagerweave/plinko-frontend';
 import { MinesGame } from '@wagerweave/mines-frontend';
 import { SpireGame } from '@wagerweave/spire-frontend';
 import { openSandbox } from '@wagerweave/client-common/sandbox';
+import { gameForLaunch } from './gameForLaunch';
 import './style.css';
 
 const query = new URLSearchParams(window.location.search);
@@ -22,16 +23,7 @@ root.render(
 
 void openSandbox()
   .then((sandbox) => {
-    const game = sandbox?.session.offer.game || query.get('game') || 'tumble';
-    if (
-      game !== 'tumble' &&
-      game !== 'plinko' &&
-      game !== 'mines' &&
-      game !== 'spire' &&
-      game !== 'blackjack' &&
-      game !== 'hilo'
-    )
-      throw new Error('This game is unavailable.');
+    const game = gameForLaunch(query.get('game'), sandbox?.session.offer.game);
     const offerSkin = game === 'tumble' ? prepareSandboxGame(sandbox) : undefined;
     root.render(
       <StrictMode>

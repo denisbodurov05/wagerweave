@@ -54,6 +54,10 @@
       },
       "inputs": ["default", "{workspaceRoot}/playwright.config.ts", "{workspaceRoot}/tests/**/*"]
     },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run apps/gaming/client", "cwd": "." }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "cache": false,

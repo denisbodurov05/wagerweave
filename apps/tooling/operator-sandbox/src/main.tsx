@@ -1,6 +1,7 @@
 import { Maximize, Minimize } from 'lucide-react';
 import { StrictMode, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { requestLaunch } from './launch';
 import './style.css';
 
 function OperatorSandbox() {
@@ -67,20 +68,7 @@ function OperatorSandbox() {
     setError(undefined);
     setLaunching(true);
     try {
-      const response = await fetch('/api/launches', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ offerKey, playerReference }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) throw new Error('The mock operator rejected the launch.');
-
-      const { launchUrl: issuedUrl } = await response.json();
-      const url = new URL(issuedUrl);
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-        throw new Error('The mock operator returned an invalid game URL.');
-      }
-      setLaunchUrl(url.href);
+      setLaunchUrl(await requestLaunch(offerKey, playerReference));
     } catch {
       setError('Could not launch the game. Check the mock operator and the published offer key.');
     } finally {
