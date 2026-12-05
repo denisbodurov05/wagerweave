@@ -260,12 +260,13 @@
 .plinko-sidebar {
   grid-area: controls;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--plinko-tool-size);
+  grid-template: 'controls tools' / minmax(0, 1fr) var(--plinko-tool-size);
   gap: var(--plinko-tool-gap);
   min-height: 0;
 }
 
 .plinko-controls {
+  grid-area: controls;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -390,6 +391,7 @@
 }
 
 .plinko-menu-tools {
+  grid-area: tools;
   display: flex;
   flex-direction: column;
   align-self: start;
@@ -734,6 +736,17 @@
 
   .plinko-stage {
     min-height: 0;
+  }
+
+  .plinko-sidebar {
+    grid-template:
+      'tools' auto
+      'controls' auto / minmax(0, 1fr);
+  }
+
+  .plinko-menu-tools {
+    flex-direction: row;
+    justify-content: center;
   }
 
   .plinko-controls {
