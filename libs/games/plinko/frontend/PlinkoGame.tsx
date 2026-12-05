@@ -59,7 +59,6 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
       data-sandbox={sandbox ? 'true' : undefined}
     >
       <aside className="plinko-sidebar" aria-label="Drop controls">
-        <PlinkoControls mobile={mobile} authenticated={!!sandbox} controls={controls} />
         <PlinkoMenuTools
           sound={sound}
           setSound={setSound}
@@ -70,6 +69,7 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
           sandbox={sandbox}
           demoHistory={demoHistory}
         />
+        <PlinkoControls mobile={mobile} authenticated={!!sandbox} controls={controls} />
       </aside>
       <div className="plinko-stage">
         <div className="plinko-scenery" aria-hidden="true">
