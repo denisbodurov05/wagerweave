@@ -1,0 +1,2 @@
+# Use subclass mocks so repository unit tests can run without JVM instrumentation.
+mock-maker-subclass
