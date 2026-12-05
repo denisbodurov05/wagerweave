@@ -56,6 +56,9 @@ target "backoffice-api" {
 target "rgs" {
   inherits   = ["_app"]
   dockerfile = "infra/deploy/Dockerfile.rgs"
+  args = {
+    MAVEN_SKIP_TESTS = "true"
+  }
   tags       = ["${IMAGE_PREFIX}/rgs:${IMAGE_TAG}"]
 }
 

@@ -9,7 +9,7 @@ Use the DevOps repo's `bootstrap.sh --web` for Traefik and ServiceLB. Point the 
 1. Run **Build images** from the default branch. Select `all` for the first deployment, or select `landing`, `client`, `backoffice`, `rgs`, `engines`, or one named engine. Use `linux/amd64` for the Netcup development VPS. The run summary reports the published tag to release.
 2. Run **Release to K3s** from the default branch. Select the environment and module, then enter that tag. Use `all` for the first release and for changes to the chart, registry prefix, or ingress settings.
 
-Each release resolves the chosen images to registry digests before applying Helm. `backoffice` releases both the web and API images. `rgs` uses the same digest for the API and its migration init container. A module release reuses the installed chart values and updates only its image digests. Helm waits for readiness and rolls back a failed upgrade. Keep RGS database migrations compatible with the versions still running during a release.
+Each release requires a successful image build and CI run for the image's source commit. It resolves the chosen images to registry digests before applying Helm. `backoffice` releases both the web and API images. `rgs` uses the same digest for the API and its migration init container. A module release reuses the installed chart values and updates only its image digests. Helm waits for readiness and rolls back a failed upgrade. Keep RGS database migrations compatible with the versions still running during a release.
 
 ### Prepare a GitHub environment
 
