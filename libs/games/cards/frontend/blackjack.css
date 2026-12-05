@@ -96,6 +96,7 @@
 
 .blackjack-seat {
   min-width: 0;
+  align-content: start;
   gap: 5px;
   padding: 4px clamp(2px, 0.65vw, 8px);
   border: 1px solid transparent;
@@ -124,16 +125,22 @@
 }
 
 .card-game-blackjack .card-hand {
-  width: min(100%, calc((var(--card-width) + 4px) * var(--blackjack-card-count) - 4px));
+  --fan-overlap: 0px;
+  width: 100%;
   min-height: calc(var(--card-width) * 7 / 5);
-  gap: 0;
+  flex-wrap: wrap;
+  gap: 5px 4px;
+  /* Reserve the exposed edge of the last card on each row. */
+  padding-inline-end: var(--fan-overlap);
 }
 
-.card-game-blackjack .table-playing-card + .table-playing-card {
-  margin-left: calc(
-    min(var(--card-width) + 4px, (100% - var(--card-width)) / (var(--blackjack-card-count) - 1)) -
-      var(--card-width)
-  );
+.card-game-blackjack .card-hand:has(> :nth-child(3)) {
+  --fan-overlap: calc(var(--card-width) * 0.48);
+  column-gap: 0;
+}
+
+.card-game-blackjack .card-hand > .table-playing-card {
+  margin-inline-end: calc(-1 * var(--fan-overlap));
 }
 
 .blackjack-seat .table-card-corner {
@@ -210,46 +217,47 @@
   }
 }
 
+@media (max-width: 640px) {
+  .card-game-blackjack .card-game-felt,
+  .card-game-blackjack .card-game-felt[data-choosing-bets='true'] {
+    grid-template-rows: none;
+    align-content: center;
+    gap: clamp(7px, 1.4vh, 12px);
+  }
+
+  .blackjack-seats {
+    --card-width: clamp(36px, 11vw, 58px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .blackjack-seat {
+    flex: 0 0 calc((100% - 12px) / 3);
+    gap: 3px;
+    border-color: #e9c98b2a;
+    background: #0a201630;
+  }
+
+  .blackjack-seat .card-seat-label {
+    font-size: 11px;
+  }
+
+  .blackjack-seat .card-hand:has(> :nth-child(3)) {
+    --fan-overlap: calc(var(--card-width) * 0.56);
+  }
+
+  .card-game-blackjack .card-action-row > .card-action {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 470px) {
   .blackjack-shoe {
     right: 9%;
     width: 39px;
-  }
-
-  .blackjack-seat {
-    gap: 4px;
-  }
-}
-
-@media (max-width: 360px) {
-  .card-game-blackjack .card-game-header {
-    min-height: 36px;
-    gap: 8px;
-  }
-
-  .card-game-blackjack .card-game-title,
-  .card-game-blackjack .card-game-tools {
-    gap: 6px;
-  }
-
-  .card-game-blackjack .card-game-title > span {
-    width: 26px;
-    height: 32px;
-    font-size: 19px;
-  }
-
-  .card-game-blackjack .card-game-title h1 {
-    font-size: 25px;
-  }
-
-  .card-game-blackjack .card-game-balance,
-  .card-game-blackjack .card-game-tools .card-rules-button {
-    min-height: 34px;
-    font-size: 12px;
-  }
-
-  .card-game-blackjack .card-game-tools .card-rules-button {
-    width: 34px;
   }
 }
 

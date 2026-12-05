@@ -197,13 +197,33 @@
 }
 
 @media (max-width: 470px) {
+  .hilo-track {
+    gap: clamp(10px, 4vw, 18px);
+  }
+
+  .hilo-main-card {
+    --card-width: clamp(74px, 27vw, 120px);
+  }
+
+  .hilo-side-card {
+    --card-width: clamp(40px, 14vw, 64px);
+  }
+
+  .card-action-hilo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
   .card-action-hilo .card-action {
-    gap: 3px;
+    max-width: none;
+    min-height: 48px;
+    gap: 6px;
     padding-inline: 5px;
   }
 
-  .card-action-hilo svg {
-    display: none;
+  .card-action-hilo .card-action-cash {
+    grid-column: 1 / -1;
   }
 }
 
