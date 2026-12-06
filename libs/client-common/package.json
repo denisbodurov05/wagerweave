@@ -14,6 +14,7 @@
     "./i18n": "./i18n.ts",
     "./rpc": "./rpc.ts",
     "./sandbox": "./sandbox.ts",
+    "./styles/raised-controls.css": "./styles/raised-controls.css",
     "./reveal/components/*": "./reveal/components/*.tsx",
     "./reveal/hooks/*": "./reveal/hooks/*.ts",
     "./reveal/model/*": "./reveal/model/*.ts",

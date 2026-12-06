@@ -1,0 +1,29 @@
+.raised-controls :where(button:not([role='switch'])) {
+  box-shadow: 0 var(--raised-control-depth, 0.22rem) 0 var(--raised-control-edge, #0007);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    box-shadow 110ms ease,
+    translate 110ms ease,
+    filter 110ms ease;
+}
+
+.raised-controls :where(button:not([role='switch'])):hover:enabled {
+  filter: brightness(1.09);
+}
+
+.raised-controls :where(button:not([role='switch'])):active:enabled {
+  translate: 0 var(--raised-control-depth, 0.22rem);
+  box-shadow: 0 0 0 var(--raised-control-edge, #0007);
+}
+
+.raised-controls :where(button:not([role='switch'])):disabled {
+  cursor: default;
+  filter: saturate(0.65) brightness(0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raised-controls :where(button) {
+    transition: none;
+  }
+}
