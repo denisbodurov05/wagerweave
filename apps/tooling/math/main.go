@@ -16,19 +16,19 @@ import (
 )
 
 type Report struct {
-	Mode        string     `json:"mode"`
-	Rounds      int        `json:"rounds"`
-	Seed        int64      `json:"seed"`
-	Wagered     float64    `json:"wagered"`
-	Returned    float64    `json:"returned"`
-	RTP         float64    `json:"rtpPercent"`
-	StdDev      float64    `json:"standardDeviationPerChargedWager"`
-	CI95        [2]float64 `json:"rtp95ConfidenceInterval"`
-	HitRate     float64    `json:"hitRatePercent"`
-	FeatureRate float64    `json:"featureRatePercent"`
-	MaxReturn   float64    `json:"maxObservedReturnPerChargedWager"`
-	Version     string     `json:"mathVersion"`
-	Fingerprint string     `json:"mathFingerprint"`
+	Mode        string      `json:"mode"`
+	Rounds      int         `json:"rounds"`
+	Seed        int64       `json:"seed"`
+	Wagered     float64     `json:"wagered"`
+	Returned    float64     `json:"returned"`
+	RTP         float64     `json:"rtpPercent"`
+	StdDev      *float64    `json:"standardDeviationPerChargedWager,omitempty"`
+	CI95        *[2]float64 `json:"rtp95ConfidenceInterval,omitempty"`
+	HitRate     float64     `json:"hitRatePercent"`
+	FeatureRate float64     `json:"featureRatePercent"`
+	MaxReturn   float64     `json:"maxObservedReturnPerChargedWager"`
+	Version     string      `json:"mathVersion"`
+	Fingerprint string      `json:"mathFingerprint"`
 }
 
 func evaluate(ctx context.Context, engine *tumble.Engine, cfg tumble.Config, mode tumble.Mode, n int, seed int64) (Report, error) {
@@ -58,10 +58,11 @@ func evaluate(ctx context.Context, engine *tumble.Engine, cfg tumble.Config, mod
 	report.Rounds = n
 	report.RTP = 100 * report.Returned / report.Wagered
 	if n > 1 {
-		report.StdDev = math.Sqrt(m2 / float64(n-1))
+		stdDev := math.Sqrt(m2 / float64(n-1))
+		margin := 1.96 * stdDev / math.Sqrt(float64(n)) * 100
+		report.StdDev = &stdDev
+		report.CI95 = &[2]float64{report.RTP - margin, report.RTP + margin}
 	}
-	margin := 1.96 * report.StdDev / math.Sqrt(float64(n)) * 100
-	report.CI95 = [2]float64{report.RTP - margin, report.RTP + margin}
 	report.HitRate = 100 * float64(hits) / float64(n)
 	report.FeatureRate = 100 * float64(features) / float64(n)
 	return report, nil
