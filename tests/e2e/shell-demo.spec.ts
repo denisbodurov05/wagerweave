@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
 
-test('plays both Cup Shuffle modes and restores the wallet and history', async ({ page }) => {
+test('plays both Shell modes and restores the wallet and history', async ({ page }) => {
   await page.addInitScript(() => {
     const bytes = [255, 2, 1];
     const original = crypto.getRandomValues.bind(crypto);
@@ -18,9 +18,9 @@ test('plays both Cup Shuffle modes and restores the wallet and history', async (
   });
   await page.goto('/?game=shell&demo=1');
 
-  const game = page.getByRole('main', { name: 'Cup Shuffle' });
+  const game = page.getByRole('main', { name: 'Shell' });
   const controls = game.getByRole('region', { name: 'Bet controls' });
-  const status = game.getByRole('region', { name: 'Cup Shuffle table' }).getByRole('status');
+  const status = game.getByRole('region', { name: 'Shell table' }).getByRole('status');
   const shuffle = controls.getByRole('button', { name: 'Shuffle cups', exact: true });
   const twoBalls = controls.getByRole('button', { name: '2 balls', exact: true });
   const balance = game.locator('.shell-account dd').first();
@@ -57,6 +57,16 @@ test('plays both Cup Shuffle modes and restores the wallet and history', async (
   await expect(status).toHaveText('Empty cup');
   await expect(balance).toHaveText('$99.88');
 
+  const saved = await page.evaluate(() => {
+    const key = 'wagerweave.shell.demo.v1';
+    const ledger = sessionStorage.getItem(key);
+    if (ledger !== null) {
+      sessionStorage.setItem('wagerweave.cup-shuffle.demo.v1', ledger);
+      sessionStorage.removeItem(key);
+    }
+    return ledger;
+  });
+  expect(saved).not.toBeNull();
   await page.reload();
   await expect(balance).toHaveText('$99.88');
   await historyTool.click();
@@ -90,7 +100,7 @@ test.describe('on a short phone', () => {
     await expect(cups).toHaveCount(3);
     for (const cup of await cups.all()) await expect(cup).toBeInViewport({ ratio: 1 });
 
-    const stage = await page.getByRole('region', { name: 'Cup Shuffle table' }).boundingBox();
+    const stage = await page.getByRole('region', { name: 'Shell table' }).boundingBox();
     const controls = await page.getByRole('region', { name: 'Bet controls' }).boundingBox();
     expect(stage!.y + stage!.height).toBeLessThan(controls!.y);
   });

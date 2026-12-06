@@ -37,7 +37,7 @@ export function ShellGame() {
   const fullscreenSupported = document.fullscreenEnabled;
 
   useEffect(() => {
-    document.title = 'Cup Shuffle | Wagerweave';
+    document.title = 'Shell | Wagerweave';
     const syncFullscreen = () => setExpanded(document.fullscreenElement === game.current);
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => document.removeEventListener('fullscreenchange', syncFullscreen);
@@ -81,13 +81,13 @@ export function ShellGame() {
   return (
     <main
       className="shell-game"
-      aria-label="Cup Shuffle"
+      aria-label="Shell"
       data-game="shell"
       ref={game}
       onKeyDown={chooseWithKeyboard}
     >
       <div className="shell-layout">
-        <section className="shell-stage" aria-label="Cup Shuffle table" data-phase={phase}>
+        <section className="shell-stage" aria-label="Shell table" data-phase={phase}>
           <ShellTable ref={table} opening={round.opening} />
           <div className="shell-choices" role="group" aria-label="Pick a cup">
             {slots.map((slot) => (

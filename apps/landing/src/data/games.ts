@@ -109,7 +109,7 @@ export const games = [
   },
   {
     id: 'shell',
-    name: 'Cup Shuffle',
+    name: 'Shell',
     family: 'arcade',
     category: 'Shell game',
     description: 'Three cups on a velvet table. Set your bet, shuffle, and choose a cup to reveal.',

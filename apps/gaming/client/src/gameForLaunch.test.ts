@@ -17,7 +17,7 @@ test('routes a sandbox launch to the game on the accepted offer', () => {
   expect(gameForLaunch('shell', 'plinko')).toBe('plinko');
 });
 
-test('allows Cup Shuffle for guest play only', () => {
+test('allows Shell for guest play only', () => {
   expect(() => gameForLaunch('shell', 'shell')).toThrow('This game is unavailable.');
 });
 

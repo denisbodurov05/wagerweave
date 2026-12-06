@@ -5,7 +5,8 @@ export const betAmounts = [50, 100, 200, 500, 1000, 2500] as const;
 export const payoutMultipliers = { 1: 288, 2: 144 };
 export const startingBalanceMinor = 10_000;
 const historyLimit = 20;
-const storageKey = 'wagerweave.cup-shuffle.demo.v1';
+const storageKey = 'wagerweave.shell.demo.v1';
+const legacyStorageKey = 'wagerweave.cup-shuffle.demo.v1';
 
 export type Round = {
   betMinor: number;
@@ -67,7 +68,7 @@ function isStoredRound(value: unknown): value is CompletedRound {
 
 export function loadLedger(): DemoLedger {
   try {
-    const stored = sessionStorage.getItem(storageKey);
+    const stored = sessionStorage.getItem(storageKey) ?? sessionStorage.getItem(legacyStorageKey);
     const ledger: Partial<DemoLedger> | null = stored ? JSON.parse(stored) : null;
     if (
       typeof ledger?.balanceMinor === 'number' &&

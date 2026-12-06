@@ -41,8 +41,8 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect
     .poll(() => wheelLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  await hero.getByRole('button', { name: 'Cup Shuffle' }).click();
-  await expect(hero.getByRole('link', { name: 'Play Cup Shuffle demo' })).toBeVisible();
+  await hero.getByRole('button', { name: 'Shell' }).click();
+  await expect(hero.getByRole('link', { name: 'Play Shell demo' })).toBeVisible();
   await hero.getByRole('button', { name: 'Next featured game' }).click();
   await expect(hero.getByRole('button', { name: 'Blossom Bounty' })).toHaveAttribute(
     'aria-pressed',
@@ -132,7 +132,7 @@ for (const [id, name] of [
   ['blackjack', 'Blackjack'],
   ['hilo', 'HiLo'],
   ['wheel', 'Star Wheel'],
-  ['shell', 'Cup Shuffle'],
+  ['shell', 'Shell'],
 ]) {
   test(`${name} mounts the correct demo on demand and can close it`, async ({ page }) => {
     await page.goto(`/games/${id}`);
