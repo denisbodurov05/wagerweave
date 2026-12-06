@@ -95,10 +95,14 @@ export function wagerCost(bet: number, mode: PlayMode, sandbox: SandboxAccount |
   );
 }
 
-function sandboxResult(round: Round, credits: number): Partial<GameState> {
+function sandboxResult(
+  round: Round,
+  credits: number,
+  balanceMinor = round.balanceAfterMinor,
+): Partial<GameState> {
   const summary = round.summary;
   if (!summary) throw new Error('Sandbox round status is missing.');
-  if (round.balanceAfterMinor !== undefined) credits = dollars(round.balanceAfterMinor);
+  if (balanceMinor !== undefined) credits = dollars(balanceMinor);
   if (summary.status === RoundStatus.SETTLED && round.playback) {
     return {
       credits,
@@ -253,7 +257,8 @@ export function createGameStore(api = requestSpin) {
         return;
       set({ phase: 'requesting', error: null, lastResult: null, displayWin: 0 });
       try {
-        set(sandboxResult(await sandbox.resume(), state.credits));
+        const { round, balanceMinor } = await sandbox.resume();
+        set(sandboxResult(round, state.credits, balanceMinor));
       } catch (error) {
         set({
           phase: 'idle',
