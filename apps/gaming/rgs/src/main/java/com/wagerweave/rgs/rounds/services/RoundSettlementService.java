@@ -7,6 +7,7 @@ import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
+import com.wagerweave.rgs.engine.api.WheelGateway;
 import com.wagerweave.rgs.limits.api.WagerLimits;
 import com.wagerweave.rgs.rounds.api.RoundSettlement;
 import com.wagerweave.rgs.rounds.repositories.RoundReadRepository;
@@ -45,6 +46,7 @@ import tumble.v1.Tumble.GameMode;
 import tumble.v1.Tumble.RoundInput;
 import tumble.v1.Tumble.RoundResolution;
 import tumble.v1.Tumble.SpinResponse;
+import wheel.v1.Wheel;
 
 @Service
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
@@ -72,13 +74,15 @@ class RoundSettlementService implements RoundSettlement {
 
     private final CardsGateway cards;
 
+    private final WheelGateway wheel;
+
     private final OperatorAudit audit;
 
     private final WagerLimits limits;
 
     RoundSettlementService(RoundWriteRepository rounds, TransactionTemplate transactions, RoundReadRepository history,
             PlayerSessions sessions, OfferCatalog offers, Wallet wallet, TumbleGateway engine, PlinkoGateway plinko,
-            MinesGateway mines, CardsGateway cards, OperatorAudit audit, WagerLimits limits) {
+            MinesGateway mines, CardsGateway cards, WheelGateway wheel, OperatorAudit audit, WagerLimits limits) {
         this.rounds = rounds;
         this.transactions = transactions;
         this.history = history;
@@ -89,6 +93,7 @@ class RoundSettlementService implements RoundSettlement {
         this.plinko = plinko;
         this.mines = mines;
         this.cards = cards;
+        this.wheel = wheel;
         this.audit = audit;
         this.limits = limits;
     }
@@ -550,6 +555,9 @@ class RoundSettlementService implements RoundSettlement {
         if (accepted.getGame().equals("plinko")) {
             return resolvePlinko(stored, voidRound);
         }
+        if (accepted.getGame().equals("wheel")) {
+            return resolveWheel(stored, voidRound);
+        }
         RoundInput input = engineInput(accepted);
         RoundResolution result = voidRound ? engine.voidRound(input) : engine.resolve(input);
         SpinResponse playback = result.getPlayback();
@@ -593,6 +601,36 @@ class RoundSettlementService implements RoundSettlement {
         }
         PlinkoWager.verifyPayout(accepted, drop);
         return new Outcome(false, drop.getPayoutMinor(), drop.toByteArray());
+    }
+
+    private Outcome resolveWheel(StoredRound stored, boolean voidRound) {
+        RoundSummary accepted = stored.summary();
+        var result = wheel.resolve(Wheel.ResolveRequest.newBuilder()
+            .setRoundId(accepted.getId())
+            .setBetMinor(accepted.getBaseBetMinor())
+            .setMathFingerprint(accepted.getMathFingerprint())
+            .setVoidRound(voidRound)
+            .build());
+        if (result.getVoided() && !result.hasOutcome()) {
+            return new Outcome(true, 0, null);
+        }
+        var paytable = offers.revision(stored.operator(), stored.offer(), accepted.getOfferRevision())
+            .getWheelPaytable();
+        var spin = result.getOutcome();
+        int sector = spin.getSectorIndex();
+        boolean legacy = paytable.getMultipliersHundredthsCount() == 0;
+        var multipliers = legacy ? paytable.getMultipliersList() : paytable.getMultipliersHundredthsList();
+        if (result.getVoided() || !result.hasOutcome() || !spin.getRoundId().equals(accepted.getId())
+                || !spin.getPaytable().equals(paytable) || spin.getBetMinor() != accepted.getBaseBetMinor()
+                || sector < 0 || sector >= multipliers.size()) {
+            throw new IllegalStateException("Wheel outcome does not match the accepted wager");
+        }
+        int scale = legacy ? 1 : 100;
+        long numerator = Math.multiplyExact(accepted.getWagerMinor(), multipliers.get(sector));
+        if (numerator % scale != 0 || spin.getPayoutMinor() != numerator / scale) {
+            throw new IllegalStateException("Wheel payout does not match the selected sector");
+        }
+        return new Outcome(false, spin.getPayoutMinor(), spin.toByteArray());
     }
 
     private void finalizeRound(StoredRound stored, Outcome result) {

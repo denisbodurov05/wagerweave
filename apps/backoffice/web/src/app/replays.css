@@ -134,3 +134,34 @@
 .plinko-trace .plinko-bucket[data-won='true'] text {
   fill: #301432;
 }
+.wheel-replay {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(8rem, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.wheel-replay-board {
+  --wheel-size: 15rem;
+  display: grid;
+  justify-items: center;
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: radial-gradient(circle, #4d3385, #281b49);
+}
+
+.wheel-replay-details {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
+.wheel-replay-details strong {
+  font-size: 1.8rem;
+}
+
+@media (max-width: 32rem) {
+  .wheel-replay {
+    grid-template-columns: 1fr;
+  }
+}

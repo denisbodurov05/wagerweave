@@ -9,7 +9,8 @@
     "plinko-frontend",
     "mines-frontend",
     "client-common",
-    "spire-frontend"
+    "spire-frontend",
+    "wheel-frontend"
   ],
   "targets": {
     "serve": {

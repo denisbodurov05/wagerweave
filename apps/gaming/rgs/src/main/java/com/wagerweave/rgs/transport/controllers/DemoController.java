@@ -5,6 +5,7 @@ import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
+import com.wagerweave.rgs.engine.api.WheelGateway;
 import com.wagerweave.rgs.transport.config.RpcRoutes;
 import com.wagerweave.rgs.transport.services.UnaryRpc;
 import io.grpc.Status;
@@ -21,6 +22,8 @@ import plinko.v1.Plinko.DropRequest;
 import plinko.v1.Plinko.GetBoardRequest;
 import tumble.v1.Tumble.HealthRequest;
 import tumble.v1.Tumble.SpinRequest;
+import wheel.v1.Wheel;
+import wheel.v1.Wheel.GetPaytableRequest;
 
 @RestController
 class DemoController {
@@ -28,6 +31,8 @@ class DemoController {
     private final TumbleGateway engine;
 
     private final PlinkoGateway plinko;
+
+    private final WheelGateway wheel;
 
     private final MinesGateway mines;
 
@@ -37,10 +42,11 @@ class DemoController {
 
     private final boolean demoEnabled;
 
-    DemoController(TumbleGateway engine, PlinkoGateway plinko, MinesGateway mines, CardsGateway cards, UnaryRpc rpc,
-            @Value("${rgs.demo.enabled}") boolean demoEnabled) {
+    DemoController(TumbleGateway engine, PlinkoGateway plinko, WheelGateway wheel, MinesGateway mines,
+            CardsGateway cards, UnaryRpc rpc, @Value("${rgs.demo.enabled}") boolean demoEnabled) {
         this.engine = engine;
         this.plinko = plinko;
+        this.wheel = wheel;
         this.mines = mines;
         this.cards = cards;
         this.rpc = rpc;
@@ -67,6 +73,18 @@ class DemoController {
     @PostMapping(RpcRoutes.PLINKO_DEMO + "/Drop")
     ResponseEntity<byte[]> plinkoDrop(HttpServletRequest http) {
         return demoEnabled ? rpc.handle(http, DropRequest.getDefaultInstance(), plinko::drop) : rpc.unimplemented(http);
+    }
+
+    @PostMapping(RpcRoutes.WHEEL_DEMO + "/GetPaytable")
+    ResponseEntity<byte[]> wheelPaytable(HttpServletRequest http) {
+        return demoEnabled ? rpc.handle(http, GetPaytableRequest.getDefaultInstance(), request -> wheel.paytable())
+                : rpc.unimplemented(http);
+    }
+
+    @PostMapping(RpcRoutes.WHEEL_DEMO + "/Spin")
+    ResponseEntity<byte[]> wheelSpin(HttpServletRequest http) {
+        return demoEnabled ? rpc.handle(http, Wheel.SpinRequest.getDefaultInstance(), wheel::spin)
+                : rpc.unimplemented(http);
     }
 
     @PostMapping(RpcRoutes.MINES_DEMO + "/Start")
@@ -149,9 +167,9 @@ class DemoController {
     }
 
     @PostMapping({ RpcRoutes.DEMO + "/{method}", RpcRoutes.PLINKO_DEMO + "/{method}",
-            RpcRoutes.MINES_DEMO + "/{method}", RpcRoutes.SPIRE_DEMO + "/{method}", RpcRoutes.OPERATOR + "/{method}",
-            RpcRoutes.PLAYER + "/{method}", RpcRoutes.CARDS_DEMO + "/{method}", RpcRoutes.BLACKJACK_DEMO + "/{method}",
-            RpcRoutes.HILO_DEMO + "/{method}" })
+            RpcRoutes.WHEEL_DEMO + "/{method}", RpcRoutes.MINES_DEMO + "/{method}", RpcRoutes.SPIRE_DEMO + "/{method}",
+            RpcRoutes.OPERATOR + "/{method}", RpcRoutes.PLAYER + "/{method}", RpcRoutes.CARDS_DEMO + "/{method}",
+            RpcRoutes.BLACKJACK_DEMO + "/{method}", RpcRoutes.HILO_DEMO + "/{method}" })
     ResponseEntity<byte[]> unknownRpc(HttpServletRequest http) {
         return rpc.unimplemented(http);
     }

@@ -56,13 +56,17 @@
 .game-card:hover {
   border-color: var(--orange-dark);
 }
-.game-card img,
-.game-card-table-art {
+.game-card > img,
+.game-card-table-art,
+.game-card .wheel-cover {
   width: 100%;
   aspect-ratio: 2.08;
   border-radius: 6px;
 }
-.game-card img {
+.game-card .wheel-cover {
+  height: auto;
+}
+.game-card > img {
   display: block;
   object-fit: cover;
 }

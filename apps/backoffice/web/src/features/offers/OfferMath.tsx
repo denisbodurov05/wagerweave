@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Risk, type Board } from '@wagerweave/contracts/plinko';
 import type { Offer } from '@wagerweave/contracts/rgs';
 import { GameMode } from '@wagerweave/contracts';
+import {
+  constellationFor,
+  formatMultiplier,
+  payoutGroups,
+  payoutMultipliers,
+} from '@wagerweave/wheel-frontend/model';
 import { SelectField } from '../../components/SelectField';
 import { money } from '../../lib/format';
 
@@ -59,6 +65,16 @@ export function OfferMath({ offer }: { offer: Offer }) {
           </div>
         ))}
         {offer.plinkoBoard && <Paytable board={offer.plinkoBoard} />}
+        {offer.wheelPaytable && (
+          <p className="form-note">
+            {payoutGroups(payoutMultipliers(offer.wheelPaytable))
+              .map(
+                ([multiplier, count]) =>
+                  `${constellationFor(multiplier).name} ${formatMultiplier(multiplier)} on ${count} ${count === 1 ? 'sector' : 'sectors'}`,
+              )
+              .join(' · ')}
+          </p>
+        )}
       </div>
     </details>
   );

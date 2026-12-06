@@ -5,6 +5,7 @@ import { prepareSandboxGame, TumbleGame } from '@wagerweave/tumble-frontend';
 import { PlinkoGame } from '@wagerweave/plinko-frontend';
 import { MinesGame } from '@wagerweave/mines-frontend';
 import { SpireGame } from '@wagerweave/spire-frontend';
+import { WheelGame } from '@wagerweave/wheel-frontend';
 import { openSandbox } from '@wagerweave/client-common/sandbox';
 import { gameForLaunch } from './gameForLaunch';
 import './style.css';
@@ -29,6 +30,8 @@ void openSandbox()
       <StrictMode>
         {game === 'plinko' ? (
           <PlinkoGame sandbox={sandbox} />
+        ) : game === 'wheel' ? (
+          <WheelGame sandbox={sandbox} />
         ) : game === 'mines' ? (
           <MinesGame sandbox={sandbox} />
         ) : game === 'spire' ? (

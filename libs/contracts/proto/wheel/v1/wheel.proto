@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package wheel.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/wheel/v1;wheelv1";
+
+service WheelService {
+  rpc GetPaytable(GetPaytableRequest) returns (GetPaytableResponse);
+  rpc Spin(SpinRequest) returns (SpinResponse);
+}
+
+service WheelSettlementService {
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+}
+
+message Paytable {
+  // Whole gross payout multipliers from the first math release.
+  repeated uint32 multipliers = 1;
+  repeated int64 stakes_minor = 2;
+  string math_version = 3;
+  string math_fingerprint = 4;
+  // Gross payout multipliers in hundredths, clockwise from the first sector. Each sector is equally likely.
+  repeated uint32 multipliers_hundredths = 5;
+}
+
+message GetPaytableRequest {}
+message GetPaytableResponse {
+  Paytable paytable = 1;
+}
+
+message SpinRequest {
+  int64 bet_minor = 1;
+  string math_fingerprint = 2;
+}
+message SpinResponse {
+  Outcome outcome = 1;
+}
+
+message Outcome {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  uint32 sector_index = 3;
+  int64 payout_minor = 4;
+  Paytable paytable = 5;
+}
+
+message QuoteRequest {
+  int64 bet_minor = 1;
+  string math_fingerprint = 2;
+}
+message QuoteResponse {
+  Paytable paytable = 1;
+}
+
+message ResolveRequest {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  string math_fingerprint = 3;
+  bool void_round = 4;
+}
+message ResolveResponse {
+  Outcome outcome = 1;
+  bool voided = 2;
+}

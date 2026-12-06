@@ -25,6 +25,7 @@ services:
       SPIRE_ENGINE_URL: http://spire-engine:9094
       BLACKJACK_ENGINE_URL: http://blackjack-engine:9096
       HILO_ENGINE_URL: http://hilo-engine:9097
+      WHEEL_ENGINE_URL: http://wheel-engine:9098
     expose:
       - '9090'
     depends_on:
@@ -34,6 +35,7 @@ services:
       - spire-engine
       - blackjack-engine
       - hilo-engine
+      - wheel-engine
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=64m
@@ -106,6 +108,20 @@ services:
         GAME: hilo
     expose:
       - '9097'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+  wheel-engine:
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: wheel
+    expose:
+      - '9098'
     read_only: true
     cap_drop:
       - ALL

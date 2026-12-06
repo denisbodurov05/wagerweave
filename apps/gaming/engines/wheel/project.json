@@ -1,0 +1,24 @@
+{
+  "name": "engine-wheel",
+  "projectType": "application",
+  "tags": ["type:app", "platform:server"],
+  "implicitDependencies": ["wheel-math", "engine-common", "contracts"],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go run ./apps/gaming/engines/wheel", "cwd": "." }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/apps/engine/wheel"],
+      "options": {
+        "command": "go build -trimpath -o dist/apps/engine/wheel/server ./apps/gaming/engines/wheel",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "go vet ./apps/gaming/engines/wheel/...", "cwd": "." }
+    }
+  }
+}

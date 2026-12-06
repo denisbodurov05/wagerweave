@@ -42,6 +42,17 @@ export const playableGames: readonly Game[] = [
     ],
   },
   {
+    id: 'wheel',
+    name: 'Star Wheel',
+    type: 'Arcade',
+    artwork: 'wheel',
+    facts: [
+      ['Sectors', '25 equally likely'],
+      ['Payouts', '0× to 10× across ten tiers'],
+      ['Theoretical RTP', '96%'],
+    ],
+  },
+  {
     id: 'spire',
     name: 'Moon Spire',
     type: 'Arcade',

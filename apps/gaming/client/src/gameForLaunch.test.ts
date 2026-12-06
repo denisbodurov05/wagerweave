@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { gameForLaunch } from './gameForLaunch';
 
-test.each(['tumble', 'plinko', 'mines', 'spire', 'blackjack', 'hilo'])(
+test.each(['tumble', 'plinko', 'mines', 'spire', 'blackjack', 'hilo', 'wheel'])(
   'routes a guest launch to %s',
   (game) => {
     expect(gameForLaunch(game)).toBe(game);

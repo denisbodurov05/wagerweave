@@ -55,6 +55,8 @@ services:
       BLACKJACK_ENGINE_TOKEN: ${BLACKJACK_ENGINE_TOKEN:-}
       HILO_ENGINE_URL: ${HILO_ENGINE_URL:-}
       HILO_ENGINE_TOKEN: ${HILO_ENGINE_TOKEN:-}
+      WHEEL_ENGINE_URL: ${WHEEL_ENGINE_URL:-}
+      WHEEL_ENGINE_TOKEN: ${WHEEL_ENGINE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -73,6 +75,9 @@ services:
         condition: service_started
         required: false
       hilo-engine:
+        condition: service_started
+        required: false
+      wheel-engine:
         condition: service_started
         required: false
   client:
@@ -180,6 +185,17 @@ services:
       ENGINE_MODE: sandbox
       ENGINE_DEMO_ENABLED: *demo-enabled
       HILO_ENGINE_TOKEN: ${HILO_ENGINE_TOKEN:-}
+
+  wheel-engine:
+    profiles: ['wheel']
+    environment:
+      ENGINE_MODE: sandbox
+      ENGINE_DEMO_ENABLED: *demo-enabled
+      WHEEL_DATABASE_URL: *database-url
+      WHEEL_ENGINE_TOKEN: ${WHEEL_ENGINE_TOKEN:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   sandbox_pgdata:

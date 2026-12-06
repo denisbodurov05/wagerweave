@@ -14,6 +14,8 @@ public final class RpcRoutes {
 
     public static final String PLINKO_DEMO = "/plinko.v1.PlinkoService";
 
+    public static final String WHEEL_DEMO = "/wheel.v1.WheelService";
+
     public static final String MINES_DEMO = "/mines.v1.MinesService";
 
     public static final String SPIRE_DEMO = "/spire" + MINES_DEMO;
@@ -34,9 +36,9 @@ public final class RpcRoutes {
 
     public static final RequestMatcher DEMO_CALL = new org.springframework.security.web.util.matcher.OrRequestMatcher(
             PATHS.matcher(HttpMethod.POST, DEMO + "/*"), PATHS.matcher(HttpMethod.POST, PLINKO_DEMO + "/*"),
-            PATHS.matcher(HttpMethod.POST, MINES_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, SPIRE_DEMO + "/*"),
-            PATHS.matcher(HttpMethod.POST, CARDS_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, BLACKJACK_DEMO + "/*"),
-            PATHS.matcher(HttpMethod.POST, HILO_DEMO + "/*"));
+            PATHS.matcher(HttpMethod.POST, WHEEL_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, MINES_DEMO + "/*"),
+            PATHS.matcher(HttpMethod.POST, SPIRE_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, CARDS_DEMO + "/*"),
+            PATHS.matcher(HttpMethod.POST, BLACKJACK_DEMO + "/*"), PATHS.matcher(HttpMethod.POST, HILO_DEMO + "/*"));
 
     public static final RequestMatcher REDEEM_CALL = PATHS.matcher(HttpMethod.POST, PLAYER + REDEEM);
 

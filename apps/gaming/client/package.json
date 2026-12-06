@@ -9,6 +9,7 @@
     "@wagerweave/plinko-frontend": "*",
     "@wagerweave/tumble-frontend": "*",
     "@wagerweave/mines-frontend": "*",
-    "@wagerweave/spire-frontend": "*"
+    "@wagerweave/spire-frontend": "*",
+    "@wagerweave/wheel-frontend": "*"
   }
 }

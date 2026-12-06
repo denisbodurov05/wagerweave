@@ -4,6 +4,7 @@
   "sourceRoot": "apps/backoffice/web/src",
   "projectType": "application",
   "tags": ["type:app", "platform:browser"],
+  "implicitDependencies": ["wheel-frontend"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",
@@ -37,8 +38,8 @@
     "typecheck": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsc --noEmit -p apps/backoffice/web/tsconfig.json",
-        "cwd": "."
+        "command": "next typegen && tsc --noEmit",
+        "cwd": "apps/backoffice/web"
       }
     },
     "test": {

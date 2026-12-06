@@ -3,6 +3,7 @@ import { Empty } from '../../../components/Feedback';
 import { PlinkoReplay } from './PlinkoReplay';
 import { RevealReplay } from './RevealReplay';
 import { TumbleReplay } from './TumbleReplay';
+import { WheelReplay } from './WheelReplay';
 
 export function RoundReplay({ round }: { round: Round }) {
   return (
@@ -12,6 +13,12 @@ export function RoundReplay({ round }: { round: Round }) {
         <TumbleReplay playback={round.playback} />
       ) : round.plinkoPlayback?.board ? (
         <PlinkoReplay replay={round.plinkoPlayback} board={round.plinkoPlayback.board} />
+      ) : round.wheelPlayback?.paytable ? (
+        <WheelReplay
+          key={round.wheelPlayback.roundId}
+          playback={round.wheelPlayback}
+          paytable={round.wheelPlayback.paytable}
+        />
       ) : round.mines ? (
         <RevealReplay snapshot={round.mines} />
       ) : round.cards ? (

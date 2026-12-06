@@ -1,6 +1,7 @@
 'use client';
 
 import '@wagerweave/cards-frontend/table-surface.css';
+import { WheelArt } from '@wagerweave/wheel-frontend/art';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
@@ -66,6 +67,8 @@ export function GamesPage({
               <span className="game-card-table-art" data-card-table={game.id} aria-hidden="true">
                 {game.id === 'hilo' ? '♦' : '♠'}
               </span>
+            ) : game.artwork === 'wheel' ? (
+              <WheelArt branded />
             ) : game.artwork ? (
               <img src={`/games-art/${game.artwork}.webp`} alt="" loading="lazy" />
             ) : null}

@@ -1,4 +1,5 @@
 import '@wagerweave/cards-frontend/table-surface.css';
+import { WheelArt } from '@wagerweave/wheel-frontend/art';
 import type { GameId, ThemeKey } from '../data/games';
 
 const banners = {
@@ -6,7 +7,7 @@ const banners = {
   plinko: 'plinko',
   mines: 'casino-mines',
   spire: 'moon-spire',
-} satisfies Record<Exclude<GameId, 'blackjack' | 'hilo'>, string>;
+} satisfies Record<Exclude<GameId, 'blackjack' | 'hilo' | 'wheel'>, string>;
 
 const themeLogoHeights = {
   'blossom-bounty': 239,
@@ -28,11 +29,12 @@ export function GameArt({
 }) {
   const seasonalPreview = game === 'tumble' && theme !== 'blossom-bounty';
   const cardGame = game === 'blackjack' || game === 'hilo';
-  const banner = cardGame
-    ? undefined
-    : seasonalPreview
-      ? `/images/${theme}.webp`
-      : `/images/banners/${banners[game]}.webp`;
+  const banner =
+    cardGame || game === 'wheel'
+      ? undefined
+      : seasonalPreview
+        ? `/images/${theme}.webp`
+        : `/images/banners/${banners[game]}.webp`;
 
   return (
     <div
@@ -49,6 +51,7 @@ export function GameArt({
           fetchPriority={eager ? 'high' : undefined}
         />
       )}
+      {game === 'wheel' && <WheelArt branded={branded} eager={eager} />}
       {branded && game === 'tumble' && (
         <img
           className="banner-logo tumble-game-logo"
