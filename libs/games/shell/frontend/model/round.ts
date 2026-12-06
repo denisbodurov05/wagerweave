@@ -4,18 +4,19 @@ export const slotNames = ['left', 'middle', 'right'] as const;
 
 export const ballCounts = [1, 2] as const;
 export type BallCount = (typeof ballCounts)[number];
-export const fastShuffle = { swaps: 7, duration: 260 } as const;
+export const fastShuffle = { swaps: 7, duration: 180 } as const;
 
-const pairs = [
+const adjacentPairs = [
   [0, 1],
   [1, 2],
-  [0, 2],
 ] as const;
+const pairs = [...adjacentPairs, [0, 2]] as const;
 
 export interface Swap {
   first: Slot;
   second: Slot;
   direction: 1 | -1;
+  path: 'arc' | 'direct';
 }
 
 export function drawWinningCup(nextByte = () => crypto.getRandomValues(new Uint8Array(1))[0]!) {
@@ -33,9 +34,13 @@ export function drawBallSlots(count: BallCount, draw = drawWinningCup): Slot[] {
 }
 
 export function planSwaps(count: number, random = Math.random) {
-  return Array.from({ length: count }, (): Swap => {
-    const [first, second] = pairs[Math.floor(random() * pairs.length)]!;
-    return { first, second, direction: random() < 0.5 ? 1 : -1 };
+  let directPasses = Math.min(count, random() < 0.5 ? 2 : 3);
+  return Array.from({ length: count }, (_, index): Swap => {
+    const direct = random() * (count - index) < directPasses;
+    if (direct) directPasses -= 1;
+    const eligiblePairs = direct ? adjacentPairs : pairs;
+    const [first, second] = eligiblePairs[Math.floor(random() * eligiblePairs.length)]!;
+    return { first, second, direction: random() < 0.5 ? 1 : -1, path: direct ? 'direct' : 'arc' };
   });
 }
 
@@ -81,11 +86,13 @@ export function ease(progress: number) {
 
 export const trailOffsets = [0.04, 0.08, 0.12, 0.16, 0.2, 0.24, 0.28, 0.32] as const;
 
-function crossingPoses({ first, second, direction }: Swap, progress: number): [CupPose, CupPose] {
+function swapPoses({ first, second, direction, path }: Swap, progress: number): [CupPose, CupPose] {
   const fraction = ease(progress);
   const arc = Math.sin(fraction * Math.PI);
   const distance = slotX(second) - slotX(first);
-  const depth = arc * direction * (second - first === 2 ? 2.12 : 1.08);
+  const arcDepth = second - first === 2 ? 2.12 : 1.08;
+  // Keep the overlapping meshes slightly staggered so their surfaces do not coincide.
+  const depth = arc * direction * (path === 'direct' ? 0.18 : arcDepth);
   const lift = arc * 0.06;
 
   return [
@@ -96,12 +103,12 @@ function crossingPoses({ first, second, direction }: Swap, progress: number): [C
 
 export function swapFrame(swap: Swap, progress: number) {
   const frame = stillFrame();
-  [frame.cups[swap.first], frame.cups[swap.second]] = crossingPoses(swap, progress);
+  [frame.cups[swap.first], frame.cups[swap.second]] = swapPoses(swap, progress);
   if (progress > 0 && progress < 1) {
     const strength = Math.sin(progress * Math.PI);
     frame.trails = trailOffsets.flatMap((offset, index) => {
       const opacity = strength * (0.24 - index * 0.027);
-      return crossingPoses(swap, Math.max(0, progress - offset)).map((pose) => ({
+      return swapPoses(swap, Math.max(0, progress - offset)).map((pose) => ({
         ...pose,
         opacity,
       }));
