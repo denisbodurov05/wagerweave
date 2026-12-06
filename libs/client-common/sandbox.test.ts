@@ -1,5 +1,6 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
+import { SpireRisk } from '@wagerweave/contracts/mines';
 import { Risk } from '@wagerweave/contracts/plinko';
 import { RoundStatus } from '@wagerweave/contracts/rgs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -25,6 +26,7 @@ const browser = {
   history: { state: null, replaceState: vi.fn() },
 };
 const session = {
+  balanceMinor: 1_000_000n,
   offer: {
     game: 'plinko',
     wagers: [{ mode: GameMode.NORMAL, baseBetMinor: 100n, wagerMinor: 100n }],
@@ -85,54 +87,86 @@ test('opens guest play without using an existing operator session when demo is r
   expect(storage.get(sessionKey)).toBe('saved-session');
 });
 
-test('resubmits the same Plinko wager after reloading following a lost response', async () => {
-  api.spin
-    .mockRejectedValueOnce(new ConnectError('Reply lost', Code.Unavailable))
-    .mockResolvedValueOnce({ round });
+test('clears a bet that the operator refused at admission', async () => {
+  api.spin.mockRejectedValueOnce(new ConnectError('Play is blocked', Code.PermissionDenied));
   const sandbox = await openSandbox();
   if (!sandbox) throw new Error('Expected to open the saved sandbox session');
-  const wager = {
-    mode: GameMode.NORMAL,
-    bet: 1,
-    plinkoOptions: { rows: 8, risk: Risk.HIGH, balls: 2 },
-  };
 
-  await expect(sandbox.spin(wager)).rejects.toThrow('Reply lost');
-  expect(sandbox.hasPending()).toBe(true);
-  await expect(sandbox.spin(wager)).rejects.toThrow('Check the pending round');
-  expect(api.spin).toHaveBeenCalledTimes(1);
-
-  const reopened = await openSandbox();
-  if (!reopened) throw new Error('Expected to reopen the saved sandbox session');
-  await expect(reopened.resume()).resolves.toEqual(round);
-
-  const request = api.spin.mock.calls[0][0];
-  expect(request).toMatchObject({
-    requestId: expect.any(String),
-    baseBetMinor: 100n,
-    plinkoOptions: wager.plinkoOptions,
-  });
-  expect(api.spin.mock.calls[1][0]).toEqual(request);
-  expect(reopened.hasPending()).toBe(false);
+  await expect(sandbox.spin({ mode: GameMode.NORMAL, bet: 1 })).rejects.toThrow('Play is blocked');
+  expect(sandbox.hasPending()).toBe(false);
   expect(storage.has(pendingKey)).toBe(false);
+  await expect(sandbox.resume()).rejects.toThrow('There is no pending round to check');
+  expect(api.spin).toHaveBeenCalledTimes(1);
 });
 
-test('checks a server-known pending round without submitting a new wager', async () => {
-  api.getSession.mockResolvedValue({
-    session: { ...session, pendingRound: { id: 'accepted-round' } },
-  });
-  const settled = { summary: { id: 'accepted-round', status: RoundStatus.SETTLED } };
-  api.getRound.mockResolvedValue({ round: settled });
+test.each([
+  { game: 'plinko', options: { plinkoOptions: { rows: 8, risk: Risk.HIGH, balls: 2 } } },
+  { game: 'spire', options: { spireRisk: SpireRisk.HIGH } },
+])(
+  'resubmits the same $game wager after reloading following a lost response',
+  async ({ game, options }) => {
+    api.getSession.mockResolvedValue({
+      session: { ...session, offer: { ...session.offer, game } },
+    });
+    api.spin
+      .mockRejectedValueOnce(new ConnectError('Reply lost', Code.Unavailable))
+      .mockResolvedValueOnce({ round });
+    const sandbox = await openSandbox();
+    if (!sandbox) throw new Error('Expected to open the saved sandbox session');
+    const wager = {
+      mode: GameMode.NORMAL,
+      bet: 1,
+      ...options,
+    };
+
+    await expect(sandbox.spin(wager)).rejects.toThrow('Reply lost');
+    expect(sandbox.hasPending()).toBe(true);
+    await expect(sandbox.spin(wager)).rejects.toThrow('Check the pending round');
+    expect(api.spin).toHaveBeenCalledTimes(1);
+
+    const reopened = await openSandbox();
+    if (!reopened) throw new Error('Expected to reopen the saved sandbox session');
+    await expect(reopened.resume()).resolves.toEqual({ round, balanceMinor: session.balanceMinor });
+
+    const request = api.spin.mock.calls[0][0];
+    expect(request).toMatchObject({
+      requestId: expect.any(String),
+      baseBetMinor: 100n,
+      ...options,
+    });
+    expect(api.spin.mock.calls[1][0]).toEqual(request);
+    expect(reopened.hasPending()).toBe(false);
+    expect(storage.has(pendingKey)).toBe(false);
+  },
+);
+
+test.each([
+  ['pending', RoundStatus.PENDING],
+  ['settled', RoundStatus.SETTLED],
+] as const)('checks a %s round and returns the live wallet balance', async (_label, status) => {
+  const liveBalance = 1_049_900n;
+  const savedRound = {
+    summary: { id: 'accepted-round', status },
+    balanceAfterMinor: 999_900n,
+  };
+  api.getSession
+    .mockResolvedValueOnce({
+      session: { ...session, pendingRound: { id: 'accepted-round' } },
+    })
+    .mockResolvedValueOnce({
+      session: { ...session, balanceMinor: liveBalance },
+    });
+  api.getRound.mockResolvedValue({ round: savedRound });
   const sandbox = await openSandbox();
   if (!sandbox) throw new Error('Expected to open the saved sandbox session');
 
   expect(sandbox.hasPending()).toBe(true);
-  await expect(sandbox.resume()).resolves.toEqual(settled);
+  await expect(sandbox.resume()).resolves.toEqual({ round: savedRound, balanceMinor: liveBalance });
 
   expect(api.getRound).toHaveBeenCalledExactlyOnceWith(
     { roundId: 'accepted-round' },
     expect.objectContaining({ headers: { Authorization: 'Bearer saved-session' } }),
   );
   expect(api.spin).not.toHaveBeenCalled();
-  expect(sandbox.hasPending()).toBe(false);
+  expect(sandbox.hasPending()).toBe(status === RoundStatus.PENDING);
 });
