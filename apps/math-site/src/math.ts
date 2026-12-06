@@ -66,7 +66,20 @@ export function wheelOutcomes() {
     }));
 }
 
-export function expectedReturn(outcomes: { probability: number; payout: number }[]) {
+export const shellCupCount = 3;
+export const shellModes = [
+  { balls: 1, label: '1 ball', multiplierHundredths: 288 },
+  { balls: 2, label: '2 balls', multiplierHundredths: 144 },
+] as const;
+
+export function shellOutcomes({ balls, multiplierHundredths }: (typeof shellModes)[number]) {
+  return [
+    { label: 'Miss', probability: (shellCupCount - balls) / shellCupCount, payout: 0 },
+    { label: 'Hit', probability: balls / shellCupCount, payout: multiplierHundredths / 100 },
+  ] as const;
+}
+
+export function expectedReturn(outcomes: readonly { probability: number; payout: number }[]) {
   return outcomes.reduce((total, outcome) => total + outcome.probability * outcome.payout, 0);
 }
 

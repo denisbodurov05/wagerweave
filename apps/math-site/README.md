@@ -13,4 +13,6 @@ go run ./apps/math-site/export > apps/math-site/src/generated/profiles.json
 npx nx run-many -t lint typecheck test build -p math-site
 ```
 
-The exporter reads the game math libraries on `main`. Its Tumble export contains the public paytable, wager costs and feature rules. The Star Wheel export contains the current engine release, multiplier for each sector and accepted stakes in minor units.
+The exporter reads the Go game math packages. Its Tumble export contains the public paytable, wager costs and feature rules. The Star Wheel export contains the current engine release, multiplier for each sector and accepted stakes in minor units.
+
+The Shell chapter uses the three-cup draw and payout multipliers from the [Shell demo implementation](https://github.com/denisbodurov05/wagerweave/pull/25). Update the chapter when the demo rules change.

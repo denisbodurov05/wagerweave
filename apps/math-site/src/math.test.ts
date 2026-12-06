@@ -6,6 +6,8 @@ import {
   hiloPayout,
   minesOutcomes,
   plinkoOutcomes,
+  shellModes,
+  shellOutcomes,
   spireOutcomes,
   wheelOutcomes,
 } from './math';
@@ -57,7 +59,23 @@ describe('public math models', () => {
 
   it('resolves direct game URLs and falls back to Plinko for unknown IDs', () => {
     expect(gameFromSearch('?game=wheel')).toBe('wheel');
+    expect(gameFromSearch('?game=shell')).toBe('shell');
     expect(gameFromSearch('?game=constructor')).toBe('plinko');
     expect(gameFromSearch('')).toBe('plinko');
+  });
+
+  it('keeps the theoretical return at 96% in both Shell demo modes', () => {
+    const oneBall = shellOutcomes(shellModes[0]);
+    const twoBalls = shellOutcomes(shellModes[1]);
+    expect(oneBall).toEqual([
+      { label: 'Miss', probability: 2 / 3, payout: 0 },
+      { label: 'Hit', probability: 1 / 3, payout: 2.88 },
+    ]);
+    expect(twoBalls).toEqual([
+      { label: 'Miss', probability: 1 / 3, payout: 0 },
+      { label: 'Hit', probability: 2 / 3, payout: 1.44 },
+    ]);
+    expect(expectedReturn(oneBall)).toBeCloseTo(0.96);
+    expect(expectedReturn(twoBalls)).toBeCloseTo(0.96);
   });
 });

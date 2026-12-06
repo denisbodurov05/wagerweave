@@ -4,6 +4,7 @@ import { Blackjack, HiLo } from './card-games';
 import { Equation } from './components';
 import { games } from './data';
 import type { GameId } from './data';
+import { Shell } from './shell';
 import { Tumble } from './tumble';
 import { Wheel } from './wheel';
 
@@ -15,6 +16,7 @@ const views = {
   blackjack: Blackjack,
   hilo: HiLo,
   wheel: Wheel,
+  shell: Shell,
 };
 const gameEntries = Object.entries(games);
 

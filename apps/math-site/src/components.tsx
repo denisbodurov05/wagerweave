@@ -184,7 +184,7 @@ export function Sequence({
   return (
     <section className="panel sequence-panel">
       <h3>{title}</h3>
-      <ol className="sequence">
+      <ol className="sequence" style={{ '--steps': steps.length } as CSSProperties}>
         {steps.map((step, index) => (
           <li key={step.title}>
             <span className="sequence-title">{step.title}</span>

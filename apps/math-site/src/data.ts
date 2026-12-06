@@ -1,4 +1,13 @@
-import { CircleDot, Diamond, Dices, Grid3X3, Layers3, MoveVertical, Spade } from 'lucide-react';
+import {
+  CircleDot,
+  Diamond,
+  Dices,
+  Grid3X3,
+  Layers3,
+  MoveVertical,
+  Shell,
+  Spade,
+} from 'lucide-react';
 import profiles from './generated/profiles.json';
 
 export const games = {
@@ -50,6 +59,13 @@ export const games = {
       'The pointer lands on one of 25 equally likely sectors. The multiplier on that sector determines the gross payout.',
     version: profiles.wheel.version,
     icon: CircleDot,
+  },
+  shell: {
+    name: 'Shell',
+    description:
+      'Choose one of three cups. The selected mode sets how many cups contain a ball and how much a hit pays.',
+    version: 'Demo',
+    icon: Shell,
   },
 } as const;
 
