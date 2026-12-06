@@ -96,6 +96,17 @@ export const games = [
     instructions:
       'Deal a card and guess higher or lower. Ace is low and King is high. A matching rank loses the stake. Cash out after a correct guess or collect automatically at five.',
   },
+  {
+    id: 'wheel',
+    name: 'Star Wheel',
+    family: 'arcade',
+    category: 'Spin the wheel',
+    description:
+      'Spin through a night sky of constellations and follow the pointer from the stars of Lyra to the golden dragon Draco.',
+    features: ['25 equally likely sectors', 'Payouts up to 10×', '96% theoretical RTP'],
+    instructions:
+      'Choose a bet and spin. The constellation under the pointer determines your payout. Payouts between 0× and 1× return part of your stake. Cassiopeia returns it in full, and Dark Sky pays nothing.',
+  },
 ] as const;
 
 export const slots = themes.map(({ key, name, description }) => ({

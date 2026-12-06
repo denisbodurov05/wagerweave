@@ -7,6 +7,7 @@ export function gameForLaunch(requestedGame: string | null, offerGame?: string) 
     case 'spire':
     case 'blackjack':
     case 'hilo':
+    case 'wheel':
       return game;
     default:
       throw new Error('This game is unavailable.');

@@ -43,9 +43,11 @@ export function GameDetail({ game }: { game: Game }) {
         <div>
           <h3>How to play</h3>
           <p>{game.instructions}</p>
-          <p className="muted">
-            Find the full rules and payout information in the game’s info menu.
-          </p>
+          {game.id !== 'wheel' && (
+            <p className="muted">
+              Find the full rules and payout information in the game’s info menu.
+            </p>
+          )}
         </div>
       </div>
       {game.id === 'tumble' && !theme && (

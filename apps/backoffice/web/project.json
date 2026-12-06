@@ -4,6 +4,7 @@
   "sourceRoot": "apps/backoffice/web/src",
   "projectType": "application",
   "tags": ["type:app", "platform:browser"],
+  "implicitDependencies": ["wheel-frontend"],
   "targets": {
     "serve": {
       "executor": "nx:run-commands",

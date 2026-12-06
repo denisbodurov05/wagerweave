@@ -1,0 +1,112 @@
+.wheel-cover {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 74% 58%, #b070c1 0, transparent 42%),
+    radial-gradient(ellipse at top left, #435b9e 0, transparent 52%),
+    linear-gradient(125deg, #30225f, #211334 70%, #783c8a);
+}
+
+.wheel-cover::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle, #c0dcfff0 0 1.2px, transparent 1.6px) 25px 6px / 116px 93px,
+    radial-gradient(circle, #ffdbff9e 0 1px, transparent 1.6px) 7px 8px / 47px 47px,
+    repeating-radial-gradient(circle at 73% 52%, transparent 0 23px, #f8d7ff32 24px 25px);
+}
+
+.wheel-cover-title {
+  z-index: 1;
+  justify-self: start;
+  width: min(45%, 34rem);
+  margin-left: 9%;
+  filter: drop-shadow(0 3px 6px #100827b0);
+}
+
+.wheel-cover-orion,
+.wheel-cover-lyra {
+  position: absolute;
+  --constellation-size: clamp(2.4rem, 12cqi, 10rem);
+  opacity: 0.48;
+}
+
+.wheel-cover-orion {
+  bottom: 11%;
+  left: 9%;
+  rotate: -14deg;
+}
+
+.wheel-cover-lyra {
+  top: 4%;
+  right: 7%;
+  rotate: 14deg;
+}
+
+.wheel-cover-orion .wheel-constellation,
+.wheel-cover-lyra .wheel-constellation {
+  color: #ede3ff;
+}
+
+.wheel-cover-disc {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: min(57%, 34rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  border: clamp(2px, 0.65cqi, 8px) solid #d5acdc;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #29194595 12%, transparent 72%, #ffddb242 74%, #0002),
+    repeating-conic-gradient(#2c174a77 0 1deg, transparent 1deg 15deg),
+    conic-gradient(
+      #b04d91 0 30deg,
+      #366db7 30deg 61deg,
+      #55d6bf 61deg 77deg,
+      #754dc4 77deg 121deg,
+      #f48ea9 121deg 147deg,
+      #2b254f 147deg 193deg,
+      #ac93ee 193deg 224deg,
+      #366db7 224deg 254deg,
+      #ffd36e 254deg 280deg,
+      #754dc4 280deg 314deg,
+      #b04d91 314deg 329deg,
+      #366db7 329deg
+    );
+  box-shadow:
+    0 0 0 5px #261638,
+    0 8px 26px #221138a6,
+    inset 0 0 0 4px #f7e9ff60;
+}
+
+.wheel-cover[data-branded='true'] .wheel-cover-disc {
+  left: 73%;
+  width: min(41%, 35rem);
+}
+
+.wheel-cover-disc span {
+  display: grid;
+  place-items: center;
+  width: 29%;
+  aspect-ratio: 1;
+  border: 1px solid #ffeed5;
+  border-radius: 50%;
+  color: #ffe4a3;
+  background: radial-gradient(circle at 30% 20%, #5b408c, #25163e);
+  font:
+    500 min(7cqi, 6rem) / 1 system-ui,
+    sans-serif;
+  box-shadow: 0 3px 7px #221138a6;
+}

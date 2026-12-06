@@ -1,0 +1,16 @@
+{
+  "name": "wheel-frontend",
+  "projectType": "library",
+  "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": ["contracts", "client-common"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint libs/games/wheel/frontend", "cwd": "." }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run libs/games/wheel/frontend", "cwd": "." }
+    }
+  }
+}

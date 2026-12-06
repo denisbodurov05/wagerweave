@@ -1,0 +1,49 @@
+.wheel-constellation {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--constellation-size, 1.75rem);
+  aspect-ratio: 1;
+  color: var(--constellation-ink);
+}
+
+.wheel-constellation[data-badge='true'] {
+  border: 1px solid #fff3;
+  border-radius: 0.5rem;
+  background: var(--constellation-fill);
+}
+
+.wheel-constellation-pattern {
+  position: relative;
+  width: 76%;
+  aspect-ratio: 1;
+}
+
+.wheel-constellation-link {
+  position: absolute;
+  height: 1px;
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+  background: currentColor;
+  opacity: 0.65;
+}
+
+.wheel-constellation-star {
+  position: absolute;
+  width: max(2px, 10%);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.wheel-constellation-star[data-primary='true'] {
+  width: max(3px, 15%);
+}
+
+.wheel-constellation[data-empty='true'] .wheel-constellation-pattern {
+  width: 31%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.7;
+}

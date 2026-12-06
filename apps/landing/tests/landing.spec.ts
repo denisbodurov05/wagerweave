@@ -34,14 +34,21 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect(hero.getByRole('link', { name: 'Play Plinko demo' })).toBeVisible();
   await hero.getByRole('button', { name: 'Moon Spire' }).click();
   await expect(hero.getByRole('link', { name: 'Play Moon Spire demo' })).toBeVisible();
-  await hero.getByRole('button', { name: 'Next featured game' }).click({ clickCount: 3 });
+  await hero.getByRole('button', { name: 'Star Wheel' }).click();
+  await expect(hero.getByRole('link', { name: 'Play Star Wheel demo' })).toBeVisible();
+  const wheelLogo = hero.locator('.star-wheel-logo');
+  await expect(wheelLogo).toBeVisible();
+  await expect
+    .poll(() => wheelLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await hero.getByRole('button', { name: 'Next featured game' }).click();
   await expect(hero.getByRole('button', { name: 'Blossom Bounty' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
 
   const games = page.locator('.game-card');
-  await expect(games).toHaveCount(6);
+  await expect(games).toHaveCount(7);
   const banners = games.locator('.banner-image');
   await expect(banners).toHaveCount(4);
   for (const banner of await banners.all()) {
@@ -63,14 +70,15 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await page.getByRole('button', { name: 'Slots', exact: true }).click();
   await expect(games.getByRole('heading')).toHaveText(slotTitles.map(({ name }) => name));
   await page.getByRole('button', { name: 'Arcade', exact: true }).click();
-  await expect(games).toHaveCount(3);
+  await expect(games).toHaveCount(4);
+  await expect(games.getByRole('heading', { name: 'Star Wheel' })).toBeVisible();
   await expect(games.getByRole('heading', { name: 'Tumble' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Table games', exact: true }).click();
   await expect(games.getByRole('heading')).toHaveText(['Blackjack', 'HiLo']);
   await expect(games.locator('[data-card-table="blackjack"]')).toBeVisible();
   await expect(games.locator('[data-card-table="hilo"]')).toBeVisible();
   await page.getByRole('button', { name: 'All games', exact: true }).click();
-  await expect(games).toHaveCount(6);
+  await expect(games).toHaveCount(7);
 
   await expect(page.getByRole('link', { name: 'Talk to the studio' })).toHaveAttribute(
     'href',
@@ -121,6 +129,7 @@ for (const [id, name] of [
   ['spire', 'Moon Spire'],
   ['blackjack', 'Blackjack'],
   ['hilo', 'HiLo'],
+  ['wheel', 'Star Wheel'],
 ]) {
   test(`${name} mounts the correct demo on demand and can close it`, async ({ page }) => {
     await page.goto(`/games/${id}`);

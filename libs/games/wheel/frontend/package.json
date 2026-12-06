@@ -1,0 +1,16 @@
+{
+  "name": "@wagerweave/wheel-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./WheelGame.tsx",
+    "./art": "./components/WheelArt.tsx",
+    "./face": "./components/WheelFace.tsx",
+    "./model": "./model/wheel.ts"
+  },
+  "dependencies": {
+    "@wagerweave/client-common": "*",
+    "@wagerweave/contracts": "*"
+  }
+}

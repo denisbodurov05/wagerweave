@@ -23,6 +23,7 @@ const config: NextConfig = {
     '@wagerweave/contracts',
     '@wagerweave/plinko-frontend',
     '@wagerweave/spire-frontend',
+    '@wagerweave/wheel-frontend',
   ],
   async rewrites() {
     return [
