@@ -107,6 +107,16 @@ export const games = [
     instructions:
       'Choose a bet and spin. The constellation under the pointer determines your payout. Payouts between 0× and 1× return part of your stake. Cassiopeia returns it in full, and Dark Sky pays nothing.',
   },
+  {
+    id: 'shell',
+    name: 'Cup Shuffle',
+    family: 'arcade',
+    category: 'Shell game',
+    description: 'Three cups on a velvet table. Set your bet, shuffle, and choose a cup to reveal.',
+    features: ['One- and two-ball modes', '3D shuffle', 'Round history'],
+    instructions:
+      'Choose one or two balls, set your demo bet, then shuffle and pick a cup. Ball positions are drawn independently of the animation. Check the in-game rules for the payout of each mode.',
+  },
 ] as const;
 
 export const slots = themes.map(({ key, name, description }) => ({

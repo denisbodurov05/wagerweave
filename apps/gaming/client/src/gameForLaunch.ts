@@ -9,7 +9,9 @@ export function gameForLaunch(requestedGame: string | null, offerGame?: string) 
     case 'hilo':
     case 'wheel':
       return game;
-    default:
-      throw new Error('This game is unavailable.');
+    case 'shell':
+      if (!offerGame) return game;
+      break;
   }
+  throw new Error('This game is unavailable.');
 }

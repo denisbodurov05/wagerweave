@@ -14,6 +14,7 @@ COPY libs/games/plinko/frontend/package.json libs/games/plinko/frontend/package.
 COPY libs/games/mines/frontend/package.json libs/games/mines/frontend/package.json
 COPY libs/games/spire/frontend/package.json libs/games/spire/frontend/package.json
 COPY libs/games/wheel/frontend/package.json libs/games/wheel/frontend/package.json
+COPY libs/games/shell/frontend/package.json libs/games/shell/frontend/package.json
 RUN npm ci --no-audit --no-fund
 COPY . .
 

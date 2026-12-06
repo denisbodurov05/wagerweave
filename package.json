@@ -19,7 +19,8 @@
     "libs/games/tumble/frontend",
     "libs/games/mines/frontend",
     "libs/games/spire/frontend",
-    "libs/games/wheel/frontend"
+    "libs/games/wheel/frontend",
+    "libs/games/shell/frontend"
   ],
   "scripts": {
     "dev": "nx run-many -t serve -p engine-tumble engine-plinko engine-mines engine-spire engine-blackjack engine-hilo engine-wheel rgs client --parallel=9",
