@@ -8,6 +8,7 @@ import "cards/v1/cards.proto";
 import "plinko/v1/plinko.proto";
 import "mines/v1/mines.proto";
 import "tumble/v1/tumble.proto";
+import "wheel/v1/wheel.proto";
 
 option go_package = "wagerweave/libs/contracts/generated/go/rgs/v1;rgsv1";
 
@@ -54,6 +55,7 @@ message Offer {
   string math_fingerprint = 10;
   repeated WagerOption wagers = 11;
   plinko.v1.Board plinko_board = 12;
+  wheel.v1.Paytable wheel_paytable = 13;
 }
 
 message ListOffersRequest {}
@@ -131,6 +133,7 @@ message Round {
   plinko.v1.DropResponse plinko_playback = 4;
   mines.v1.Snapshot mines = 5;
   cards.v1.Snapshot cards = 6;
+  wheel.v1.Outcome wheel_playback = 7;
 }
 message SpinRequest {
   string request_id = 1;

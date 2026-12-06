@@ -14,10 +14,11 @@ import (
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
-	v13 "wagerweave/libs/contracts/generated/go/cards/v1"
-	v12 "wagerweave/libs/contracts/generated/go/mines/v1"
+	v14 "wagerweave/libs/contracts/generated/go/cards/v1"
+	v13 "wagerweave/libs/contracts/generated/go/mines/v1"
 	v11 "wagerweave/libs/contracts/generated/go/plinko/v1"
 	v1 "wagerweave/libs/contracts/generated/go/tumble/v1"
+	v12 "wagerweave/libs/contracts/generated/go/wheel/v1"
 )
 
 const (
@@ -156,6 +157,7 @@ type Offer struct {
 	MathFingerprint string                 `protobuf:"bytes,10,opt,name=math_fingerprint,json=mathFingerprint,proto3" json:"math_fingerprint,omitempty"`
 	Wagers          []*WagerOption         `protobuf:"bytes,11,rep,name=wagers,proto3" json:"wagers,omitempty"`
 	PlinkoBoard     *v11.Board             `protobuf:"bytes,12,opt,name=plinko_board,json=plinkoBoard,proto3" json:"plinko_board,omitempty"`
+	WheelPaytable   *v12.Paytable          `protobuf:"bytes,13,opt,name=wheel_paytable,json=wheelPaytable,proto3" json:"wheel_paytable,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -270,6 +272,13 @@ func (x *Offer) GetWagers() []*WagerOption {
 func (x *Offer) GetPlinkoBoard() *v11.Board {
 	if x != nil {
 		return x.PlinkoBoard
+	}
+	return nil
+}
+
+func (x *Offer) GetWheelPaytable() *v12.Paytable {
+	if x != nil {
+		return x.WheelPaytable
 	}
 	return nil
 }
@@ -945,8 +954,8 @@ type RoundSummary struct {
 	Game            string                 `protobuf:"bytes,15,opt,name=game,proto3" json:"game,omitempty"`
 	PlinkoOptions   *v11.DropOptions       `protobuf:"bytes,16,opt,name=plinko_options,json=plinkoOptions,proto3" json:"plinko_options,omitempty"`
 	MineCount       *uint32                `protobuf:"varint,17,opt,name=mine_count,json=mineCount,proto3,oneof" json:"mine_count,omitempty"`
-	SpireRisk       *v12.SpireRisk         `protobuf:"varint,18,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
-	BlackjackWagers *v13.BlackjackWagers   `protobuf:"bytes,19,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
+	SpireRisk       *v13.SpireRisk         `protobuf:"varint,18,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
+	BlackjackWagers *v14.BlackjackWagers   `protobuf:"bytes,19,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1100,14 +1109,14 @@ func (x *RoundSummary) GetMineCount() uint32 {
 	return 0
 }
 
-func (x *RoundSummary) GetSpireRisk() v12.SpireRisk {
+func (x *RoundSummary) GetSpireRisk() v13.SpireRisk {
 	if x != nil && x.SpireRisk != nil {
 		return *x.SpireRisk
 	}
-	return v12.SpireRisk(0)
+	return v13.SpireRisk(0)
 }
 
-func (x *RoundSummary) GetBlackjackWagers() *v13.BlackjackWagers {
+func (x *RoundSummary) GetBlackjackWagers() *v14.BlackjackWagers {
 	if x != nil {
 		return x.BlackjackWagers
 	}
@@ -1120,8 +1129,9 @@ type Round struct {
 	Playback          *v1.SpinResponse       `protobuf:"bytes,2,opt,name=playback,proto3" json:"playback,omitempty"`
 	BalanceAfterMinor *int64                 `protobuf:"varint,3,opt,name=balance_after_minor,json=balanceAfterMinor,proto3,oneof" json:"balance_after_minor,omitempty"`
 	PlinkoPlayback    *v11.DropResponse      `protobuf:"bytes,4,opt,name=plinko_playback,json=plinkoPlayback,proto3" json:"plinko_playback,omitempty"`
-	Mines             *v12.Snapshot          `protobuf:"bytes,5,opt,name=mines,proto3" json:"mines,omitempty"`
-	Cards             *v13.Snapshot          `protobuf:"bytes,6,opt,name=cards,proto3" json:"cards,omitempty"`
+	Mines             *v13.Snapshot          `protobuf:"bytes,5,opt,name=mines,proto3" json:"mines,omitempty"`
+	Cards             *v14.Snapshot          `protobuf:"bytes,6,opt,name=cards,proto3" json:"cards,omitempty"`
+	WheelPlayback     *v12.Outcome           `protobuf:"bytes,7,opt,name=wheel_playback,json=wheelPlayback,proto3" json:"wheel_playback,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1184,16 +1194,23 @@ func (x *Round) GetPlinkoPlayback() *v11.DropResponse {
 	return nil
 }
 
-func (x *Round) GetMines() *v12.Snapshot {
+func (x *Round) GetMines() *v13.Snapshot {
 	if x != nil {
 		return x.Mines
 	}
 	return nil
 }
 
-func (x *Round) GetCards() *v13.Snapshot {
+func (x *Round) GetCards() *v14.Snapshot {
 	if x != nil {
 		return x.Cards
+	}
+	return nil
+}
+
+func (x *Round) GetWheelPlayback() *v12.Outcome {
+	if x != nil {
+		return x.WheelPlayback
 	}
 	return nil
 }
@@ -1205,8 +1222,8 @@ type SpinRequest struct {
 	BaseBetMinor    int64                  `protobuf:"varint,3,opt,name=base_bet_minor,json=baseBetMinor,proto3" json:"base_bet_minor,omitempty"`
 	PlinkoOptions   *v11.DropOptions       `protobuf:"bytes,4,opt,name=plinko_options,json=plinkoOptions,proto3" json:"plinko_options,omitempty"`
 	MineCount       *uint32                `protobuf:"varint,5,opt,name=mine_count,json=mineCount,proto3,oneof" json:"mine_count,omitempty"`
-	SpireRisk       *v12.SpireRisk         `protobuf:"varint,6,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
-	BlackjackWagers *v13.BlackjackWagers   `protobuf:"bytes,7,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
+	SpireRisk       *v13.SpireRisk         `protobuf:"varint,6,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
+	BlackjackWagers *v14.BlackjackWagers   `protobuf:"bytes,7,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1276,14 +1293,14 @@ func (x *SpinRequest) GetMineCount() uint32 {
 	return 0
 }
 
-func (x *SpinRequest) GetSpireRisk() v12.SpireRisk {
+func (x *SpinRequest) GetSpireRisk() v13.SpireRisk {
 	if x != nil && x.SpireRisk != nil {
 		return *x.SpireRisk
 	}
-	return v12.SpireRisk(0)
+	return v13.SpireRisk(0)
 }
 
-func (x *SpinRequest) GetBlackjackWagers() *v13.BlackjackWagers {
+func (x *SpinRequest) GetBlackjackWagers() *v14.BlackjackWagers {
 	if x != nil {
 		return x.BlackjackWagers
 	}
@@ -1336,7 +1353,7 @@ func (x *SpinResponse) GetRound() *Round {
 
 type MoveCardsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Move          *v13.MoveRequest       `protobuf:"bytes,1,opt,name=move,proto3" json:"move,omitempty"`
+	Move          *v14.MoveRequest       `protobuf:"bytes,1,opt,name=move,proto3" json:"move,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1371,7 +1388,7 @@ func (*MoveCardsRequest) Descriptor() ([]byte, []int) {
 	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{19}
 }
 
-func (x *MoveCardsRequest) GetMove() *v13.MoveRequest {
+func (x *MoveCardsRequest) GetMove() *v14.MoveRequest {
 	if x != nil {
 		return x.Move
 	}
@@ -2424,7 +2441,7 @@ func (*EndSessionResponse) Descriptor() ([]byte, []int) {
 
 type MoveMinesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Move          *v12.MoveRequest       `protobuf:"bytes,1,opt,name=move,proto3" json:"move,omitempty"`
+	Move          *v13.MoveRequest       `protobuf:"bytes,1,opt,name=move,proto3" json:"move,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2459,7 +2476,7 @@ func (*MoveMinesRequest) Descriptor() ([]byte, []int) {
 	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{41}
 }
 
-func (x *MoveMinesRequest) GetMove() *v12.MoveRequest {
+func (x *MoveMinesRequest) GetMove() *v13.MoveRequest {
 	if x != nil {
 		return x.Move
 	}
@@ -2514,12 +2531,12 @@ var File_rgs_v1_rgs_proto protoreflect.FileDescriptor
 
 const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\n" +
-	"\x10rgs/v1/rgs.proto\x12\x06rgs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14cards/v1/cards.proto\x1a\x16plinko/v1/plinko.proto\x1a\x14mines/v1/mines.proto\x1a\x16tumble/v1/tumble.proto\"}\n" +
+	"\x10rgs/v1/rgs.proto\x12\x06rgs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14cards/v1/cards.proto\x1a\x16plinko/v1/plinko.proto\x1a\x14mines/v1/mines.proto\x1a\x16tumble/v1/tumble.proto\x1a\x14wheel/v1/wheel.proto\"}\n" +
 	"\vWagerOption\x12'\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x13.tumble.v1.GameModeR\x04mode\x12$\n" +
 	"\x0ebase_bet_minor\x18\x02 \x01(\x03R\fbaseBetMinor\x12\x1f\n" +
 	"\vwager_minor\x18\x03 \x01(\x03R\n" +
-	"wagerMinor\"\xfc\x02\n" +
+	"wagerMinor\"\xb7\x03\n" +
 	"\x05Offer\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -2533,7 +2550,8 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\x10math_fingerprint\x18\n" +
 	" \x01(\tR\x0fmathFingerprint\x12+\n" +
 	"\x06wagers\x18\v \x03(\v2\x13.rgs.v1.WagerOptionR\x06wagers\x123\n" +
-	"\fplinko_board\x18\f \x01(\v2\x10.plinko.v1.BoardR\vplinkoBoard\"\x13\n" +
+	"\fplinko_board\x18\f \x01(\v2\x10.plinko.v1.BoardR\vplinkoBoard\x129\n" +
+	"\x0ewheel_paytable\x18\r \x01(\v2\x12.wheel.v1.PaytableR\rwheelPaytable\"\x13\n" +
 	"\x11ListOffersRequest\";\n" +
 	"\x12ListOffersResponse\x12%\n" +
 	"\x06offers\x18\x01 \x03(\v2\r.rgs.v1.OfferR\x06offers\"\xb8\x01\n" +
@@ -2598,14 +2616,15 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"spire_risk\x18\x12 \x01(\x0e2\x13.mines.v1.SpireRiskH\x01R\tspireRisk\x88\x01\x01\x12D\n" +
 	"\x10blackjack_wagers\x18\x13 \x01(\v2\x19.cards.v1.BlackjackWagersR\x0fblackjackWagersB\r\n" +
 	"\v_mine_countB\r\n" +
-	"\v_spire_risk\"\xcf\x02\n" +
+	"\v_spire_risk\"\x89\x03\n" +
 	"\x05Round\x12.\n" +
 	"\asummary\x18\x01 \x01(\v2\x14.rgs.v1.RoundSummaryR\asummary\x123\n" +
 	"\bplayback\x18\x02 \x01(\v2\x17.tumble.v1.SpinResponseR\bplayback\x123\n" +
 	"\x13balance_after_minor\x18\x03 \x01(\x03H\x00R\x11balanceAfterMinor\x88\x01\x01\x12@\n" +
 	"\x0fplinko_playback\x18\x04 \x01(\v2\x17.plinko.v1.DropResponseR\x0eplinkoPlayback\x12(\n" +
 	"\x05mines\x18\x05 \x01(\v2\x12.mines.v1.SnapshotR\x05mines\x12(\n" +
-	"\x05cards\x18\x06 \x01(\v2\x12.cards.v1.SnapshotR\x05cardsB\x16\n" +
+	"\x05cards\x18\x06 \x01(\v2\x12.cards.v1.SnapshotR\x05cards\x128\n" +
+	"\x0ewheel_playback\x18\a \x01(\v2\x11.wheel.v1.OutcomeR\rwheelPlaybackB\x16\n" +
 	"\x14_balance_after_minor\"\xfb\x02\n" +
 	"\vSpinRequest\x12\x1d\n" +
 	"\n" +
@@ -2780,104 +2799,108 @@ var file_rgs_v1_rgs_proto_goTypes = []any{
 	(*MoveMinesResponse)(nil),            // 43: rgs.v1.MoveMinesResponse
 	(v1.GameMode)(0),                     // 44: tumble.v1.GameMode
 	(*v11.Board)(nil),                    // 45: plinko.v1.Board
-	(*timestamppb.Timestamp)(nil),        // 46: google.protobuf.Timestamp
-	(*v11.DropOptions)(nil),              // 47: plinko.v1.DropOptions
-	(v12.SpireRisk)(0),                   // 48: mines.v1.SpireRisk
-	(*v13.BlackjackWagers)(nil),          // 49: cards.v1.BlackjackWagers
-	(*v1.SpinResponse)(nil),              // 50: tumble.v1.SpinResponse
-	(*v11.DropResponse)(nil),             // 51: plinko.v1.DropResponse
-	(*v12.Snapshot)(nil),                 // 52: mines.v1.Snapshot
-	(*v13.Snapshot)(nil),                 // 53: cards.v1.Snapshot
-	(*v13.MoveRequest)(nil),              // 54: cards.v1.MoveRequest
-	(*structpb.Struct)(nil),              // 55: google.protobuf.Struct
-	(*v12.MoveRequest)(nil),              // 56: mines.v1.MoveRequest
+	(*v12.Paytable)(nil),                 // 46: wheel.v1.Paytable
+	(*timestamppb.Timestamp)(nil),        // 47: google.protobuf.Timestamp
+	(*v11.DropOptions)(nil),              // 48: plinko.v1.DropOptions
+	(v13.SpireRisk)(0),                   // 49: mines.v1.SpireRisk
+	(*v14.BlackjackWagers)(nil),          // 50: cards.v1.BlackjackWagers
+	(*v1.SpinResponse)(nil),              // 51: tumble.v1.SpinResponse
+	(*v11.DropResponse)(nil),             // 52: plinko.v1.DropResponse
+	(*v13.Snapshot)(nil),                 // 53: mines.v1.Snapshot
+	(*v14.Snapshot)(nil),                 // 54: cards.v1.Snapshot
+	(*v12.Outcome)(nil),                  // 55: wheel.v1.Outcome
+	(*v14.MoveRequest)(nil),              // 56: cards.v1.MoveRequest
+	(*structpb.Struct)(nil),              // 57: google.protobuf.Struct
+	(*v13.MoveRequest)(nil),              // 58: mines.v1.MoveRequest
 }
 var file_rgs_v1_rgs_proto_depIdxs = []int32{
 	44, // 0: rgs.v1.WagerOption.mode:type_name -> tumble.v1.GameMode
 	1,  // 1: rgs.v1.Offer.wagers:type_name -> rgs.v1.WagerOption
 	45, // 2: rgs.v1.Offer.plinko_board:type_name -> plinko.v1.Board
-	2,  // 3: rgs.v1.ListOffersResponse.offers:type_name -> rgs.v1.Offer
-	44, // 4: rgs.v1.PublishOfferRequest.modes:type_name -> tumble.v1.GameMode
-	2,  // 5: rgs.v1.PublishOfferResponse.offer:type_name -> rgs.v1.Offer
-	2,  // 6: rgs.v1.SetOfferEnabledResponse.offer:type_name -> rgs.v1.Offer
-	46, // 7: rgs.v1.LaunchResponse.expires_at:type_name -> google.protobuf.Timestamp
-	15, // 8: rgs.v1.RedeemLaunchResponse.session:type_name -> rgs.v1.Session
-	15, // 9: rgs.v1.GetSessionResponse.session:type_name -> rgs.v1.Session
-	2,  // 10: rgs.v1.Session.offer:type_name -> rgs.v1.Offer
-	46, // 11: rgs.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
-	16, // 12: rgs.v1.Session.pending_round:type_name -> rgs.v1.RoundSummary
-	44, // 13: rgs.v1.RoundSummary.mode:type_name -> tumble.v1.GameMode
-	0,  // 14: rgs.v1.RoundSummary.status:type_name -> rgs.v1.RoundStatus
-	46, // 15: rgs.v1.RoundSummary.created_at:type_name -> google.protobuf.Timestamp
-	46, // 16: rgs.v1.RoundSummary.completed_at:type_name -> google.protobuf.Timestamp
-	47, // 17: rgs.v1.RoundSummary.plinko_options:type_name -> plinko.v1.DropOptions
-	48, // 18: rgs.v1.RoundSummary.spire_risk:type_name -> mines.v1.SpireRisk
-	49, // 19: rgs.v1.RoundSummary.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
-	16, // 20: rgs.v1.Round.summary:type_name -> rgs.v1.RoundSummary
-	50, // 21: rgs.v1.Round.playback:type_name -> tumble.v1.SpinResponse
-	51, // 22: rgs.v1.Round.plinko_playback:type_name -> plinko.v1.DropResponse
-	52, // 23: rgs.v1.Round.mines:type_name -> mines.v1.Snapshot
-	53, // 24: rgs.v1.Round.cards:type_name -> cards.v1.Snapshot
-	44, // 25: rgs.v1.SpinRequest.mode:type_name -> tumble.v1.GameMode
-	47, // 26: rgs.v1.SpinRequest.plinko_options:type_name -> plinko.v1.DropOptions
-	48, // 27: rgs.v1.SpinRequest.spire_risk:type_name -> mines.v1.SpireRisk
-	49, // 28: rgs.v1.SpinRequest.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
-	17, // 29: rgs.v1.SpinResponse.round:type_name -> rgs.v1.Round
-	54, // 30: rgs.v1.MoveCardsRequest.move:type_name -> cards.v1.MoveRequest
-	17, // 31: rgs.v1.MoveCardsResponse.round:type_name -> rgs.v1.Round
-	16, // 32: rgs.v1.ListRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
-	17, // 33: rgs.v1.GetRoundResponse.round:type_name -> rgs.v1.Round
-	16, // 34: rgs.v1.ListOperatorRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
-	17, // 35: rgs.v1.GetOperatorRoundResponse.round:type_name -> rgs.v1.Round
-	30, // 36: rgs.v1.GetOperatorRoundResponse.wallet_entries:type_name -> rgs.v1.WalletEntry
-	46, // 37: rgs.v1.WalletEntry.created_at:type_name -> google.protobuf.Timestamp
-	17, // 38: rgs.v1.VoidRoundResponse.round:type_name -> rgs.v1.Round
-	39, // 39: rgs.v1.ListOperatorEventsResponse.events:type_name -> rgs.v1.OperatorEvent
-	55, // 40: rgs.v1.OperatorEvent.details:type_name -> google.protobuf.Struct
-	46, // 41: rgs.v1.OperatorEvent.created_at:type_name -> google.protobuf.Timestamp
-	56, // 42: rgs.v1.MoveMinesRequest.move:type_name -> mines.v1.MoveRequest
-	17, // 43: rgs.v1.MoveMinesResponse.round:type_name -> rgs.v1.Round
-	3,  // 44: rgs.v1.OperatorService.ListOffers:input_type -> rgs.v1.ListOffersRequest
-	5,  // 45: rgs.v1.OperatorService.PublishOffer:input_type -> rgs.v1.PublishOfferRequest
-	7,  // 46: rgs.v1.OperatorService.SetOfferEnabled:input_type -> rgs.v1.SetOfferEnabledRequest
-	9,  // 47: rgs.v1.OperatorService.Launch:input_type -> rgs.v1.LaunchRequest
-	26, // 48: rgs.v1.OperatorService.ListOperatorRounds:input_type -> rgs.v1.ListOperatorRoundsRequest
-	28, // 49: rgs.v1.OperatorService.GetOperatorRound:input_type -> rgs.v1.GetOperatorRoundRequest
-	31, // 50: rgs.v1.OperatorService.VoidRound:input_type -> rgs.v1.VoidRoundRequest
-	33, // 51: rgs.v1.OperatorService.RotateCredential:input_type -> rgs.v1.RotateCredentialRequest
-	35, // 52: rgs.v1.OperatorService.RevokePlayerSessions:input_type -> rgs.v1.RevokePlayerSessionsRequest
-	37, // 53: rgs.v1.OperatorService.ListOperatorEvents:input_type -> rgs.v1.ListOperatorEventsRequest
-	11, // 54: rgs.v1.PlayerService.RedeemLaunch:input_type -> rgs.v1.RedeemLaunchRequest
-	13, // 55: rgs.v1.PlayerService.GetSession:input_type -> rgs.v1.GetSessionRequest
-	18, // 56: rgs.v1.PlayerService.Spin:input_type -> rgs.v1.SpinRequest
-	42, // 57: rgs.v1.PlayerService.MoveMines:input_type -> rgs.v1.MoveMinesRequest
-	20, // 58: rgs.v1.PlayerService.MoveCards:input_type -> rgs.v1.MoveCardsRequest
-	22, // 59: rgs.v1.PlayerService.ListRounds:input_type -> rgs.v1.ListRoundsRequest
-	24, // 60: rgs.v1.PlayerService.GetRound:input_type -> rgs.v1.GetRoundRequest
-	40, // 61: rgs.v1.PlayerService.EndSession:input_type -> rgs.v1.EndSessionRequest
-	4,  // 62: rgs.v1.OperatorService.ListOffers:output_type -> rgs.v1.ListOffersResponse
-	6,  // 63: rgs.v1.OperatorService.PublishOffer:output_type -> rgs.v1.PublishOfferResponse
-	8,  // 64: rgs.v1.OperatorService.SetOfferEnabled:output_type -> rgs.v1.SetOfferEnabledResponse
-	10, // 65: rgs.v1.OperatorService.Launch:output_type -> rgs.v1.LaunchResponse
-	27, // 66: rgs.v1.OperatorService.ListOperatorRounds:output_type -> rgs.v1.ListOperatorRoundsResponse
-	29, // 67: rgs.v1.OperatorService.GetOperatorRound:output_type -> rgs.v1.GetOperatorRoundResponse
-	32, // 68: rgs.v1.OperatorService.VoidRound:output_type -> rgs.v1.VoidRoundResponse
-	34, // 69: rgs.v1.OperatorService.RotateCredential:output_type -> rgs.v1.RotateCredentialResponse
-	36, // 70: rgs.v1.OperatorService.RevokePlayerSessions:output_type -> rgs.v1.RevokePlayerSessionsResponse
-	38, // 71: rgs.v1.OperatorService.ListOperatorEvents:output_type -> rgs.v1.ListOperatorEventsResponse
-	12, // 72: rgs.v1.PlayerService.RedeemLaunch:output_type -> rgs.v1.RedeemLaunchResponse
-	14, // 73: rgs.v1.PlayerService.GetSession:output_type -> rgs.v1.GetSessionResponse
-	19, // 74: rgs.v1.PlayerService.Spin:output_type -> rgs.v1.SpinResponse
-	43, // 75: rgs.v1.PlayerService.MoveMines:output_type -> rgs.v1.MoveMinesResponse
-	21, // 76: rgs.v1.PlayerService.MoveCards:output_type -> rgs.v1.MoveCardsResponse
-	23, // 77: rgs.v1.PlayerService.ListRounds:output_type -> rgs.v1.ListRoundsResponse
-	25, // 78: rgs.v1.PlayerService.GetRound:output_type -> rgs.v1.GetRoundResponse
-	41, // 79: rgs.v1.PlayerService.EndSession:output_type -> rgs.v1.EndSessionResponse
-	62, // [62:80] is the sub-list for method output_type
-	44, // [44:62] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	46, // 3: rgs.v1.Offer.wheel_paytable:type_name -> wheel.v1.Paytable
+	2,  // 4: rgs.v1.ListOffersResponse.offers:type_name -> rgs.v1.Offer
+	44, // 5: rgs.v1.PublishOfferRequest.modes:type_name -> tumble.v1.GameMode
+	2,  // 6: rgs.v1.PublishOfferResponse.offer:type_name -> rgs.v1.Offer
+	2,  // 7: rgs.v1.SetOfferEnabledResponse.offer:type_name -> rgs.v1.Offer
+	47, // 8: rgs.v1.LaunchResponse.expires_at:type_name -> google.protobuf.Timestamp
+	15, // 9: rgs.v1.RedeemLaunchResponse.session:type_name -> rgs.v1.Session
+	15, // 10: rgs.v1.GetSessionResponse.session:type_name -> rgs.v1.Session
+	2,  // 11: rgs.v1.Session.offer:type_name -> rgs.v1.Offer
+	47, // 12: rgs.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
+	16, // 13: rgs.v1.Session.pending_round:type_name -> rgs.v1.RoundSummary
+	44, // 14: rgs.v1.RoundSummary.mode:type_name -> tumble.v1.GameMode
+	0,  // 15: rgs.v1.RoundSummary.status:type_name -> rgs.v1.RoundStatus
+	47, // 16: rgs.v1.RoundSummary.created_at:type_name -> google.protobuf.Timestamp
+	47, // 17: rgs.v1.RoundSummary.completed_at:type_name -> google.protobuf.Timestamp
+	48, // 18: rgs.v1.RoundSummary.plinko_options:type_name -> plinko.v1.DropOptions
+	49, // 19: rgs.v1.RoundSummary.spire_risk:type_name -> mines.v1.SpireRisk
+	50, // 20: rgs.v1.RoundSummary.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
+	16, // 21: rgs.v1.Round.summary:type_name -> rgs.v1.RoundSummary
+	51, // 22: rgs.v1.Round.playback:type_name -> tumble.v1.SpinResponse
+	52, // 23: rgs.v1.Round.plinko_playback:type_name -> plinko.v1.DropResponse
+	53, // 24: rgs.v1.Round.mines:type_name -> mines.v1.Snapshot
+	54, // 25: rgs.v1.Round.cards:type_name -> cards.v1.Snapshot
+	55, // 26: rgs.v1.Round.wheel_playback:type_name -> wheel.v1.Outcome
+	44, // 27: rgs.v1.SpinRequest.mode:type_name -> tumble.v1.GameMode
+	48, // 28: rgs.v1.SpinRequest.plinko_options:type_name -> plinko.v1.DropOptions
+	49, // 29: rgs.v1.SpinRequest.spire_risk:type_name -> mines.v1.SpireRisk
+	50, // 30: rgs.v1.SpinRequest.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
+	17, // 31: rgs.v1.SpinResponse.round:type_name -> rgs.v1.Round
+	56, // 32: rgs.v1.MoveCardsRequest.move:type_name -> cards.v1.MoveRequest
+	17, // 33: rgs.v1.MoveCardsResponse.round:type_name -> rgs.v1.Round
+	16, // 34: rgs.v1.ListRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
+	17, // 35: rgs.v1.GetRoundResponse.round:type_name -> rgs.v1.Round
+	16, // 36: rgs.v1.ListOperatorRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
+	17, // 37: rgs.v1.GetOperatorRoundResponse.round:type_name -> rgs.v1.Round
+	30, // 38: rgs.v1.GetOperatorRoundResponse.wallet_entries:type_name -> rgs.v1.WalletEntry
+	47, // 39: rgs.v1.WalletEntry.created_at:type_name -> google.protobuf.Timestamp
+	17, // 40: rgs.v1.VoidRoundResponse.round:type_name -> rgs.v1.Round
+	39, // 41: rgs.v1.ListOperatorEventsResponse.events:type_name -> rgs.v1.OperatorEvent
+	57, // 42: rgs.v1.OperatorEvent.details:type_name -> google.protobuf.Struct
+	47, // 43: rgs.v1.OperatorEvent.created_at:type_name -> google.protobuf.Timestamp
+	58, // 44: rgs.v1.MoveMinesRequest.move:type_name -> mines.v1.MoveRequest
+	17, // 45: rgs.v1.MoveMinesResponse.round:type_name -> rgs.v1.Round
+	3,  // 46: rgs.v1.OperatorService.ListOffers:input_type -> rgs.v1.ListOffersRequest
+	5,  // 47: rgs.v1.OperatorService.PublishOffer:input_type -> rgs.v1.PublishOfferRequest
+	7,  // 48: rgs.v1.OperatorService.SetOfferEnabled:input_type -> rgs.v1.SetOfferEnabledRequest
+	9,  // 49: rgs.v1.OperatorService.Launch:input_type -> rgs.v1.LaunchRequest
+	26, // 50: rgs.v1.OperatorService.ListOperatorRounds:input_type -> rgs.v1.ListOperatorRoundsRequest
+	28, // 51: rgs.v1.OperatorService.GetOperatorRound:input_type -> rgs.v1.GetOperatorRoundRequest
+	31, // 52: rgs.v1.OperatorService.VoidRound:input_type -> rgs.v1.VoidRoundRequest
+	33, // 53: rgs.v1.OperatorService.RotateCredential:input_type -> rgs.v1.RotateCredentialRequest
+	35, // 54: rgs.v1.OperatorService.RevokePlayerSessions:input_type -> rgs.v1.RevokePlayerSessionsRequest
+	37, // 55: rgs.v1.OperatorService.ListOperatorEvents:input_type -> rgs.v1.ListOperatorEventsRequest
+	11, // 56: rgs.v1.PlayerService.RedeemLaunch:input_type -> rgs.v1.RedeemLaunchRequest
+	13, // 57: rgs.v1.PlayerService.GetSession:input_type -> rgs.v1.GetSessionRequest
+	18, // 58: rgs.v1.PlayerService.Spin:input_type -> rgs.v1.SpinRequest
+	42, // 59: rgs.v1.PlayerService.MoveMines:input_type -> rgs.v1.MoveMinesRequest
+	20, // 60: rgs.v1.PlayerService.MoveCards:input_type -> rgs.v1.MoveCardsRequest
+	22, // 61: rgs.v1.PlayerService.ListRounds:input_type -> rgs.v1.ListRoundsRequest
+	24, // 62: rgs.v1.PlayerService.GetRound:input_type -> rgs.v1.GetRoundRequest
+	40, // 63: rgs.v1.PlayerService.EndSession:input_type -> rgs.v1.EndSessionRequest
+	4,  // 64: rgs.v1.OperatorService.ListOffers:output_type -> rgs.v1.ListOffersResponse
+	6,  // 65: rgs.v1.OperatorService.PublishOffer:output_type -> rgs.v1.PublishOfferResponse
+	8,  // 66: rgs.v1.OperatorService.SetOfferEnabled:output_type -> rgs.v1.SetOfferEnabledResponse
+	10, // 67: rgs.v1.OperatorService.Launch:output_type -> rgs.v1.LaunchResponse
+	27, // 68: rgs.v1.OperatorService.ListOperatorRounds:output_type -> rgs.v1.ListOperatorRoundsResponse
+	29, // 69: rgs.v1.OperatorService.GetOperatorRound:output_type -> rgs.v1.GetOperatorRoundResponse
+	32, // 70: rgs.v1.OperatorService.VoidRound:output_type -> rgs.v1.VoidRoundResponse
+	34, // 71: rgs.v1.OperatorService.RotateCredential:output_type -> rgs.v1.RotateCredentialResponse
+	36, // 72: rgs.v1.OperatorService.RevokePlayerSessions:output_type -> rgs.v1.RevokePlayerSessionsResponse
+	38, // 73: rgs.v1.OperatorService.ListOperatorEvents:output_type -> rgs.v1.ListOperatorEventsResponse
+	12, // 74: rgs.v1.PlayerService.RedeemLaunch:output_type -> rgs.v1.RedeemLaunchResponse
+	14, // 75: rgs.v1.PlayerService.GetSession:output_type -> rgs.v1.GetSessionResponse
+	19, // 76: rgs.v1.PlayerService.Spin:output_type -> rgs.v1.SpinResponse
+	43, // 77: rgs.v1.PlayerService.MoveMines:output_type -> rgs.v1.MoveMinesResponse
+	21, // 78: rgs.v1.PlayerService.MoveCards:output_type -> rgs.v1.MoveCardsResponse
+	23, // 79: rgs.v1.PlayerService.ListRounds:output_type -> rgs.v1.ListRoundsResponse
+	25, // 80: rgs.v1.PlayerService.GetRound:output_type -> rgs.v1.GetRoundResponse
+	41, // 81: rgs.v1.PlayerService.EndSession:output_type -> rgs.v1.EndSessionResponse
+	64, // [64:82] is the sub-list for method output_type
+	46, // [46:64] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_rgs_v1_rgs_proto_init() }
