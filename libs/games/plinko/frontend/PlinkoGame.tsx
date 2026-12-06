@@ -5,6 +5,7 @@ import { PlinkoControls } from './components/PlinkoControls';
 import { PlinkoMenuTools } from './components/PlinkoMenuTools';
 import { usePlinkoRounds } from './hooks/usePlinkoRounds';
 import { usePlinkoSound } from './hooks/usePlinkoSound';
+import '@wagerweave/client-common/styles/raised-controls.css';
 import './styles/plinko.css';
 
 const speeds = [
@@ -58,7 +59,7 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
       data-game="plinko"
       data-sandbox={sandbox ? 'true' : undefined}
     >
-      <aside className="plinko-sidebar" aria-label="Drop controls">
+      <aside className="plinko-sidebar raised-controls" aria-label="Drop controls">
         <PlinkoMenuTools
           sound={sound}
           setSound={setSound}
