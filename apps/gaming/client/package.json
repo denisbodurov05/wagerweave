@@ -10,6 +10,7 @@
     "@wagerweave/tumble-frontend": "*",
     "@wagerweave/mines-frontend": "*",
     "@wagerweave/spire-frontend": "*",
-    "@wagerweave/wheel-frontend": "*"
+    "@wagerweave/wheel-frontend": "*",
+    "@wagerweave/shell-frontend": "*"
   }
 }

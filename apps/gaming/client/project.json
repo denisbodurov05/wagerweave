@@ -10,7 +10,8 @@
     "mines-frontend",
     "client-common",
     "spire-frontend",
-    "wheel-frontend"
+    "wheel-frontend",
+    "shell-frontend"
   ],
   "targets": {
     "serve": {

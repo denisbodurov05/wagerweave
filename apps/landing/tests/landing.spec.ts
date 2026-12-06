@@ -41,6 +41,8 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect
     .poll(() => wheelLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
+  await hero.getByRole('button', { name: 'Shell' }).click();
+  await expect(hero.getByRole('link', { name: 'Play Shell demo' })).toBeVisible();
   await hero.getByRole('button', { name: 'Next featured game' }).click();
   await expect(hero.getByRole('button', { name: 'Blossom Bounty' })).toHaveAttribute(
     'aria-pressed',
@@ -48,9 +50,9 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   );
 
   const games = page.locator('.game-card');
-  await expect(games).toHaveCount(7);
+  await expect(games).toHaveCount(8);
   const banners = games.locator('.banner-image');
-  await expect(banners).toHaveCount(4);
+  await expect(banners).toHaveCount(5);
   for (const banner of await banners.all()) {
     await banner.scrollIntoViewIfNeeded();
     await expect
@@ -70,7 +72,7 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await page.getByRole('button', { name: 'Slots', exact: true }).click();
   await expect(games.getByRole('heading')).toHaveText(slotTitles.map(({ name }) => name));
   await page.getByRole('button', { name: 'Arcade', exact: true }).click();
-  await expect(games).toHaveCount(4);
+  await expect(games).toHaveCount(5);
   await expect(games.getByRole('heading', { name: 'Star Wheel' })).toBeVisible();
   await expect(games.getByRole('heading', { name: 'Tumble' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Table games', exact: true }).click();
@@ -78,7 +80,7 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect(games.locator('[data-card-table="blackjack"]')).toBeVisible();
   await expect(games.locator('[data-card-table="hilo"]')).toBeVisible();
   await page.getByRole('button', { name: 'All games', exact: true }).click();
-  await expect(games).toHaveCount(7);
+  await expect(games).toHaveCount(8);
 
   await expect(page.getByRole('link', { name: 'Talk to the studio' })).toHaveAttribute(
     'href',
@@ -130,6 +132,7 @@ for (const [id, name] of [
   ['blackjack', 'Blackjack'],
   ['hilo', 'HiLo'],
   ['wheel', 'Star Wheel'],
+  ['shell', 'Shell'],
 ]) {
   test(`${name} mounts the correct demo on demand and can close it`, async ({ page }) => {
     await page.goto(`/games/${id}`);

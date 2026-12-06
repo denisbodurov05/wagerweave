@@ -7,6 +7,7 @@ const banners = {
   plinko: 'plinko',
   mines: 'casino-mines',
   spire: 'moon-spire',
+  shell: 'shell',
 } satisfies Record<Exclude<GameId, 'blackjack' | 'hilo' | 'wheel'>, string>;
 
 const themeLogoHeights = {

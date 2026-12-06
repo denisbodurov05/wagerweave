@@ -23,8 +23,17 @@ root.render(
 );
 
 void openSandbox()
-  .then((sandbox) => {
+  .then(async (sandbox) => {
     const game = gameForLaunch(query.get('game'), sandbox?.session.offer.game);
+    if (game === 'shell') {
+      const { ShellGame } = await import('@wagerweave/shell-frontend');
+      root.render(
+        <StrictMode>
+          <ShellGame />
+        </StrictMode>,
+      );
+      return;
+    }
     const offerSkin = game === 'tumble' ? prepareSandboxGame(sandbox) : undefined;
     root.render(
       <StrictMode>
