@@ -47,6 +47,7 @@ jobs:
     environment: ${{ inputs.environment }}
     steps:
       - name: Verify the build and CI passed
+        id: verified-build
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE_TAG: ${{ inputs.image_tag }}
@@ -74,9 +75,11 @@ jobs:
             printf 'CI must pass for %s before its images can be released.\n' "$source_sha" >&2
             exit 1
           fi
+          printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.verified-build.outputs.source_sha }}
           persist-credentials: false
 
       - name: Sign in to GHCR
