@@ -98,7 +98,6 @@ export function App({ gameId }: { gameId: GameId }) {
                   {game.name}
                 </h2>
                 <span className="version">{game.version}</span>
-                {'preview' in game && <span className="preview">Preview</span>}
               </div>
               <p>{game.description}</p>
             </header>

@@ -10,7 +10,8 @@
     "mines-math",
     "plinko-math",
     "spire-math",
-    "tumble-math"
+    "tumble-math",
+    "wheel-math"
   ],
   "targets": {
     "serve": {

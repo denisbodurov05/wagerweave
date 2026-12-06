@@ -13,4 +13,4 @@ go run ./apps/math-site/export > apps/math-site/src/generated/profiles.json
 npx nx run-many -t lint typecheck test build -p math-site
 ```
 
-The exporter reads the six game math libraries on `main`. Its Tumble export contains the public paytable, wager costs and feature rules. Wheel uses a snapshot of the `wheel-96-v1` sectors from the Wheel feature branch and appears as a preview. Once Wheel is integrated, source the sector values from the same Go exporter as the other profiles.
+The exporter reads the game math libraries on `main`. Its Tumble export contains the public paytable, wager costs and feature rules. The Star Wheel export contains the current engine release, multiplier for each sector and accepted stakes in minor units.

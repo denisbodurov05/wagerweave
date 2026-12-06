@@ -12,6 +12,7 @@ import (
 	plinko "wagerweave/libs/games/plinko/math"
 	spire "wagerweave/libs/games/spire/math"
 	tumble "wagerweave/libs/games/tumble/math"
+	wheel "wagerweave/libs/games/wheel/math"
 )
 
 const exampleStakeMinor = 100
@@ -73,6 +74,11 @@ func profiles() (map[string]any, error) {
 			"payoutsMinor": ladder,
 		})
 	}
+	wheelRelease := wheel.CurrentRelease()
+	wholeMultipliers, wheelMultipliers := wheelRelease.Multipliers()
+	for _, multiplier := range wholeMultipliers {
+		wheelMultipliers = append(wheelMultipliers, multiplier*100)
+	}
 
 	return map[string]any{
 		"exampleStakeMinor": exampleStakeMinor,
@@ -109,6 +115,11 @@ func profiles() (map[string]any, error) {
 			"multiplierValues":  multiplierValues,
 			"doubleChanceCost":  config.DoubleChanceCost,
 			"featureCost":       config.FeatureCost,
+		},
+		"wheel": map[string]any{
+			"version":               wheelRelease.Version,
+			"multipliersHundredths": wheelMultipliers,
+			"stakesMinor":           wheel.StakesMinor(),
 		},
 	}, nil
 }

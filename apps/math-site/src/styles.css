@@ -288,24 +288,15 @@ select:focus-visible {
   letter-spacing: -0.055em;
 }
 
-.version,
-.preview {
+.version {
   border-radius: 6px;
   padding: 4px 7px;
   background: #eeefeb;
   color: #48554e;
   font-size: 11px;
   font-weight: 750;
-}
-
-.version {
   font-family: var(--mono);
   overflow-wrap: anywhere;
-}
-
-.preview {
-  color: var(--orange);
-  background: var(--orange-light);
 }
 
 .game-header p {
@@ -808,5 +799,17 @@ tbody td {
   .model-panel,
   .notation-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plot-x-ticks:has(> :nth-child(10):last-child) {
+    padding-bottom: 12px;
+  }
+
+  .plot-x-ticks:has(> :nth-child(10):last-child) > :nth-child(even) {
+    transform: translateY(12px);
+  }
+
+  .table-scroll :is(th, td) {
+    padding-inline: 5px;
   }
 }

@@ -45,12 +45,11 @@ export const games = {
     icon: MoveVertical,
   },
   wheel: {
-    name: 'Wheel',
+    name: 'Star Wheel',
     description:
       'The pointer lands on one of 25 equally likely sectors. The multiplier on that sector determines the gross payout.',
-    version: 'wheel-96-v1',
+    version: profiles.wheel.version,
     icon: CircleDot,
-    preview: true,
   },
 } as const;
 
@@ -60,11 +59,6 @@ export function gameFromSearch(search: string): GameId {
   const selection = new URLSearchParams(search).get('game');
   return selection && Object.hasOwn(games, selection) ? (selection as GameId) : 'plinko';
 }
-
-// Public sector order of the Wheel preview profile.
-export const wheelSectors = [
-  0, 1, 0, 3, 0, 10, 1, 0, 0, 3, 0, 1, 0, 0, 0, 0, 1, 0, 0, 3, 0, 1, 0, 0, 0,
-];
 
 export const riskLevels = ['Low', 'Medium', 'High'];
 export const cardRanks = [

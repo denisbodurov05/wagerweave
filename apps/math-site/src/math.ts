@@ -51,6 +51,21 @@ export function spireOutcomes(risk: number) {
   }));
 }
 
+export function wheelOutcomes() {
+  const { multipliersHundredths: sectors } = profiles.wheel;
+  const counts = new Map<number, number>();
+  for (const multiplier of sectors) {
+    counts.set(multiplier, (counts.get(multiplier) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([first], [second]) => first - second)
+    .map(([multiplier, count]) => ({
+      payout: multiplier / 100,
+      count,
+      probability: count / sectors.length,
+    }));
+}
+
 export function expectedReturn(outcomes: { probability: number; payout: number }[]) {
   return outcomes.reduce((total, outcome) => total + outcome.probability * outcome.payout, 0);
 }

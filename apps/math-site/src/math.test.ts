@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { gameFromSearch, wheelSectors } from './data';
-import { expectedReturn, hiloPayout, minesOutcomes, plinkoOutcomes, spireOutcomes } from './math';
+import { gameFromSearch } from './data';
+import profiles from './generated/profiles.json';
+import {
+  expectedReturn,
+  hiloPayout,
+  minesOutcomes,
+  plinkoOutcomes,
+  spireOutcomes,
+  wheelOutcomes,
+} from './math';
 
 describe('public math models', () => {
   it('prices Plinko pockets from the symmetric binomial distribution', () => {
@@ -22,9 +30,29 @@ describe('public math models', () => {
     expect(hiloPayout(0)).toBe(0);
   });
 
-  it('derives 96% gross return from the Wheel preview sectors', () => {
-    expect(wheelSectors).toHaveLength(25);
-    expect(wheelSectors.reduce((sum, payout) => sum + payout, 0)).toBe(24);
+  it('derives Star Wheel probabilities and RTP from the current engine paytable', () => {
+    const outcomes = wheelOutcomes();
+    expect(outcomes.map(({ payout, count }) => [payout, count])).toEqual([
+      [0, 6],
+      [0.2, 5],
+      [0.3, 1],
+      [0.5, 5],
+      [0.7, 1],
+      [1, 3],
+      [1.5, 1],
+      [2, 1],
+      [3, 1],
+      [10, 1],
+    ]);
+    expect(outcomes.reduce((total, outcome) => total + outcome.count, 0)).toBe(25);
+    expect(outcomes.reduce((total, outcome) => total + outcome.probability, 0)).toBeCloseTo(1);
+    expect(expectedReturn(outcomes)).toBeCloseTo(0.96);
+    const { multipliersHundredths, stakesMinor } = profiles.wheel;
+    expect(
+      stakesMinor.every((stake) =>
+        multipliersHundredths.every((value) => (stake * value) % 100 === 0),
+      ),
+    ).toBe(true);
   });
 
   it('resolves direct game URLs and falls back to Plinko for unknown IDs', () => {
