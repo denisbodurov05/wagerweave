@@ -4,6 +4,13 @@
   --shell-line: #b6a0fe35;
   --shell-surface: #19132d;
   --shell-gold: #ffe0a2;
+  --shell-backdrop-shading: linear-gradient(
+    0deg,
+    #140b1b9c,
+    transparent 38%,
+    transparent 82%,
+    #140b1b6b
+  );
   color-scheme: dark;
   color: var(--shell-ink);
   font:
@@ -12,7 +19,7 @@
   height: 100%;
   overflow: auto;
   background:
-    linear-gradient(0deg, #140b1b9c, transparent 38%, transparent 82%, #140b1b6b),
+    var(--shell-backdrop-shading),
     url('../assets/casino-backdrop.webp') right center / cover no-repeat,
     #120b1b;
 }
@@ -576,7 +583,19 @@
 
 @media (max-width: 51.25rem) {
   .shell-game {
-    background-position: center;
+    --shell-backdrop-shading: linear-gradient(
+      0deg,
+      #120b1b 16%,
+      transparent 36%,
+      transparent 82%,
+      #140b1b6b
+    );
+    background-position:
+      center,
+      center top;
+    background-size:
+      auto,
+      max(100%, 152dvh) auto;
   }
   .shell-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -586,16 +605,20 @@
     gap: 0.55rem;
   }
   .shell-stage {
-    --table-width: min(100cqw, 146cqh);
+    --table-width: min(100cqw, 115cqh);
+    /* The projected front rim is about one fifth of the tray width below its center. */
+    --table-front-offset: calc(var(--table-width) * 0.2);
+    --table-drop: calc(
+      16px + clamp(0px, calc(33.75cqh - var(--table-front-offset) - 2.25rem), 3.5rem)
+    );
     min-height: 0;
-    border: 1px solid var(--shell-line);
-    border-radius: 1rem;
   }
   .shell-table {
     inset-block: 6% 14%;
+    translate: 0 var(--table-drop);
   }
   .shell-choices {
-    inset-block: 24% 18%;
+    inset-block: 24% min(20%, calc(54% - var(--table-front-offset) - var(--table-drop) - 40px));
   }
   .shell-choices button > span {
     width: 33px;
@@ -604,6 +627,11 @@
   }
   .shell-status {
     bottom: 3%;
+  }
+  @container (max-height: 23rem) {
+    .shell-status {
+      inset-block: 0.75rem auto;
+    }
   }
   .shell-menu {
     width: min(100%, 30rem);
