@@ -21,6 +21,7 @@ import rgs.v1.Rgs.Round;
 import rgs.v1.Rgs.RoundStatus;
 import rgs.v1.Rgs.RoundSummary;
 import tumble.v1.Tumble.SpinResponse;
+import wheel.v1.Wheel;
 
 @Repository
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
@@ -129,6 +130,9 @@ public class RoundReadRepository {
             try {
                 if (stored.summary().getGame().equals("plinko")) {
                     response.setPlinkoPlayback(DropResponse.parseFrom(playback));
+                }
+                else if (stored.summary().getGame().equals("wheel")) {
+                    response.setWheelPlayback(Wheel.Outcome.parseFrom(playback));
                 }
                 else {
                     response.setPlayback(SpinResponse.parseFrom(playback));

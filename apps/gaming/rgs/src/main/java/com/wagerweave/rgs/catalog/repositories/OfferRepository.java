@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 import plinko.v1.Plinko.Board;
 import rgs.v1.Rgs.Offer;
 import rgs.v1.Rgs.WagerOption;
+import wheel.v1.Wheel.Paytable;
 
 @Repository
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
@@ -23,7 +24,7 @@ public class OfferRepository {
     private static final String SELECT_OFFER = """
             SELECT o.key, v.title, o.game_key, v.skin_key, v.skin_version, v.currency, v.revision,
                    o.enabled AND active.math_fingerprint = v.math_fingerprint AS available,
-                   m.version AS math_version, v.math_fingerprint, m.plinko_board,
+                   m.version AS math_version, v.math_fingerprint, m.plinko_board, m.wheel_paytable,
                    (SELECT jsonb_agg(jsonb_build_object('mode', w.mode, 'base_bet_minor', w.base_bet_minor,
                              'wager_minor', w.wager_minor) ORDER BY w.base_bet_minor, w.mode)
                     FROM rgs.offer_wagers w WHERE w.offer_id = v.offer_id AND w.revision = v.revision) AS wagers
@@ -67,11 +68,15 @@ public class OfferRepository {
     }
 
     public Revision publish(UUID operator, String key, String title, String game, String skin, String skinVersion,
-            String mathVersion, String fingerprint, Board board, List<WagerOption> wagers) {
+            String mathVersion, String fingerprint, Board board, Paytable paytable, List<WagerOption> wagers) {
         db.sql("""
-                INSERT INTO rgs.math_releases (game_key, fingerprint, version, plinko_board) VALUES (?, ?, ?, ?)
+                INSERT INTO rgs.math_releases (game_key, fingerprint, version, plinko_board, wheel_paytable)
+                VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT DO NOTHING
-                """).params(game, fingerprint, mathVersion, board == null ? null : board.toByteArray()).update();
+                """)
+            .params(game, fingerprint, mathVersion, board == null ? null : board.toByteArray(),
+                    paytable == null ? null : paytable.toByteArray())
+            .update();
         Revision next = db.sql("""
                 INSERT INTO rgs.offers (operator_id, key, game_key) VALUES (?, ?, ?)
                 ON CONFLICT (operator_id, key) DO UPDATE SET key = EXCLUDED.key
@@ -143,9 +148,13 @@ public class OfferRepository {
             if (board != null) {
                 offer.setPlinkoBoard(Board.parseFrom(board));
             }
+            byte[] paytable = rs.getBytes("wheel_paytable");
+            if (paytable != null) {
+                offer.setWheelPaytable(Paytable.parseFrom(paytable));
+            }
         }
         catch (InvalidProtocolBufferException error) {
-            throw new SQLException("Invalid stored offer wagers", error);
+            throw new SQLException("Invalid stored offer configuration", error);
         }
         return offer.build();
     }

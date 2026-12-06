@@ -8,6 +8,7 @@ import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
+import com.wagerweave.rgs.engine.api.WheelGateway;
 import io.grpc.Status;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -28,6 +29,8 @@ import rgs.v1.Rgs.WagerOption;
 import tumble.v1.Tumble.GameMode;
 import tumble.v1.Tumble.QuoteWagerRequest;
 import tumble.v1.Tumble.QuoteWagerResponse;
+import wheel.v1.Wheel;
+import wheel.v1.Wheel.Paytable;
 
 @Service
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
@@ -45,16 +48,19 @@ class OfferService implements OfferCatalog {
 
     private final CardsGateway cards;
 
+    private final WheelGateway wheel;
+
     private final OperatorAudit audit;
 
     OfferService(OfferRepository offers, TransactionTemplate transactions, TumbleGateway engine, PlinkoGateway plinko,
-            MinesGateway mines, CardsGateway cards, OperatorAudit audit) {
+            MinesGateway mines, CardsGateway cards, WheelGateway wheel, OperatorAudit audit) {
         this.offers = offers;
         this.transactions = transactions;
         this.engine = engine;
         this.plinko = plinko;
         this.minesEngine = mines;
         this.cards = cards;
+        this.wheel = wheel;
         this.audit = audit;
     }
 
@@ -75,12 +81,13 @@ class OfferService implements OfferCatalog {
         boolean plinkoOffer = game.equals("plinko");
         boolean minesOffer = game.equals("mines") || game.equals("spire");
         boolean cardOffer = CardsGateway.supports(game);
+        boolean wheelOffer = game.equals("wheel");
         boolean tumbleOffer = game.equals("tumble");
         List<Long> bets = request.getBaseBetsMinorList().stream().distinct().sorted().toList();
         List<Integer> modes = request.getModesValueList().stream().distinct().sorted().toList();
-        if ((!tumbleOffer && !plinkoOffer && !minesOffer && !cardOffer) || !OfferCatalog.validKey(request.getKey())
-                || !OfferCatalog.validKey(request.getSkin()) || title.isEmpty()
-                || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty()
+        if ((!tumbleOffer && !plinkoOffer && !minesOffer && !cardOffer && !wheelOffer)
+                || !OfferCatalog.validKey(request.getKey()) || !OfferCatalog.validKey(request.getSkin())
+                || title.isEmpty() || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty()
                 || bets.size() > (plinkoOffer || minesOffer ? 91 : 6) || bets.size() != request.getBaseBetsMinorCount()
                 || modes.isEmpty() || modes.size() != request.getModesCount()
                 || modes.getFirst() != GameMode.GAME_MODE_NORMAL_VALUE || modes.getLast() > (tumbleOffer
@@ -96,6 +103,7 @@ class OfferService implements OfferCatalog {
         String version = "";
         String fingerprint = "";
         Board board = null;
+        Paytable paytable = null;
         for (long bet : bets) {
             for (int mode : modes) {
                 QuoteWagerResponse quote;
@@ -113,6 +121,29 @@ class OfferService implements OfferCatalog {
                         .setWagerMinor(bet)
                         .setMathVersion(board.getMathVersion())
                         .setMathFingerprint(board.getMathFingerprint())
+                        .build();
+                }
+                else if (wheelOffer) {
+                    Paytable quoted = wheel.quote(
+                            Wheel.QuoteRequest.newBuilder().setBetMinor(bet).setMathFingerprint(fingerprint).build());
+                    boolean legacy = quoted.getMultipliersHundredthsCount() == 0;
+                    var multipliers = legacy ? quoted.getMultipliersList() : quoted.getMultipliersHundredthsList();
+                    int scale = legacy ? 1 : 100;
+                    if (multipliers.size() != 25 || (!legacy && quoted.getMultipliersCount() != 0)
+                            || !quoted.getStakesMinorList().contains(bet)
+                            || multipliers.stream()
+                                .anyMatch(
+                                        value -> value < 0 || value > 10 * scale || (bet % scale * value) % scale != 0)
+                            || multipliers.stream().mapToInt(Integer::intValue).sum() != 24 * scale
+                            || (paytable != null && !paytable.equals(quoted))) {
+                        throw Status.UNAVAILABLE.withDescription("engine returned an inconsistent wheel paytable")
+                            .asRuntimeException();
+                    }
+                    paytable = quoted;
+                    quote = QuoteWagerResponse.newBuilder()
+                        .setWagerMinor(bet)
+                        .setMathVersion(paytable.getMathVersion())
+                        .setMathFingerprint(paytable.getMathFingerprint())
                         .build();
                 }
                 else if (minesOffer) {
@@ -163,9 +194,10 @@ class OfferService implements OfferCatalog {
         String mathVersion = version;
         String mathFingerprint = fingerprint;
         Board publishedBoard = board;
+        Paytable publishedPaytable = paytable;
         Revision revision = transactions.execute(transaction -> {
             Revision next = offers.publish(operator, request.getKey(), title, game, request.getSkin(), skinVersion,
-                    mathVersion, mathFingerprint, publishedBoard, wagers);
+                    mathVersion, mathFingerprint, publishedBoard, publishedPaytable, wagers);
             audit.record(operator, "offer.published", next.id(), staff.isEmpty() ? Map.of("revision", next.number())
                     : Map.of("revision", next.number(), "staff", staff));
             return next;

@@ -370,6 +370,76 @@ class RgsIntegrationTests {
     }
 
     @Test
+    void wheelPublishesAndSettlesOnceWithRecordedSectorPlayback() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_WHEEL_ENGINE_BINARY");
+        assumeTrue(binary != null && !binary.isBlank(), "Set RGS_TEST_WHEEL_ENGINE_BINARY to the Wheel engine");
+        String engineToken = Tokens.issue();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
+            try (var tumble = sandbox.startEngine();
+                    var wheel = RgsTestSupport.Engine.startWheel(binary, sandbox.databaseUrl(), engineToken);
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                            sandbox.engineToken(), "--WHEEL_ENGINE_URL=" + wheel.endpoint(),
+                            "--WHEEL_ENGINE_TOKEN=" + engineToken)) {
+                var publish = PublishOfferRequest.newBuilder()
+                    .setGame("wheel")
+                    .setSkin("wheel")
+                    .setKey("wheel")
+                    .setTitle("Star Wheel")
+                    .addAllBaseBetsMinor(List.of(20L, 100L))
+                    .addModes(GameMode.GAME_MODE_NORMAL)
+                    .build();
+                var offer = rgs.call(getPublishOfferMethod(), operator, publish).getOffer();
+                var multipliers = offer.getWheelPaytable().getMultipliersHundredthsList();
+                assertEquals("star-wheel-96-v3", offer.getWheelPaytable().getMathVersion());
+                assertEquals(25, multipliers.size());
+                assertEquals(2400, multipliers.stream().mapToInt(Integer::intValue).sum());
+                assertEquals(6, multipliers.stream().filter(value -> value == 0).count());
+                assertEquals(10, multipliers.stream().distinct().count());
+                var issued = rgs.call(getLaunchMethod(), operator,
+                        LaunchRequest.newBuilder().setOfferKey("wheel").setPlayerReference("wheel-player").build());
+                var launched = redeem(rgs, issued);
+                assertEquals(offer, launched.getSession().getOffer());
+                String session = launched.getSessionToken();
+                var request = standardSpin().toBuilder().setBaseBetMinor(20).build();
+                var accepted = spin(rgs, session, request);
+                String id = accepted.getSummary().getId();
+                var lookup = GetRoundRequest.newBuilder().setRoundId(id).build();
+                var round = accepted.getSummary().getStatus() == RoundStatus.ROUND_STATUS_PENDING
+                        ? awaitSettlement(rgs, session, lookup) : accepted;
+                assertEquals(RoundStatus.ROUND_STATUS_SETTLED, round.getSummary().getStatus());
+                assertTrue(round.hasWheelPlayback());
+                var outcome = round.getWheelPlayback();
+                assertEquals(offer.getWheelPaytable(), outcome.getPaytable());
+                assertEquals(id, outcome.getRoundId());
+                assertEquals(20L, outcome.getBetMinor());
+                long payout = 20L * multipliers.get(outcome.getSectorIndex()) / 100;
+                assertEquals(payout, outcome.getPayoutMinor());
+                assertEquals(payout, round.getSummary().getPayoutMinor());
+                assertEquals(launched.getSession().getBalanceMinor() - 20 + payout, round.getBalanceAfterMinor());
+                assertEquals(round, spin(rgs, session, request));
+                assertEquals(round, rgs.call(getGetRoundMethod(), session, lookup).getRound());
+                assertWalletEntries(rgs, operator, id, payout > 0 ? List.of("debit", "credit") : List.of("debit"));
+                assertEquals(1L,
+                        jdbc.sql("SELECT count(*) FROM wheel_engine.round_resolutions WHERE round_id = ?")
+                            .param(UUID.fromString(id))
+                            .query(Long.class)
+                            .single());
+                var other = rgs.call(getLaunchMethod(), operator,
+                        LaunchRequest.newBuilder()
+                            .setOfferKey("wheel")
+                            .setPlayerReference("other-wheel-player")
+                            .build());
+                assertCode(Status.Code.NOT_FOUND,
+                        () -> rgs.call(getGetRoundMethod(), redeem(rgs, other).getSessionToken(), lookup));
+            }
+        }
+    }
+
+    @Test
     void plinkoPublishesSettlesAndReplaysItsRecordedPath() throws Exception {
         var sandbox = Sandbox.configured();
         String binary = System.getenv("RGS_TEST_PLINKO_ENGINE_BINARY");
@@ -1062,7 +1132,7 @@ class RgsIntegrationTests {
                     .statusCode());
                 csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
                 assertTrue(staffRequest(http, api + "/session").body().contains("promotions.manage"));
-                assertEquals(6, mapper.readTree(staffRequest(http, api + "/games").body()).size());
+                assertEquals(7, mapper.readTree(staffRequest(http, api + "/games").body()).size());
                 String plannedKey = "roadmap-" + UUID.randomUUID();
                 String plan = """
                         {"key":"%s","title":"Test road map game","family":"Arcade"}
