@@ -1,7 +1,7 @@
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
 import type { MoveRequest as CardMove } from '@wagerweave/contracts/cards';
-import type { MoveRequest, SpireRisk } from '@wagerweave/contracts/mines';
+import { SpireRisk, type MoveRequest } from '@wagerweave/contracts/mines';
 import type { DropOptions } from '@wagerweave/contracts/plinko';
 import {
   PlayerService,
@@ -45,6 +45,10 @@ function storedIntent(): Intent | null {
       value.baseBetMinor > 0 &&
       (value.mineCount === undefined ||
         (Number.isInteger(value.mineCount) && value.mineCount >= 1 && value.mineCount <= 24)) &&
+      (value.spireRisk === undefined ||
+        value.spireRisk === SpireRisk.LOW ||
+        value.spireRisk === SpireRisk.MEDIUM ||
+        value.spireRisk === SpireRisk.HIGH) &&
       (value.blackjackWagers === undefined ||
         (Array.isArray(value.blackjackWagers) &&
           value.blackjackWagers.length >= 1 &&
@@ -71,6 +75,7 @@ function storedIntent(): Intent | null {
         baseBetMinor: value.baseBetMinor,
         plinkoOptions: value.plinkoOptions,
         mineCount: value.mineCount,
+        spireRisk: value.spireRisk,
         blackjackWagers: value.blackjackWagers,
       };
     }
