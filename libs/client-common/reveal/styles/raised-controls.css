@@ -1,0 +1,39 @@
+.mines-menu.raised-controls {
+  --raised-control-edge: color-mix(in srgb, var(--mines-control) 45%, black);
+}
+
+:where(.raised-controls) .spire-panel {
+  border-radius: clamp(1rem, 2vw, 1.4rem);
+}
+
+:where(.raised-controls) :is(.spire-panel, .spire-config-fields) :is(input[type='number'], select),
+:where(.raised-controls) .spire-config-trigger {
+  border-radius: 0.65rem;
+}
+
+:where(.raised-controls) .mines-primary {
+  --raised-control-depth: 0.3rem;
+  --raised-control-edge: color-mix(in srgb, var(--mines-gold) 55%, var(--mines-control));
+  min-height: clamp(2.75rem, 6vh, 3.2rem);
+  border-radius: 0.75rem;
+  font-weight: 850;
+}
+
+:where(.raised-controls) .mines-primary:disabled {
+  opacity: 1;
+}
+
+:where(.raised-controls) .spire-tabs button[aria-selected='true'] {
+  --raised-control-depth: 0.14rem;
+}
+
+:where(.raised-controls)
+  :is(.spire-tabs button:not([aria-selected='true']), .spire-adjustment button) {
+  --raised-control-depth: 0px;
+}
+
+@media (max-height: 400px), (max-width: 820px) and (orientation: portrait) and (max-height: 740px) {
+  :where(.raised-controls) .spire-panel .mines-primary {
+    --raised-control-depth: 0.18rem;
+  }
+}
