@@ -889,6 +889,81 @@ class RgsIntegrationTests {
         }
     }
 
+    @Test
+    void disabledInteractiveOfferCanResumeAndSettleItsPendingRound() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_MINES_ENGINE_BINARY");
+        assumeTrue(binary != null && !binary.isBlank(), "Set RGS_TEST_MINES_ENGINE_BINARY to the Mines engine");
+        String engineToken = Tokens.issue();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = operator(jdbc);
+            try (var tumble = sandbox.startEngine();
+                    var mines = RgsTestSupport.Engine.startMines(binary, engineToken);
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                            sandbox.engineToken(), "--MINES_ENGINE_URL=" + mines.endpoint(),
+                            "--MINES_ENGINE_TOKEN=" + engineToken)) {
+                var offer = PublishOfferRequest.newBuilder()
+                    .setGame("mines")
+                    .setSkin("mines")
+                    .setKey("mines")
+                    .setTitle("Casino Mines")
+                    .addBaseBetsMinor(100)
+                    .addModes(GameMode.GAME_MODE_NORMAL)
+                    .build();
+                rgs.call(getPublishOfferMethod(), operator, offer);
+                var launch = LaunchRequest.newBuilder()
+                    .setOfferKey("mines")
+                    .setPlayerReference("recovery-player")
+                    .build();
+                var original = redeem(rgs, rgs.call(getLaunchMethod(), operator, launch));
+                String initialToken = original.getSessionToken();
+                var active = spin(rgs, initialToken, standardSpin().toBuilder().setMineCount(3).build());
+                String id = active.getSummary().getId();
+                assertEquals(RoundStatus.ROUND_STATUS_PENDING, active.getSummary().getStatus());
+
+                rgs.call(getPublishOfferMethod(), operator, offer);
+                rgs.call(getSetOfferEnabledMethod(), operator,
+                        SetOfferEnabledRequest.newBuilder().setKey("mines").setEnabled(false).build());
+                rgs.call(getEndSessionMethod(), initialToken, EndSessionRequest.getDefaultInstance());
+
+                assertCode(Status.Code.NOT_FOUND, () -> rgs.call(getLaunchMethod(), operator,
+                        launch.toBuilder().setPlayerReference("another-player").build()));
+                var resumed = redeem(rgs, rgs.call(getLaunchMethod(), operator, launch));
+                assertEquals(id, resumed.getSession().getPendingRound().getId());
+                assertEquals(original.getSession().getOffer().getRevision(),
+                        resumed.getSession().getOffer().getRevision());
+                assertFalse(resumed.getSession().getOffer().getEnabled());
+                var unusedLaunch = rgs.call(getLaunchMethod(), operator, launch);
+
+                byte[] raw = jdbc.sql("SELECT mines_state FROM rgs.rounds WHERE id = ?")
+                    .param(UUID.fromString(id))
+                    .query(byte[].class)
+                    .single();
+                int safe = Integer.numberOfTrailingZeros(~Mines.State.parseFrom(raw).getMineMask());
+                var move = Mines.MoveRequest.newBuilder().setRoundId(id).setVersion(active.getMines().getVersion());
+                String token = resumed.getSessionToken();
+                var picked = rgs
+                    .call(getMoveMinesMethod(), token,
+                            MoveMinesRequest.newBuilder().setMove(move.setTile(safe)).build())
+                    .getRound();
+                var settled = rgs
+                    .call(getMoveMinesMethod(), token,
+                            MoveMinesRequest.newBuilder()
+                                .setMove(move.setVersion(picked.getMines().getVersion()).setCashOut(true))
+                                .build())
+                    .getRound();
+                assertEquals(RoundStatus.ROUND_STATUS_SETTLED, settled.getSummary().getStatus());
+                assertWalletEntries(rgs, operator, id, List.of("debit", "credit"));
+                assertCode(Status.Code.UNAUTHENTICATED, () -> redeem(rgs, unusedLaunch));
+                assertCode(Status.Code.NOT_FOUND, () -> rgs.call(getLaunchMethod(), operator, launch));
+                assertCode(Status.Code.FAILED_PRECONDITION,
+                        () -> spin(rgs, token, standardSpin().toBuilder().setMineCount(3).build()));
+            }
+        }
+    }
+
     private static void retryNow(JdbcClient jdbc, String round) {
         jdbc.sql("UPDATE rgs.rounds SET next_attempt_at = now() WHERE id = ?").param(UUID.fromString(round)).update();
     }

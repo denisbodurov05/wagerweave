@@ -17,6 +17,8 @@ public class PlayerSessionRepository {
 
     private static final String IDENTITY_COLUMNS = "id, operator_id, player_id, offer_id, offer_revision, expires_at";
 
+    private static final String INTERACTIVE_GAMES = "('mines', 'spire', 'blackjack', 'hilo')";
+
     private final JdbcClient db;
 
     public PlayerSessionRepository(JdbcClient db) {
@@ -42,15 +44,38 @@ public class PlayerSessionRepository {
             .single();
     }
 
+    public Optional<Revision> recoverableOffer(UUID operator, String key, String playerReference) {
+        return db.sql("""
+                SELECT r.offer_id, r.offer_revision
+                FROM rgs.rounds r
+                JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
+                JOIN rgs.offers o ON o.operator_id = r.operator_id AND o.id = r.offer_id
+                WHERE r.operator_id = ? AND o.key = ? AND p.external_reference = ?
+                  AND r.status = 'pending' AND o.game_key IN %s
+                """.formatted(INTERACTIVE_GAMES))
+            .params(operator, key, playerReference)
+            .query((rs, row) -> new Revision(rs.getObject(1, UUID.class), rs.getInt(2)))
+            .optional();
+    }
+
     public Optional<PlayerIdentity> redeem(byte[] launch, byte[] session) {
         return db
             .sql("""
                     UPDATE rgs.sessions SET launch_digest = NULL, session_digest = ?, expires_at = now() + interval '8 hours'
                     WHERE launch_digest = ? AND launch_expires_at > now()
-                    AND EXISTS (SELECT 1 FROM rgs.offers WHERE id = rgs.sessions.offer_id AND enabled)
+                    AND EXISTS (
+                        SELECT 1 FROM rgs.offers o
+                        WHERE o.operator_id = rgs.sessions.operator_id AND o.id = rgs.sessions.offer_id
+                        AND (o.enabled OR (o.game_key IN %s AND EXISTS (
+                            SELECT 1 FROM rgs.rounds r
+                            WHERE r.operator_id = rgs.sessions.operator_id AND r.player_id = rgs.sessions.player_id
+                              AND r.offer_id = o.id AND r.offer_revision = rgs.sessions.offer_revision
+                              AND r.status = 'pending'
+                        )))
+                    )
                     RETURNING
                     """
-                    + IDENTITY_COLUMNS)
+                .formatted(INTERACTIVE_GAMES) + IDENTITY_COLUMNS)
             .params(session, launch)
             .query(PlayerSessionRepository::identity)
             .optional();
