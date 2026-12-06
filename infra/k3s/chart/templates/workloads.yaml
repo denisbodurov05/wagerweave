@@ -36,6 +36,11 @@ spec:
     - name: http
       port: {{ $app.port }}
       targetPort: http
+    {{- if $isLanding }}
+    - name: math
+      port: 8081
+      targetPort: math
+    {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -98,6 +103,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ $app.port }}
+            {{- if $isLanding }}
+            - name: math
+              containerPort: 8081
+            {{- end }}
           resources:
             {{- toYaml (index $.Values.resources (default "engine" $app.resources)) | nindent 12 }}
           startupProbe:

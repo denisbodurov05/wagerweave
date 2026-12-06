@@ -6,6 +6,7 @@ package-lock.json
 libs/contracts/generated
 libs/games/tumble/math/profiles
 libs/games/tumble/frontend/generated
+apps/math-site/src/generated
 **/assets/**
 **/atlases/**
 playwright-report

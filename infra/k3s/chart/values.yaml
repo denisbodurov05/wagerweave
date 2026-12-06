@@ -10,6 +10,7 @@ ingress:
   className: traefik
   landingHost: ''
   gamesHost: ''
+  mathHost: ''
   backofficeHost: ''
   backofficeEnabled: true
   tlsSecret: ''

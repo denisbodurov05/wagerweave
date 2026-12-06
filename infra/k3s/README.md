@@ -38,6 +38,7 @@ Copy [the environment example](.env.example) to `.env.k3s` in the repo root, set
 | -------------------------------- | --------------------------------------------------------------- |
 | `LANDING_HOST`                   | Hostname for the studio site                                    |
 | `GAMES_HOST`                     | Hostname for the game client and its public RPC proxy           |
+| `MATH_HOST`                      | Optional hostname for the game mathematics site                 |
 | `BACKOFFICE_HOST`                | Hostname for the Backoffice web app                             |
 | `INGRESS_BACKOFFICE_ENABLED`     | Whether to publish Backoffice ingress                           |
 | `INGRESS_TLS_SECRET`             | TLS Secret covering the published hostnames                     |
@@ -47,6 +48,8 @@ Copy [the environment example](.env.example) to `.env.k3s` in the repo root, set
 | `KUBE_NAMESPACE`, `KUBE_CONTEXT` | Namespace and optional kubeconfig context for Helm              |
 
 Use hostnames such as `games.wagerweave.example.com` without a scheme or path. The landing app redirects demo requests to the configured games hostname, so the same images can move between environments. With `INGRESS_TLS_SECRET` set, the chart uses HTTPS for demo URLs and enables secure cookies on the published Backoffice ingress. Supply a TLS Secret in the namespace or set `CERT_MANAGER_CLUSTER_ISSUER` to an existing issuer. Leave both variables empty for a local HTTP environment. [cert-manager Ingress configuration](https://cert-manager.io/docs/usage/ingress/)
+
+Set `MATH_HOST=math.wagerweave.com` in the release environment for the public math site. Point the hostname at the same ingress as the studio site and include it on the ingress TLS certificate. The `landing` image bundles both sites. Apply the chart and image together with a full release the first time you enable the hostname.
 
 ## Prepare images and secrets
 

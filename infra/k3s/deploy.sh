@@ -25,6 +25,7 @@ values=(
     --set-string "ingress.className=${INGRESS_CLASS:-traefik}"
     --set-string "ingress.landingHost=${LANDING_HOST:?Set LANDING_HOST to the landing hostname}"
     --set-string "ingress.gamesHost=${GAMES_HOST:?Set GAMES_HOST to the game client hostname}"
+    --set-string "ingress.mathHost=${MATH_HOST:-}"
     --set-string "ingress.backofficeHost=${BACKOFFICE_HOST:-}"
     --set "ingress.backofficeEnabled=$backoffice_enabled"
     --set-string "ingress.tlsSecret=${INGRESS_TLS_SECRET:-}"
