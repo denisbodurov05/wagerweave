@@ -258,6 +258,7 @@
 }
 
 .plinko-sidebar {
+  --raised-control-edge: #141025;
   grid-area: controls;
   display: grid;
   grid-template: 'controls tools' / minmax(0, 1fr) var(--plinko-tool-size);
@@ -274,7 +275,7 @@
   overflow: auto;
   padding: clamp(0.8rem, 1.6vw, 1.15rem);
   border: 1px solid var(--plinko-line);
-  border-radius: 1.1rem;
+  border-radius: clamp(1rem, 2vw, 1.4rem);
   background: #211936;
   box-shadow: 0 14px 36px #0d082944;
 }
@@ -313,10 +314,10 @@
 .plinko-sidebar select,
 .plinko-sidebar input {
   width: 100%;
-  min-height: 2.6rem;
+  min-height: 2.75rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--plinko-line);
-  border-radius: 0.58rem;
+  border-radius: 0.65rem;
   color: var(--plinko-text);
   background: #2a2043;
   font-size: 0.9rem;
@@ -329,13 +330,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.plinko-sidebar button {
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-
 .plinko-sidebar button:hover:not(:disabled) {
   background: #382a52;
 }
@@ -346,6 +340,7 @@
 }
 
 .plinko-tabs button {
+  --raised-control-depth: 0px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -364,22 +359,28 @@
 }
 
 .plinko-tabs button[aria-selected='true'] {
+  --raised-control-depth: 0.14rem;
   border-color: #ef9fbe42;
   color: #ffdeeb;
   background: #422749;
 }
 
 .plinko-controls .plinko-drop {
+  --raised-control-depth: 0.3rem;
+  --raised-control-edge: color-mix(in srgb, var(--plinko-coral) 60%, #211936);
+  min-height: clamp(2.75rem, 6vh, 3.2rem);
+  border-radius: 0.75rem;
   color: #2c122c;
   border-color: transparent;
   background: var(--plinko-coral);
+  font-weight: 850;
 }
 
 .plinko-controls .plinko-drop:hover:not(:disabled) {
   background: #ff9bb3;
 }
 
-.plinko-sidebar :is(button, input, select):disabled {
+.plinko-sidebar :is(input, select):disabled {
   opacity: 0.48;
   cursor: default;
 }
@@ -650,6 +651,7 @@
 }
 
 .plinko-segments button {
+  --raised-control-depth: 0px;
   min-width: 0;
   min-height: 2rem;
   padding: 0.25rem 0.1rem;
@@ -660,6 +662,7 @@
 }
 
 .plinko-segments button[aria-pressed='true'] {
+  --raised-control-depth: 0.14rem;
   border-color: #ef9fbe42;
   color: #ffdeeb;
   background: #422749;
