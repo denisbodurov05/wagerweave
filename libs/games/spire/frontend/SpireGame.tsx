@@ -9,8 +9,10 @@ import { SpireBoard } from './components/SpireBoard';
 import { useSpireGame } from './hooks/useSpireGame';
 import { spireLayout } from './model/spireRisk';
 import moonSpireLogo from './assets/moon-spire-logo.svg';
+import '@wagerweave/client-common/styles/raised-controls.css';
 import '@wagerweave/client-common/reveal/styles/base.css';
 import '@wagerweave/client-common/reveal/styles/controls.css';
+import '@wagerweave/client-common/reveal/styles/raised-controls.css';
 import './styles/spire.css';
 export function SpireGame({ sandbox }: { sandbox: SandboxAccount | null }) {
   const { sound, setSound, unlock, play } = useRevealSound();
@@ -20,7 +22,7 @@ export function SpireGame({ sandbox }: { sandbox: SandboxAccount | null }) {
       <SpireSky />
       {sandbox && <span className="mines-mode spire-mode">Sandbox</span>}
       <div className="mines-layout spire-layout">
-        <div className="mines-menu">
+        <div className="mines-menu raised-controls">
           <header className="mines-header spire-header">
             <div>
               <h1>
