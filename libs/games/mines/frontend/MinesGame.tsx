@@ -8,8 +8,10 @@ import { MinesRules } from './components/MinesRules';
 import { MinesControls } from './components/MinesControls';
 import { MinesBoard } from './components/MinesBoard';
 import { useMinesGame } from './hooks/useMinesGame';
+import '@wagerweave/client-common/styles/raised-controls.css';
 import '@wagerweave/client-common/reveal/styles/base.css';
 import '@wagerweave/client-common/reveal/styles/controls.css';
+import '@wagerweave/client-common/reveal/styles/raised-controls.css';
 import './styles/mines.css';
 export function MinesGame({ sandbox }: { sandbox: SandboxAccount | null }) {
   const { sound, setSound, unlock, play } = useRevealSound();
@@ -19,7 +21,7 @@ export function MinesGame({ sandbox }: { sandbox: SandboxAccount | null }) {
       <MinesScenery />
       <span className="mines-mode spire-mode">{sandbox ? 'Sandbox' : 'Demo'}</span>
       <div className="mines-layout spire-layout casino-mines-layout">
-        <div className="mines-menu">
+        <div className="mines-menu raised-controls">
           <header className="mines-header spire-header">
             <span className="mines-title-mark">
               <Gem aria-hidden="true" />
