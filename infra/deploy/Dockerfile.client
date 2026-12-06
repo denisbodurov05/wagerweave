@@ -19,12 +19,13 @@ COPY . .
 
 FROM workspace AS landing-build
 ARG NEXT_PUBLIC_DEMO_GAME_URL=http://127.0.0.1:8080/
-RUN npx nx build landing
+RUN npx nx run-many -t build -p landing math-site
 
 FROM nginxinc/nginx-unprivileged:stable-alpine AS landing
 COPY infra/deploy/nginx.landing.conf /etc/nginx/conf.d/default.conf
 COPY --from=landing-build /workspace/apps/landing/out /usr/share/nginx/html
-EXPOSE 8080
+COPY --from=landing-build /workspace/dist/apps/math-site /usr/share/nginx/math
+EXPOSE 8080 8081
 
 FROM workspace AS backoffice-build
 ARG BACKOFFICE_API_URL=http://backoffice-api:9095

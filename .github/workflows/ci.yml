@@ -87,6 +87,7 @@ jobs:
           IMAGE_TAG: ci
           LANDING_HOST: wagerweave.example.com
           GAMES_HOST: games.wagerweave.example.com
+          MATH_HOST: math.wagerweave.example.com
           BACKOFFICE_HOST: backoffice.wagerweave.example.com
           INGRESS_TLS_SECRET: wagerweave-ci-tls
           CERT_MANAGER_CLUSTER_ISSUER: wagerweave-ci

@@ -3,6 +3,9 @@
   (dict "host" $ingress.landingHost "service" "landing" "port" 8080)
   (dict "host" $ingress.gamesHost "service" "client" "port" 8080)
 -}}
+{{- if $ingress.mathHost }}
+  {{- $routes = append $routes (dict "host" $ingress.mathHost "service" "landing" "port" 8081) }}
+{{- end }}
 {{- if $ingress.backofficeEnabled }}
   {{- $routes = append $routes (dict "host" $ingress.backofficeHost "service" "backoffice-web" "port" 3001) }}
 {{- end }}

@@ -1,0 +1,50 @@
+{
+  "name": "math-site",
+  "root": "apps/math-site",
+  "sourceRoot": "apps/math-site/src",
+  "projectType": "application",
+  "tags": ["type:app", "platform:browser"],
+  "implicitDependencies": [
+    "blackjack-math",
+    "hilo-math",
+    "mines-math",
+    "plinko-math",
+    "spire-math",
+    "tumble-math"
+  ],
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vite --host 127.0.0.1 --port 3010 --strictPort",
+        "cwd": "apps/math-site"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/apps/landing/public/brand/wagerweave-round.png",
+        "{workspaceRoot}/apps/landing/public/fonts/manrope-variable.ttf"
+      ],
+      "outputs": ["{workspaceRoot}/dist/apps/math-site"],
+      "options": { "command": "vite build", "cwd": "apps/math-site" }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "eslint apps/math-site", "cwd": "." }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "tsc -p apps/math-site/tsconfig.json", "cwd": "." }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "go test ./apps/math-site/export && vitest run apps/math-site",
+        "cwd": "."
+      }
+    }
+  }
+}

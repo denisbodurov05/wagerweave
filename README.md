@@ -40,6 +40,7 @@ apps/
 │   │   └── tumble/
 │   └── rgs/                 Spring Boot RGS and PostgreSQL migrations
 ├── landing/                 Next.js studio site and demo catalogue
+├── math-site/                Public game mathematics reference
 └── tooling/
     ├── math/                Go simulator and RTP reporting
     └── operator-sandbox/    React QA lobby for operator launches
@@ -76,9 +77,10 @@ The client proxies `/rpc` to the Spring Boot RGS, which routes to each independe
 
 For authenticated game launches, persisted balances, and Feature Buy replays, follow the [RGS sandbox setup](docs/rgs-sandbox.md).
 
-## Website and Operator Sandbox
+## Websites and Operator Sandbox
 
 - Run `npx nx serve landing` for the public Wagerweave website at http://127.0.0.1:3000. To play games, start the normal demo stack first. The website opens the game client at port 5174 by default. Set `NEXT_PUBLIC_DEMO_GAME_URL` before serving or building the website to point to another demo client. See [the landing app README](apps/landing/README.md) for its routes and configuration.
+- Run `npx nx serve math-site` for the public game mathematics reference on [port 3010](http://127.0.0.1:3010). The site explains the per-game probability models and how payouts and return are calculated. See the [math site README](apps/math-site/README.md).
 - Run `npx nx serve backoffice-api` for the staff API on port 9095 and `npx nx serve backoffice` for the console at [127.0.0.1:3001](http://127.0.0.1:3001). See the [backoffice setup](apps/backoffice/web/README.md) for the RGS sandbox and staff credentials.
 - Run `npx nx serve operator-sandbox` for the local QA lobby at http://127.0.0.1:5175. Start the [mock operator](stubs/operator/README.md) and publish an offer first. The lobby proxies launches to port 8181 by default. Set `OPERATOR_SANDBOX_MOCK_URL` to use a different mock operator. Staff login and balance editing are pending, so run this lobby on loopback.
 

@@ -102,6 +102,7 @@ jobs:
           APP_SECRET_NAME: ${{ vars.APP_SECRET_NAME || 'wagerweave-secrets' }}
           LANDING_HOST: ${{ vars.LANDING_HOST }}
           GAMES_HOST: ${{ vars.GAMES_HOST }}
+          MATH_HOST: ${{ vars.MATH_HOST }}
           BACKOFFICE_HOST: ${{ vars.BACKOFFICE_HOST }}
           INGRESS_BACKOFFICE_ENABLED: ${{ vars.INGRESS_BACKOFFICE_ENABLED || 'false' }}
           INGRESS_CLASS: ${{ vars.INGRESS_CLASS }}
