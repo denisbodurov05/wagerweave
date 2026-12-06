@@ -133,6 +133,7 @@ function account(token: string, session: Session & { offer: Offer }) {
           Code.InvalidArgument,
           Code.AlreadyExists,
           Code.FailedPrecondition,
+          Code.PermissionDenied,
           Code.Unauthenticated,
         ].includes(error.code)
       ) {
