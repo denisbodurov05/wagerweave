@@ -740,6 +740,11 @@ em {
   color: var(--muted);
   font-size: 11px;
 }
+.player-focus-guard {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
 .player-stage {
   position: relative;
   aspect-ratio: 16 / 9;
