@@ -1,71 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
-import { OperatorScope } from '../../components/OperatorScope';
-import { PageHeading, Pagination, Status, Table } from '../../components/Records';
-import { read } from '../../lib/api';
+import { Status } from '../../components/Status';
+import { Pagination } from '../../components/table/Pagination';
+import { Table } from '../../components/table/Table';
 import { recordedAt, usd } from '../../lib/format';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
+import { readTransactions } from './api';
 
-interface WalletTransaction {
-  reference: string;
-  playerReference: string;
-  roundId: string | null;
-  kind: string;
-  amountMinor: string;
-  balanceAfterMinor: string | null;
-  state: string;
-  createdAt: string;
-}
-
-const readTransactions = read<{ rows: WalletTransaction[]; cursor: string }>;
-
-export function TransactionsPage({
-  operator,
-  playerReference,
-}: {
-  operator: string;
-  playerReference: string;
-}) {
-  const [player, setPlayer] = useState(playerReference);
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPlayer(String(new FormData(event.currentTarget).get('player')).trim());
-  }
-  return (
-    <>
-      <PageHeading title="Transactions" />
-      <OperatorScope
-        initialOperator={operator}
-        submit={{ label: 'Apply filter', onSubmit: apply }}
-        filters={
-          <label>
-            Player reference
-            <input
-              name="player"
-              placeholder="Exact player reference"
-              maxLength={128}
-              defaultValue={playerReference}
-            />
-          </label>
-        }
-      >
-        {(selected) => (
-          <TransactionResults
-            key={`${selected.id}:${player}`}
-            operator={selected.id}
-            player={player}
-          />
-        )}
-      </OperatorScope>
-    </>
-  );
-}
-
-function TransactionResults({ operator, player }: { operator: string; player: string }) {
+export function TransactionsTable({ operator, player }: { operator: string; player: string }) {
   const cursor = useCursor();
   const query = new URLSearchParams({ playerReference: player, before: cursor.cursor });
   const result = useResource(`/operators/${operator}/transactions?${query}`, readTransactions);

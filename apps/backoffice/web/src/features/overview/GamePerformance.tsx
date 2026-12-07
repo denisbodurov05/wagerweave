@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
 import { GameFilter } from '../../components/GameFilter';
 import { OperatorPicker } from '../../components/OperatorPicker';
-import { Table } from '../../components/Records';
+import { Table } from '../../components/table/Table';
 import { SelectField } from '../../components/SelectField';
 import type { Operator } from '../../lib/api';
 import { usd } from '../../lib/format';

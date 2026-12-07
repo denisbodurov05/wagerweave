@@ -1,4 +1,4 @@
-import { TransactionsPage } from '../../../features/records/TransactionsPage';
+import { TransactionsPage } from '../../../features/transactions/TransactionsPage';
 import { queryValue, type PageQuery } from '../../../lib/query';
 
 export const metadata = { title: 'Transactions' };

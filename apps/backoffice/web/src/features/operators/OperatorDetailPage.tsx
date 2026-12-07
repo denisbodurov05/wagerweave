@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
-import { PageHeading, Status, Table } from '../../components/Records';
+import { PageHeading } from '../../components/PageHeading';
+import { Status } from '../../components/Status';
+import { Table } from '../../components/table/Table';
 import { readOffers, readOperators } from '../../lib/api';
 import { gameName } from '../../lib/format';
 import { scopedHref } from '../../lib/query';

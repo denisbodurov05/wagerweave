@@ -1,4 +1,4 @@
-import { PlayersPage } from '../../../features/records/PlayersPage';
+import { PlayersPage } from '../../../features/players/PlayersPage';
 import { queryValue, type PageQuery } from '../../../lib/query';
 
 export const metadata = { title: 'Players' };

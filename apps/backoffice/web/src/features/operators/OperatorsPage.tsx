@@ -1,7 +1,7 @@
 'use client';
 
 import { Failure, Loading } from '../../components/Feedback';
-import { PageHeading } from '../../components/Records';
+import { PageHeading } from '../../components/PageHeading';
 import { readOperators } from '../../lib/api';
 import { useResource } from '../../lib/useResource';
 import { useCan } from '../staff/access';

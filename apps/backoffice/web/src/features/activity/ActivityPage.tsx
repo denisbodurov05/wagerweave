@@ -2,7 +2,9 @@
 
 import { Empty, Failure, Loading } from '../../components/Feedback';
 import { OperatorScope } from '../../components/OperatorScope';
-import { PageHeading, Pagination, Table } from '../../components/Records';
+import { PageHeading } from '../../components/PageHeading';
+import { Pagination } from '../../components/table/Pagination';
+import { Table } from '../../components/table/Table';
 import { readEvents } from '../../lib/api';
 import { time } from '../../lib/format';
 import { useCursor } from '../../lib/useCursor';

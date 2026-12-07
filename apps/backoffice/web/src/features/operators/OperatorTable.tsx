@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Empty } from '../../components/Feedback';
-import { Table } from '../../components/Records';
+import { Table } from '../../components/table/Table';
 import { RowAction } from '../../components/RowAction';
 import type { Operator } from '../../lib/api';
 
