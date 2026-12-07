@@ -1,10 +1,10 @@
+import { settleAutoBet } from '@wagerweave/client-common/reveal/model/autoBet';
 import { describe, expect, it } from 'vitest';
 import {
   defaultMinesAutoFields,
   readMinesAutoSettings,
   nextMinesTile,
   resizeMinesPath,
-  settleMinesAuto,
   type MinesAutoRun,
 } from './autoBet';
 
@@ -58,18 +58,18 @@ describe('Casino Mines Auto Bet', () => {
       stopping: false,
       status: '',
     };
-    const next = settleMinesAuto(run, 'one', 10050n, true);
+    const next = settleAutoBet(run, 'one', 10050n, true);
     expect(next).toMatchObject({ betMinor: 120, remaining: 2 });
-    expect(settleMinesAuto(next, 'one', 10050n, true)).toBe(next);
-    expect(settleMinesAuto(next, 'two', 10100n, true)).toMatchObject({
+    expect(settleAutoBet(next, 'one', 10050n, true)).toBe(next);
+    expect(settleAutoBet(next, 'two', 10100n, true)).toMatchObject({
       remaining: 0,
       status: 'Stop on profit reached.',
     });
-    expect(settleMinesAuto(run, 'loss', 9700n, false)).toMatchObject({
+    expect(settleAutoBet(run, 'loss', 9700n, false)).toMatchObject({
       remaining: 0,
       status: 'Stop on loss reached.',
       betMinor: 100,
     });
-    expect(settleMinesAuto({ ...run, stopping: true }, 'stop', 10010n, true).remaining).toBe(0);
+    expect(settleAutoBet({ ...run, stopping: true }, 'stop', 10010n, true).remaining).toBe(0);
   });
 });

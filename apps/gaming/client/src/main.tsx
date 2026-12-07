@@ -1,12 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CardGame } from '@wagerweave/cards-frontend';
-import { prepareSandboxGame, TumbleGame } from '@wagerweave/tumble-frontend';
-import { PlinkoGame } from '@wagerweave/plinko-frontend';
-import { MinesGame } from '@wagerweave/mines-frontend';
-import { SpireGame } from '@wagerweave/spire-frontend';
-import { WheelGame } from '@wagerweave/wheel-frontend';
-import { openSandbox } from '@wagerweave/client-common/sandbox';
+import { openSandbox, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { gameForLaunch } from './gameForLaunch';
 import './style.css';
 
@@ -26,50 +20,56 @@ const skinName = query.get('skin') ?? 'tropical-treats';
 const root = createRoot(document.getElementById('root')!);
 
 root.render(
-  <main className="ww-game">
-    <div className="ww-loading" role="status">
-      Loading...
-    </div>
+  <main className="client-startup">
+    <p role="status">Loading game…</p>
   </main>,
 );
 
-void openSandbox()
-  .then(async (sandbox) => {
-    const game = gameForLaunch(query.get('game'), sandbox?.session.offer.game);
-    if (game === 'shell') {
+async function loadGame(sandbox: SandboxAccount | null) {
+  const game = gameForLaunch(query.get('game'), sandbox?.session.offer.game);
+  switch (game) {
+    case 'shell': {
       const { ShellGame } = await import('@wagerweave/shell-frontend');
-      root.render(
-        <StrictMode>
-          <ShellGame />
-        </StrictMode>,
-      );
-      return;
+      return <ShellGame />;
     }
-    const offerSkin = game === 'tumble' ? prepareSandboxGame(sandbox) : undefined;
-    root.render(
-      <StrictMode>
-        {game === 'plinko' ? (
-          <PlinkoGame sandbox={sandbox} />
-        ) : game === 'wheel' ? (
-          <WheelGame sandbox={sandbox} />
-        ) : game === 'mines' ? (
-          <MinesGame sandbox={sandbox} />
-        ) : game === 'spire' ? (
-          <SpireGame sandbox={sandbox} />
-        ) : game === 'blackjack' || game === 'hilo' ? (
-          <CardGame game={game} sandbox={sandbox} />
-        ) : (
-          <TumbleGame skinName={offerSkin ?? skinName} />
-        )}
-      </StrictMode>,
-    );
-  })
+    case 'plinko': {
+      const { PlinkoGame } = await import('@wagerweave/plinko-frontend');
+      return <PlinkoGame sandbox={sandbox} />;
+    }
+    case 'mines': {
+      const { MinesGame } = await import('@wagerweave/mines-frontend');
+      return <MinesGame sandbox={sandbox} />;
+    }
+    case 'spire': {
+      const { SpireGame } = await import('@wagerweave/spire-frontend');
+      return <SpireGame sandbox={sandbox} />;
+    }
+    case 'wheel': {
+      const { WheelGame } = await import('@wagerweave/wheel-frontend');
+      return <WheelGame sandbox={sandbox} />;
+    }
+    case 'blackjack':
+    case 'hilo': {
+      const { CardGame } = await import('@wagerweave/cards-frontend');
+      return <CardGame game={game} sandbox={sandbox} />;
+    }
+    case 'tumble': {
+      const { prepareSandboxGame, TumbleGame } = await import('@wagerweave/tumble-frontend');
+      const offerSkin = prepareSandboxGame(sandbox);
+      return <TumbleGame skinName={offerSkin ?? skinName} />;
+    }
+  }
+}
+
+void openSandbox()
+  .then(loadGame)
+  .then((game) => root.render(<StrictMode>{game}</StrictMode>))
   .catch((error: unknown) =>
     root.render(
-      <main className="ww-game">
-        <div className="ww-load-error" role="alert">
+      <main className="client-startup">
+        <p role="alert">
           {error instanceof Error ? error.message : 'Could not open the game session.'}
-        </div>
+        </p>
       </main>,
     ),
   );
