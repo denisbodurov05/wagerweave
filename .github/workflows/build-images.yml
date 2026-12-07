@@ -20,6 +20,7 @@ on:
           - spire-engine
           - blackjack-engine
           - hilo-engine
+          - wheel-engine
       platforms:
         description: Container platforms
         type: choice

@@ -4,7 +4,7 @@ set -euo pipefail
 module=${1:-}
 case "$module" in
     all) target=default ;;
-    landing|client|backoffice|rgs|engines|tumble-engine|plinko-engine|mines-engine|spire-engine|blackjack-engine|hilo-engine)
+    landing|client|backoffice|rgs|engines|tumble-engine|plinko-engine|mines-engine|spire-engine|blackjack-engine|hilo-engine|wheel-engine)
         target=$module ;;
     *) printf 'Choose a release module from the Build images workflow.\n' >&2; exit 2 ;;
 esac
