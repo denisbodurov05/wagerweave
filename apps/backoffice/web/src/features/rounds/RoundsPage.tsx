@@ -65,8 +65,9 @@ export function RoundsPage({
       </PageHeading>
       <OperatorScope
         initialOperator={initialOperator}
+        submit={{ label: 'Apply filters', onSubmit: apply }}
         filters={
-          <form className="filters round-filters" aria-label="Round filters" onSubmit={apply}>
+          <>
             <GameFilter name="game" defaultValue={filters.game} />
             <label>
               Player reference
@@ -77,10 +78,7 @@ export function RoundsPage({
                 defaultValue={filters.playerReference}
               />
             </label>
-            <button type="submit" className="button secondary">
-              Apply filters
-            </button>
-          </form>
+          </>
         }
       >
         {(selected) => (

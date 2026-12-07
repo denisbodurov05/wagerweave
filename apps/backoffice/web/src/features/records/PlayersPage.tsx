@@ -1,6 +1,6 @@
 'use client';
 
-import { CirclePlay, Gift, LogOut, ReceiptText, Search, Shield } from 'lucide-react';
+import { CirclePlay, Gift, LogOut, ReceiptText, Shield } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ActionFeedback } from '../../components/ActionFeedback';
 import { Empty, Failure, Loading } from '../../components/Feedback';
@@ -38,17 +38,12 @@ export function PlayersPage({ operator }: { operator: string }) {
       <PageHeading title="Players" />
       <OperatorScope
         initialOperator={operator}
+        submit={{ label: 'Search', onSubmit: submit }}
         filters={
-          <form className="filters" onSubmit={submit}>
-            <label>
-              Player reference
-              <input type="search" name="search" maxLength={128} placeholder="Search reference" />
-            </label>
-            <button className="button secondary" type="submit">
-              <Search size={16} aria-hidden="true" />
-              Search
-            </button>
-          </form>
+          <label>
+            Player reference
+            <input type="search" name="search" maxLength={128} placeholder="Search reference" />
+          </label>
         }
       >
         {(selected) => (
