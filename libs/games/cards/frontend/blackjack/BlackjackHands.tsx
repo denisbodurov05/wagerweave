@@ -1,6 +1,7 @@
-import type { RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import { Result, type Snapshot } from '@wagerweave/contracts/cards';
-import { BetSpot, type TableChip } from './BettingChips';
+import { BetSpot } from '../betting/BetSpot';
+import type { TableChip } from '../betting/TableChip';
 import {
   blackjackHands,
   blackjackPlayerHands,
@@ -8,16 +9,11 @@ import {
   centerSeat,
   dealerSeat,
   type BlackjackHands as DealtHands,
-  type BlackjackSlot,
+  shoeFlightMs,
+  shoeFlipMs,
 } from './blackjackDeal';
-import { PlayingCard } from './PlayingCard';
-
-export type BlackjackPresentation = {
-  roundId: string;
-  hands: DealtHands;
-  flights: readonly (BlackjackSlot & { land: () => void })[];
-  cardCounts: Partial<Record<number, number>>;
-};
+import { PlayingCard } from '../card/PlayingCard';
+import type { BlackjackPresentation } from './useBlackjackPresentation';
 
 const handResults: Partial<Record<Result, { label: string; tone: string }>> = {
   [Result.BLACKJACK]: { label: 'Blackjack', tone: 'blackjack' },
@@ -51,8 +47,12 @@ function CardRow({
           key={index}
           card={cards[index]}
           ghost={index >= cards.length}
-          shoe={shoe}
-          onLand={flights?.find((flight) => flight.seat === seat && flight.index === index)?.land}
+          deal={{
+            shoe,
+            flightMs: shoeFlightMs,
+            flipMs: shoeFlipMs,
+            land: flights?.find((flight) => flight.seat === seat && flight.index === index)?.land,
+          }}
         />
       ))}
     </div>
@@ -62,7 +62,6 @@ function CardRow({
 export function BlackjackHands({
   round,
   display,
-  shoe,
   chips,
   stakes,
   selected,
@@ -72,7 +71,6 @@ export function BlackjackHands({
 }: {
   round?: Snapshot;
   display?: BlackjackPresentation;
-  shoe: RefObject<HTMLDivElement | null>;
   chips: readonly TableChip[];
   stakes: readonly number[];
   selected: number;
@@ -80,6 +78,7 @@ export function BlackjackHands({
   onSelect: (seat: number) => void;
   onLand: (id: number) => void;
 }) {
+  const shoe = useRef<HTMLDivElement>(null);
   const hands = display?.hands ?? blackjackHands(round);
   const id = display?.roundId ?? round?.roundId ?? 'empty';
   const visibleRound = id === round?.roundId ? round : undefined;

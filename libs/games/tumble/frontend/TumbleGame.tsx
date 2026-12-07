@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FastForward, Square } from 'lucide-react';
 import { Application } from 'pixi.js';
 import { loadSkin, resolveSkin } from '@wagerweave/client-common/skin/loader';
+import { GameStartup } from '@wagerweave/client-common/loading/startup';
 import { loadTextures } from '@wagerweave/client-common/assets';
 import type { SkinManifest, SpriteLayout } from '@wagerweave/client-common/skin';
 import { Scene } from './renderer/Scene';
@@ -127,7 +128,7 @@ export function TumbleGame({ skinName = 'tropical-treats' }: { skinName?: string
         useGame.setState({ ready: true, skinName: currentSkin });
       } catch (error) {
         if (!disposed) {
-          app?.destroy(true);
+          if (app?.renderer) app.destroy(true);
           const message = error instanceof Error ? error.message : 'Could not initialize game';
           if (currentSkin !== skinName) useGame.getState().finishPlayback(message);
           else setLoadError(message);
@@ -165,50 +166,42 @@ export function TumbleGame({ skinName = 'tropical-treats' }: { skinName?: string
   };
 
   return (
-    <main
-      className="ww-game"
-      data-skin={skin?.meta.name}
-      data-sandbox={sandbox ? 'true' : undefined}
-      onClickCapture={(event) => {
-        if (event.target instanceof Element && event.target.closest(enabledButton))
-          scene.current?.sound('controls.click');
-      }}
-      onPointerOver={(event) => {
-        if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
-        const button = event.target.closest(enabledButton);
-        if (
-          button &&
-          !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))
-        )
-          scene.current?.sound('controls.hover');
-      }}
-      style={
-        {
-          background: skin?.theme.background,
-          fontFamily: skin?.theme.font?.family,
-          '--ww-text': skin?.theme.font?.color,
-          '--ww-surface': skin?.theme.ui?.surface,
-          '--ww-border': skin?.theme.ui?.border,
-          '--ww-accent': skin?.theme.ui?.accent,
-          '--ww-on-accent': skin?.theme.ui?.onAccent,
-        } as CSSProperties
-      }
-    >
-      <div ref={host} className="ww-canvas" />
-      {skin && <FreeSpinsCounter skin={skin} viewport={viewport} artwork={artwork} />}
-      {!skin && !loadError && (
-        <div className="ww-loading" role="status">
-          Loading...
-        </div>
-      )}
-      {loadError && (
-        <div className="ww-load-error" role="alert">
-          {loadError}
-        </div>
-      )}
-      {skin && <GameControls skin={skin} viewport={viewport} artwork={artwork} />}
-      <div ref={winOverlay} className="ww-win-overlay" aria-hidden="true" />
-      {skin && <RoundStatusControls stopReplay={stopReplay} />}
-    </main>
+    <GameStartup ready={ready} error={loadError ?? undefined}>
+      <main
+        className="ww-game"
+        data-skin={skin?.meta.name}
+        data-sandbox={sandbox ? 'true' : undefined}
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest(enabledButton))
+            scene.current?.sound('controls.click');
+        }}
+        onPointerOver={(event) => {
+          if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return;
+          const button = event.target.closest(enabledButton);
+          if (
+            button &&
+            !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))
+          )
+            scene.current?.sound('controls.hover');
+        }}
+        style={
+          {
+            background: skin?.theme.background,
+            fontFamily: skin?.theme.font?.family,
+            '--ww-text': skin?.theme.font?.color,
+            '--ww-surface': skin?.theme.ui?.surface,
+            '--ww-border': skin?.theme.ui?.border,
+            '--ww-accent': skin?.theme.ui?.accent,
+            '--ww-on-accent': skin?.theme.ui?.onAccent,
+          } as CSSProperties
+        }
+      >
+        <div ref={host} className="ww-canvas" />
+        {skin && <FreeSpinsCounter skin={skin} viewport={viewport} artwork={artwork} />}
+        {skin && <GameControls skin={skin} viewport={viewport} artwork={artwork} />}
+        <div ref={winOverlay} className="ww-win-overlay" aria-hidden="true" />
+        {skin && <RoundStatusControls stopReplay={stopReplay} />}
+      </main>
+    </GameStartup>
   );
 }

@@ -38,11 +38,3 @@ body,
 body {
   background: #071e1c;
 }
-button,
-input,
-select {
-  font: inherit;
-}
-button {
-  -webkit-tap-highlight-color: transparent;
-}

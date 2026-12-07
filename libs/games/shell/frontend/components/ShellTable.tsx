@@ -33,7 +33,15 @@ function FlatTable({ frame }: { frame: BoardFrame }) {
   );
 }
 
-export function ShellTable({ ref, opening }: { ref: Ref<ShellTableHandle>; opening: BoardFrame }) {
+export function ShellTable({
+  ref,
+  opening,
+  onReady,
+}: {
+  ref: Ref<ShellTableHandle>;
+  opening: BoardFrame;
+  onReady: () => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<CupScene | null>(null);
   const latestFrame = useRef(opening);
@@ -63,6 +71,7 @@ export function ShellTable({ ref, opening }: { ref: Ref<ShellTableHandle>; openi
       scene.current = null;
       usingFallback.current = true;
       setFlatFrame(latestFrame.current);
+      onReady();
     }
 
     surface.addEventListener('webglcontextlost', showFallback);
@@ -72,6 +81,7 @@ export function ShellTable({ ref, opening }: { ref: Ref<ShellTableHandle>; openi
         scene.current = createScene(surface, latestFrame.current, () => {
           usingFallback.current = false;
           setFlatFrame(undefined);
+          onReady();
         });
       })
       .catch(showFallback);
@@ -82,7 +92,7 @@ export function ShellTable({ ref, opening }: { ref: Ref<ShellTableHandle>; openi
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [onReady]);
 
   return (
     <div className="shell-table">

@@ -2,6 +2,7 @@ import { createClient } from '@connectrpc/connect';
 import { GameMode } from '@wagerweave/contracts';
 import { RoundStatus } from '@wagerweave/contracts/rgs';
 import { WheelService, type Outcome, type Paytable } from '@wagerweave/contracts/wheel';
+import { GameLoadingScreen } from '@wagerweave/client-common/loading';
 import { gameTransport } from '@wagerweave/client-common/rpc';
 import { dollars, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
@@ -192,6 +193,21 @@ export function WheelGame({ sandbox }: { sandbox: SandboxAccount | null }) {
           ? 'Payout'
           : 'Partial return';
 
+  if (!paytable) {
+    return (
+      <GameLoadingScreen
+        error={loadError || sandbox ? 'The Star Wheel paytable is unavailable.' : undefined}
+        onRetry={() => {
+          if (sandbox) window.location.reload();
+          else {
+            setLoadError(false);
+            setLoadAttempt((attempt) => attempt + 1);
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <main className="wheel-game">
       <div className="wheel-layout">
@@ -201,30 +217,12 @@ export function WheelGame({ sandbox }: { sandbox: SandboxAccount | null }) {
           </h1>
         </header>
         <div className="wheel-stage" data-winning={profitable}>
-          {paytable ? (
-            <WheelFace
-              multipliersHundredths={multipliers}
-              rotation={motion?.rotation ?? rotation}
-              duration={motion?.duration}
-              selected={result?.sectorIndex}
-            />
-          ) : (
-            <div className="wheel-placeholder" role="status">
-              {loadError || sandbox ? 'Star Wheel is unavailable.' : 'Loading Star Wheel…'}
-              {loadError && (
-                <button
-                  type="button"
-                  className="wheel-button"
-                  onClick={() => {
-                    setLoadError(false);
-                    setLoadAttempt((attempt) => attempt + 1);
-                  }}
-                >
-                  Retry
-                </button>
-              )}
-            </div>
-          )}
+          <WheelFace
+            multipliersHundredths={multipliers}
+            rotation={motion?.rotation ?? rotation}
+            duration={motion?.duration}
+            selected={result?.sectorIndex}
+          />
         </div>
         <section className="wheel-controls" aria-label="Wheel controls">
           <div className="wheel-result" role="status">

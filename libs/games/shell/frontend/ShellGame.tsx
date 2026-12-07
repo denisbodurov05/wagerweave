@@ -1,6 +1,7 @@
 import { History, Info, Maximize, Minimize, Minus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { GameStartup } from '@wagerweave/client-common/loading/startup';
 import { ShellHistory, ShellRules } from './components/ShellDialogs';
 import { ShellTable } from './components/ShellTable';
 import type { ShellTableHandle } from './components/ShellTable';
@@ -30,6 +31,8 @@ export function ShellGame() {
   const middleCup = useRef<HTMLButtonElement>(null);
   const historyDialog = useRef<HTMLDialogElement>(null);
   const rulesDialog = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  const onTableReady = useCallback(() => setReady(true), []);
   const [expanded, setExpanded] = useState(false);
   const round = useShellRound((frame) => table.current?.draw(frame));
   const { phase, selection } = round;
@@ -79,145 +82,149 @@ export function ShellGame() {
     phase === 'result' ? (payout ? 'You found a ball' : 'Empty cup') : stagePrompts[phase];
 
   return (
-    <main
-      className="shell-game"
-      aria-label="Shell"
-      data-game="shell"
-      ref={game}
-      onKeyDown={chooseWithKeyboard}
-    >
-      <div className="shell-layout">
-        <section className="shell-stage" aria-label="Shell table" data-phase={phase}>
-          <ShellTable ref={table} opening={round.opening} />
-          <div className="shell-choices" role="group" aria-label="Pick a cup">
-            {slots.map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                ref={slot === 1 ? middleCup : undefined}
-                aria-label={`Choose the ${slotNames[slot]} cup`}
-                aria-keyshortcuts={String(slot + 1)}
-                disabled={phase !== 'pick'}
-                data-picked={selection?.picked === slot}
-                onClick={() => void round.pick(slot)}
-              >
-                <span aria-hidden="true">{slot + 1}</span>
-              </button>
-            ))}
-          </div>
-          <div className="shell-status" role="status">
-            <span>{status}</span>
-            {payout > 0 && <strong>+{money(payout)}</strong>}
-          </div>
-        </section>
-
-        <div className="shell-menu">
-          <section className="shell-controls" aria-label="Bet controls">
-            <div className="shell-form">
-              <div className="shell-stepper" role="group" aria-label="Bet amount">
+    <GameStartup ready={ready}>
+      <main
+        className="shell-game"
+        aria-label="Shell"
+        data-game="shell"
+        ref={game}
+        onKeyDown={chooseWithKeyboard}
+      >
+        <div className="shell-layout">
+          <section className="shell-stage" aria-label="Shell table" data-phase={phase}>
+            <ShellTable ref={table} opening={round.opening} onReady={onTableReady} />
+            <div className="shell-choices" role="group" aria-label="Pick a cup">
+              {slots.map((slot) => (
                 <button
+                  key={slot}
                   type="button"
-                  className="shell-button"
-                  aria-label="Decrease bet"
-                  disabled={!round.canDecrease}
-                  onClick={round.decreaseBet}
+                  ref={slot === 1 ? middleCup : undefined}
+                  aria-label={`Choose the ${slotNames[slot]} cup`}
+                  aria-keyshortcuts={String(slot + 1)}
+                  disabled={phase !== 'pick'}
+                  data-picked={selection?.picked === slot}
+                  onClick={() => void round.pick(slot)}
                 >
-                  <Minus size={17} aria-hidden="true" />
+                  <span aria-hidden="true">{slot + 1}</span>
                 </button>
-                <div className="shell-bet-value">
-                  <span aria-hidden="true">Bet</span>
-                  <output>{money(round.betMinor)}</output>
-                </div>
-                <button
-                  type="button"
-                  className="shell-button"
-                  aria-label="Increase bet"
-                  disabled={!round.canIncrease}
-                  onClick={round.increaseBet}
-                >
-                  <Plus size={17} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="shell-ball-mode" role="group" aria-label="Ball count">
-                {ballCounts.map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    className="shell-button"
-                    aria-pressed={count === round.ballCount}
-                    disabled={!round.idle}
-                    onClick={() => round.chooseBallCount(count)}
-                  >
-                    <span
-                      className={count === 1 ? 'shell-ball' : 'shell-double-ball'}
-                      aria-hidden="true"
-                    />
-                    {count === 1 ? '1 ball' : '2 balls'}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className="shell-button shell-play"
-                disabled={!round.idle}
-                onClick={() => void round.shuffle()}
-              >
-                {round.idle && round.refillNeeded ? 'Refill demo credits' : shuffleLabels[phase]}
-              </button>
-              <p className="shell-quote">
-                <strong>{money(winningPayout(round.betMinor, round.ballCount))}</strong> on a hit
-              </p>
+              ))}
             </div>
-            <footer className="shell-footer">
-              <dl className="shell-account">
-                <div>
-                  <dt>Balance</dt>
-                  <dd>{money(round.balanceMinor)}</dd>
-                </div>
-                <div>
-                  <dt>Last payout</dt>
-                  <dd className="shell-last-payout">{money(round.history[0]?.payoutMinor ?? 0)}</dd>
-                </div>
-              </dl>
-            </footer>
+            <div className="shell-status" role="status">
+              <span>{status}</span>
+              {payout > 0 && <strong>+{money(payout)}</strong>}
+            </div>
           </section>
 
-          <nav className="shell-tools" aria-label="Game tools">
-            <button
-              type="button"
-              className="shell-button"
-              aria-label="Open round history"
-              onClick={() => historyDialog.current?.showModal()}
-            >
-              <History size={22} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="shell-button"
-              aria-label="Open rules"
-              onClick={() => rulesDialog.current?.showModal()}
-            >
-              <Info size={22} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="shell-button"
-              aria-label={expanded ? 'Exit fullscreen' : 'Expand fullscreen'}
-              disabled={!fullscreenSupported}
-              onClick={() => void toggleFullscreen()}
-            >
-              {expanded ? (
-                <Minimize size={22} aria-hidden="true" />
-              ) : (
-                <Maximize size={22} aria-hidden="true" />
-              )}
-            </button>
-          </nav>
-        </div>
-      </div>
+          <div className="shell-menu">
+            <section className="shell-controls" aria-label="Bet controls">
+              <div className="shell-form">
+                <div className="shell-stepper" role="group" aria-label="Bet amount">
+                  <button
+                    type="button"
+                    className="shell-button"
+                    aria-label="Decrease bet"
+                    disabled={!round.canDecrease}
+                    onClick={round.decreaseBet}
+                  >
+                    <Minus size={17} aria-hidden="true" />
+                  </button>
+                  <div className="shell-bet-value">
+                    <span aria-hidden="true">Bet</span>
+                    <output>{money(round.betMinor)}</output>
+                  </div>
+                  <button
+                    type="button"
+                    className="shell-button"
+                    aria-label="Increase bet"
+                    disabled={!round.canIncrease}
+                    onClick={round.increaseBet}
+                  >
+                    <Plus size={17} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="shell-ball-mode" role="group" aria-label="Ball count">
+                  {ballCounts.map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      className="shell-button"
+                      aria-pressed={count === round.ballCount}
+                      disabled={!round.idle}
+                      onClick={() => round.chooseBallCount(count)}
+                    >
+                      <span
+                        className={count === 1 ? 'shell-ball' : 'shell-double-ball'}
+                        aria-hidden="true"
+                      />
+                      {count === 1 ? '1 ball' : '2 balls'}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="shell-button shell-play"
+                  disabled={!round.idle}
+                  onClick={() => void round.shuffle()}
+                >
+                  {round.idle && round.refillNeeded ? 'Refill demo credits' : shuffleLabels[phase]}
+                </button>
+                <p className="shell-quote">
+                  <strong>{money(winningPayout(round.betMinor, round.ballCount))}</strong> on a hit
+                </p>
+              </div>
+              <footer className="shell-footer">
+                <dl className="shell-account">
+                  <div>
+                    <dt>Balance</dt>
+                    <dd>{money(round.balanceMinor)}</dd>
+                  </div>
+                  <div>
+                    <dt>Last payout</dt>
+                    <dd className="shell-last-payout">
+                      {money(round.history[0]?.payoutMinor ?? 0)}
+                    </dd>
+                  </div>
+                </dl>
+              </footer>
+            </section>
 
-      <ShellHistory dialogRef={historyDialog} rounds={round.history} />
-      <ShellRules dialogRef={rulesDialog} />
-    </main>
+            <nav className="shell-tools" aria-label="Game tools">
+              <button
+                type="button"
+                className="shell-button"
+                aria-label="Open round history"
+                onClick={() => historyDialog.current?.showModal()}
+              >
+                <History size={22} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="shell-button"
+                aria-label="Open rules"
+                onClick={() => rulesDialog.current?.showModal()}
+              >
+                <Info size={22} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="shell-button"
+                aria-label={expanded ? 'Exit fullscreen' : 'Expand fullscreen'}
+                disabled={!fullscreenSupported}
+                onClick={() => void toggleFullscreen()}
+              >
+                {expanded ? (
+                  <Minimize size={22} aria-hidden="true" />
+                ) : (
+                  <Maximize size={22} aria-hidden="true" />
+                )}
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <ShellHistory dialogRef={historyDialog} rounds={round.history} />
+        <ShellRules dialogRef={rulesDialog} />
+      </main>
+    </GameStartup>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { GameLoadingScreen } from '@wagerweave/client-common/loading';
 import { ArrowUpRight, Maximize2, Minimize2, Play, X } from 'lucide-react';
 import { themes, type GameId, type ThemeKey } from '../data/games';
 import { GameArt } from './GameArt';
@@ -17,7 +18,9 @@ export function GamePlayer({
   fixedTheme?: ThemeKey;
 }) {
   const [playing, setPlaying] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [startup, setStartup] = useState<'loading' | 'mounted' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const mounted = startup === 'mounted';
   const [expanded, setExpanded] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<ThemeKey>('blossom-bounty');
   const theme = fixedTheme ?? selectedTheme;
@@ -41,6 +44,22 @@ export function GamePlayer({
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('play') === '1') setPlaying(true);
   }, []);
+
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      // The configured demo URL can redirect to the game host.
+      if (event.source === frame.current?.contentWindow && event.data === 'wagerweave:demo-mounted')
+        setStartup('mounted');
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (!playing || startup !== 'loading') return;
+    const timer = window.setTimeout(() => setStartup('failed'), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [playing, startup, demoUrl, attempt]);
 
   useEffect(() => {
     if (!expanded || !player.current) return;
@@ -119,7 +138,7 @@ export function GamePlayer({
     if (document.fullscreenElement === player.current) await document.exitFullscreen();
     setExpanded(false);
     setPlaying(false);
-    setLoaded(false);
+    setStartup('loading');
     requestAnimationFrame(() => playButton.current?.focus());
   }
 
@@ -135,7 +154,7 @@ export function GamePlayer({
               onClick={() => {
                 if (theme !== option.key) {
                   setSelectedTheme(option.key);
-                  setLoaded(false);
+                  setStartup('loading');
                 }
               }}
             >
@@ -159,7 +178,7 @@ export function GamePlayer({
           <span
             className="player-focus-guard"
             tabIndex={0}
-            onFocus={() => frame.current?.focus()}
+            onFocus={() => (mounted ? frame.current : fullscreenButton.current)?.focus()}
           />
         )}
         <div className="player-toolbar">
@@ -206,19 +225,24 @@ export function GamePlayer({
           {playing ? (
             <>
               <iframe
-                key={demoUrl}
+                key={`${demoUrl}:${attempt}`}
                 ref={frame}
                 src={demoUrl}
                 title={`${name}${canChooseTheme ? ` · ${themes.find((item) => item.key === theme)?.name}` : ''} demo`}
                 allow="autoplay; fullscreen"
                 allowFullScreen
                 referrerPolicy="no-referrer"
-                onLoad={() => setLoaded(true)}
+                inert={!mounted}
               />
-              {!loaded && (
-                <div className="player-loading" role="status">
-                  <span className="loading-orbit" />
-                  Opening your game…
+              {!mounted && (
+                <div className="player-loading">
+                  <GameLoadingScreen
+                    error={startup === 'failed' ? 'The demo could not open.' : undefined}
+                    onRetry={() => {
+                      setStartup('loading');
+                      setAttempt((current) => current + 1);
+                    }}
+                  />
                 </div>
               )}
             </>
