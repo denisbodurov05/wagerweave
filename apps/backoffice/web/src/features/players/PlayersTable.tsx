@@ -1,60 +1,22 @@
 'use client';
 
 import { CirclePlay, Gift, LogOut, ReceiptText, Shield } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { ActionFeedback } from '../../components/ActionFeedback';
 import { Empty, Failure, Loading } from '../../components/Feedback';
 import { ConfirmAction } from '../../components/Modal';
-import { OperatorScope } from '../../components/OperatorScope';
-import { PageHeading, Pagination, Table } from '../../components/Records';
 import { RowAction } from '../../components/RowAction';
-import { read, write } from '../../lib/api';
+import { Pagination } from '../../components/table/Pagination';
+import { Table } from '../../components/table/Table';
 import { recordedAt, usd } from '../../lib/format';
 import { scopedHref } from '../../lib/query';
-import { useCan } from '../staff/access';
 import { useAction } from '../../lib/useAction';
 import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
+import { useCan } from '../staff/access';
+import { readPlayers, revokePlayerSessions } from './api';
 
-interface Player {
-  id: string;
-  reference: string;
-  balanceMinor: string | null;
-  lastRoundAt: string | null;
-}
-
-const readPlayers = read<{ rows: Player[]; cursor: string }>;
-
-export function PlayersPage({ operator }: { operator: string }) {
-  const [search, setSearch] = useState('');
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setSearch(String(data.get('search')).trim());
-  }
-
-  return (
-    <>
-      <PageHeading title="Players" />
-      <OperatorScope
-        initialOperator={operator}
-        submit={{ label: 'Search', onSubmit: submit }}
-        filters={
-          <label>
-            Player reference
-            <input type="search" name="search" maxLength={128} placeholder="Search reference" />
-          </label>
-        }
-      >
-        {(selected) => (
-          <PlayerResults key={`${selected.id}:${search}`} operator={selected.id} search={search} />
-        )}
-      </OperatorScope>
-    </>
-  );
-}
-
-function PlayerResults({ operator, search }: { operator: string; search: string }) {
+export function PlayersTable({ operator, search }: { operator: string; search: string }) {
   const cursor = useCursor();
   const canRevoke = useCan('operators.manage');
   const action = useAction();
@@ -66,10 +28,7 @@ function PlayerResults({ operator, search }: { operator: string; search: string 
   function revoke(playerReference: string) {
     setRevoking(undefined);
     void action.run(async () => {
-      const saved = await write<{ revokedCount: number }>(
-        `/operators/${operator}/players/revoke-sessions`,
-        { playerReference },
-      );
+      const saved = await revokePlayerSessions(operator, playerReference);
       return `Revoked ${saved.revokedCount} sessions and launch links.`;
     });
   }

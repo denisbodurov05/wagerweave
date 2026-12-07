@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { RoundSummary } from '@wagerweave/contracts/rgs';
 import { Empty } from '../../components/Feedback';
-import { Status, Table } from '../../components/Records';
+import { Status } from '../../components/Status';
+import { Table } from '../../components/table/Table';
 import { gameName, money, roundStatus, time } from '../../lib/format';
 
 export function RoundTable({ rounds }: { rounds: RoundSummary[] }) {

@@ -1,6 +1,7 @@
 import type { WalletEntry } from '@wagerweave/contracts/rgs';
 import { Empty } from '../../components/Feedback';
-import { Status, Table } from '../../components/Records';
+import { Status } from '../../components/Status';
+import { Table } from '../../components/table/Table';
 import { money, time } from '../../lib/format';
 
 export function WalletEntries({ entries, currency }: { entries: WalletEntry[]; currency: string }) {

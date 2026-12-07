@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Failure, Loading } from '../../components/Feedback';
-import { PageHeading, Status } from '../../components/Records';
+import { PageHeading } from '../../components/PageHeading';
+import { Status } from '../../components/Status';
 import { readRound } from '../../lib/api';
 import { gameName, money, roundStatus, time } from '../../lib/format';
 import { useResource } from '../../lib/useResource';
