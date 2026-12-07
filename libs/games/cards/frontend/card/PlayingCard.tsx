@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { Suit, type Card } from '@wagerweave/contracts/cards';
-import { shoeFlightMs, shoeFlipMs } from './blackjackDeal';
 
 const suits = {
   [Suit.CLUBS]: ['♣', 'clubs'],
@@ -18,15 +17,19 @@ export function PlayingCard({
   card,
   order = 0,
   ghost = false,
-  shoe,
-  onLand,
+  deal,
 }: {
   card?: Card;
   order?: number;
   ghost?: boolean;
-  shoe?: RefObject<HTMLDivElement | null>;
-  onLand?: () => void;
+  deal?: {
+    shoe: RefObject<HTMLDivElement | null>;
+    flightMs: number;
+    flipMs: number;
+    land?: () => void;
+  };
 }) {
+  const { shoe, flightMs, flipMs, land } = deal ?? {};
   const playingCard = useRef<HTMLDivElement>(null);
   const suit = card && suits[card.suit as keyof typeof suits];
   const rank = card && ranks[card.rank];
@@ -34,11 +37,11 @@ export function PlayingCard({
   const faceUp = Boolean(suit && rank);
 
   useLayoutEffect(() => {
-    if (!onLand) return;
+    if (!land) return;
     const element = playingCard.current;
     const origin = shoe?.current;
     if (!element || !origin) {
-      onLand();
+      land();
       return;
     }
     const start = origin.getBoundingClientRect();
@@ -50,21 +53,21 @@ export function PlayingCard({
         { transform: `translate3d(${x}px, ${y}px, 0) rotate(14deg) scale(0.82)` },
         { transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)' },
       ],
-      { duration: shoeFlightMs, easing: 'cubic-bezier(0.35, 0.12, 0.3, 1)', fill: 'both' },
+      { duration: flightMs, easing: 'cubic-bezier(0.35, 0.12, 0.3, 1)', fill: 'both' },
     );
-    void flight.finished.then(onLand, () => undefined);
+    void flight.finished.then(land, () => undefined);
     return () => flight.cancel();
-  }, [onLand, shoe]);
+  }, [flightMs, land, shoe]);
 
   return (
     <div
       ref={playingCard}
       className={`table-playing-card${ghost ? ' table-card-ghost' : ''}${shoe ? ' shoe-playing-card' : ''}`}
-      data-flying={onLand ? true : undefined}
+      data-flying={land ? true : undefined}
       style={
         {
           '--deal-delay': `${order * 95}ms`,
-          '--shoe-flip-duration': shoe ? `${shoeFlipMs}ms` : undefined,
+          '--shoe-flip-duration': shoe ? `${flipMs}ms` : undefined,
         } as CSSProperties
       }
       aria-label={faceUp ? `${rank} of ${suit?.[1]}` : 'Face-down card'}
