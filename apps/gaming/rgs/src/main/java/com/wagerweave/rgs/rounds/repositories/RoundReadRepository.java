@@ -27,16 +27,26 @@ import wheel.v1.Wheel;
 @ConditionalOnProperty(name = "rgs.mode", havingValue = "sandbox")
 public class RoundReadRepository {
 
-    private static final String SELECT_ROUND = """
-            SELECT r.id, r.operator_id, r.player_id, p.external_reference, r.offer_id, o.key AS offer_key, r.offer_revision, v.game_key,
-                   v.skin_key, v.skin_version, r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor,
-                   v.currency, r.status, r.created_at, r.completed_at, v.math_fingerprint, r.balance_after_minor,
-                   r.plinko_options, r.mine_count, r.mines_state, r.spire_risk, r.cards_state, r.blackjack_wagers
+    private static final String SUMMARY_COLUMNS = """
+            r.id, o.key AS offer_key, r.offer_revision, v.game_key, v.skin_key, v.skin_version,
+            r.mode, r.base_bet_minor, r.wager_minor, r.payout_minor, v.currency, r.status,
+            r.created_at, r.completed_at, v.math_fingerprint, r.plinko_options, r.mine_count,
+            r.spire_risk, r.blackjack_wagers
+            """;
+
+    private static final String FROM_ROUNDS = """
             FROM rgs.rounds r
             JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
             JOIN rgs.offers o ON o.id = r.offer_id
             JOIN rgs.offer_revisions v ON v.offer_id = r.offer_id AND v.revision = r.offer_revision
             """;
+
+    private static final String SELECT_SUMMARY = "SELECT " + SUMMARY_COLUMNS + FROM_ROUNDS;
+
+    private static final String SELECT_ROUND = """
+            SELECT r.operator_id, r.player_id, p.external_reference, r.offer_id,
+                   r.balance_after_minor, r.mines_state, r.cards_state,
+            """ + SUMMARY_COLUMNS + FROM_ROUNDS;
 
     private static final String HISTORY_SCOPE = """
             WHERE r.operator_id = :operator AND r.player_id = COALESCE(CAST(:player AS uuid), r.player_id)
@@ -55,18 +65,17 @@ public class RoundReadRepository {
     }
 
     public RoundSummary pending(PlayerIdentity identity) {
-        return db.sql(SELECT_ROUND + " WHERE r.operator_id = ? AND r.player_id = ? AND r.status = 'pending'")
+        return db.sql(SELECT_SUMMARY + " WHERE r.operator_id = ? AND r.player_id = ? AND r.status = 'pending'")
             .params(identity.operator(), identity.player())
-            .query(RoundReadRepository::row)
+            .query(RoundReadRepository::summary)
             .optional()
-            .map(StoredRound::summary)
             .orElse(null);
     }
 
     public List<RoundSummary> list(UUID operator, UUID player, String reference, String game, UUID cursor, int limit) {
         OffsetDateTime created = null;
         if (cursor != null) {
-            created = db.sql(SELECT_ROUND + HISTORY_SCOPE + " AND r.id = :cursor")
+            created = db.sql("SELECT r.created_at " + FROM_ROUNDS + HISTORY_SCOPE + " AND r.id = :cursor")
                 .param("operator", operator)
                 .param("player", player)
                 .param("reference", reference)
@@ -76,7 +85,7 @@ public class RoundReadRepository {
                 .optional()
                 .orElseThrow(() -> Status.NOT_FOUND.withDescription("history cursor not found").asRuntimeException());
         }
-        return db.sql(SELECT_ROUND + HISTORY_SCOPE + """
+        return db.sql(SELECT_SUMMARY + HISTORY_SCOPE + """
                 AND (CAST(:created AS timestamptz) IS NULL OR (r.created_at, r.id) < (:created, :cursor))
                 ORDER BY r.created_at DESC, r.id DESC LIMIT :limit
                 """)
@@ -87,7 +96,7 @@ public class RoundReadRepository {
             .param("created", created)
             .param("cursor", cursor)
             .param("limit", limit)
-            .query((rs, n) -> row(rs, n).summary())
+            .query(RoundReadRepository::summary)
             .list();
     }
 
@@ -145,8 +154,7 @@ public class RoundReadRepository {
         return response.build();
     }
 
-    private static StoredRound row(ResultSet rs, int row) throws SQLException {
-        UUID id = rs.getObject("id", UUID.class);
+    private static RoundSummary summary(ResultSet rs, int row) throws SQLException {
         RoundStatus status = switch (rs.getString("status")) {
             case "pending" -> RoundStatus.ROUND_STATUS_PENDING;
             case "settled" -> RoundStatus.ROUND_STATUS_SETTLED;
@@ -155,7 +163,7 @@ public class RoundReadRepository {
             default -> throw new SQLException("Unknown round status");
         };
         RoundSummary.Builder summary = RoundSummary.newBuilder()
-            .setId(id.toString())
+            .setId(rs.getObject("id", UUID.class).toString())
             .setGame(rs.getString("game_key"))
             .setOfferKey(rs.getString("offer_key"))
             .setOfferRevision(rs.getInt("offer_revision"))
@@ -195,6 +203,15 @@ public class RoundReadRepository {
                 throw new SQLException("Invalid stored Blackjack wagers", error);
             }
         }
+        OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
+        if (completed != null) {
+            summary.setCompletedAt(ProtoTime.from(completed));
+        }
+        return summary.build();
+    }
+
+    private static StoredRound row(ResultSet rs, int row) throws SQLException {
+        RoundSummary summary = summary(rs, row);
         State mines = null;
         byte[] state = rs.getBytes("mines_state");
         if (state != null) {
@@ -215,13 +232,10 @@ public class RoundReadRepository {
                 throw new SQLException("Invalid stored card state", error);
             }
         }
-        OffsetDateTime completed = rs.getObject("completed_at", OffsetDateTime.class);
-        if (completed != null) {
-            summary.setCompletedAt(ProtoTime.from(completed));
-        }
-        return new StoredRound(id, rs.getObject("operator_id", UUID.class), rs.getObject("player_id", UUID.class),
-                rs.getObject("offer_id", UUID.class), rs.getString("external_reference"), summary.build(),
-                rs.getObject("balance_after_minor", Long.class), mines, cards);
+        return new StoredRound(rs.getObject("id", UUID.class), rs.getObject("operator_id", UUID.class),
+                rs.getObject("player_id", UUID.class), rs.getObject("offer_id", UUID.class),
+                rs.getString("external_reference"), summary, rs.getObject("balance_after_minor", Long.class), mines,
+                cards);
     }
 
 }
