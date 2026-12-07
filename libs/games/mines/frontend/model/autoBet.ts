@@ -1,7 +1,6 @@
 import {
   defaultAutoBetFields,
   readAutoBetSettings,
-  settleAutoBet,
   type AutoBetFields,
   type AutoBetRun,
 } from '@wagerweave/client-common/reveal/model/autoBet';
@@ -59,4 +58,3 @@ export function nextMinesTile(
   );
   return unopened[Math.floor(random() * unopened.length)];
 }
-export const settleMinesAuto = settleAutoBet<MinesAutoRun>;
