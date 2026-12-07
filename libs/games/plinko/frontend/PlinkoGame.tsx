@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { GameLoadingScreen } from '@wagerweave/client-common/loading';
 import type { SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { PlinkoBoard } from './components/PlinkoBoard';
 import { PlinkoControls } from './components/PlinkoControls';
@@ -33,8 +34,17 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
   const [speedNotice, setSpeedNotice] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { board, playable, outcome, landed, onBallsLand, onLand, demoHistory, controls } =
-    usePlinkoRounds({ sandbox, dialogOpen, unlock, play });
+  const {
+    board,
+    playable,
+    startupError,
+    outcome,
+    landed,
+    onBallsLand,
+    onLand,
+    demoHistory,
+    controls,
+  } = usePlinkoRounds({ sandbox, dialogOpen, unlock, play });
 
   useEffect(() => {
     document.title = 'Plinko | Wagerweave';
@@ -50,6 +60,10 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
     const next = (speed + 1) % speeds.length;
     setSpeed(next);
     setSpeedNotice(speeds[next].label);
+  }
+
+  if (!board || !playable) {
+    return <GameLoadingScreen error={startupError} onRetry={() => window.location.reload()} />;
   }
 
   return (
@@ -78,18 +92,14 @@ export function PlinkoGame({ sandbox }: { sandbox: SandboxAccount | null }) {
             <span key={index} className="plinko-bubble" />
           ))}
         </div>
-        {board && playable ? (
-          <PlinkoBoard
-            board={outcome?.board ?? board}
-            outcome={outcome}
-            landed={landed}
-            speed={speeds[speed].rate}
-            onBallsLand={onBallsLand}
-            onLand={onLand}
-          />
-        ) : (
-          <p role="status">{board ? 'Invalid Plinko board.' : 'Loading Plinko…'}</p>
-        )}
+        <PlinkoBoard
+          board={outcome?.board ?? board}
+          outcome={outcome}
+          landed={landed}
+          speed={speeds[speed].rate}
+          onBallsLand={onBallsLand}
+          onLand={onLand}
+        />
         <div className="plinko-speed-notice" role="status">
           {speedNotice && (
             <span>

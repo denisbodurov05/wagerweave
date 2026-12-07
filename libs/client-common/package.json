@@ -10,6 +10,8 @@
     "./skin": "./skin/types.ts",
     "./skin/loader": "./skin/loader.ts",
     "./assets": "./assets.ts",
+    "./loading": "./loading/GameLoadingScreen.tsx",
+    "./loading/startup": "./loading/GameStartup.tsx",
     "./audio": "./audio.ts",
     "./i18n": "./i18n.ts",
     "./rpc": "./rpc.ts",

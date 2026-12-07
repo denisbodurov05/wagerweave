@@ -50,14 +50,6 @@
 .ww-win-amount > * {
   grid-area: 1 / 1;
 }
-.ww-loading,
-.ww-load-error {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
 .ww-free-spins-counter {
   position: absolute;
   transform: translateX(-50%);

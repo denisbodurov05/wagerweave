@@ -1,11 +1,14 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { GameLoadingScreen } from '@wagerweave/client-common/loading';
 import { openSandbox, type SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { gameForLaunch } from './gameForLaunch';
 import './style.css';
 
 const query = new URLSearchParams(window.location.search);
-if (query.get('demo') === '1' && window.parent !== window) {
+const embeddedDemo = query.get('demo') === '1' && window.parent !== window;
+const operatorLaunch = new URLSearchParams(window.location.hash.slice(1)).has('launch');
+if (embeddedDemo) {
   document.addEventListener('keydown', (event) => {
     if (
       event.key === 'Escape' &&
@@ -17,13 +20,27 @@ if (query.get('demo') === '1' && window.parent !== window) {
   });
 }
 const skinName = query.get('skin') ?? 'tropical-treats';
-const root = createRoot(document.getElementById('root')!);
+const root = createRoot(document.getElementById('root')!, {
+  onUncaughtError: showStartupError,
+});
 
-root.render(
-  <main className="client-startup">
-    <p role="status">Loading game…</p>
-  </main>,
-);
+function ClientFrame({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    if (embeddedDemo) window.parent.postMessage('wagerweave:demo-mounted', '*');
+  }, []);
+  return children;
+}
+
+function render(content: ReactNode) {
+  root.render(<ClientFrame>{content}</ClientFrame>);
+}
+
+function showStartupError(error: unknown) {
+  const message = error instanceof Error ? error.message : 'The game could not start.';
+  render(<GameLoadingScreen error={message} onRetry={() => window.location.reload()} />);
+}
+
+render(<GameLoadingScreen />);
 
 async function loadGame(sandbox: SandboxAccount | null) {
   const game = gameForLaunch(query.get('game'), sandbox?.session.offer.game);
@@ -61,15 +78,18 @@ async function loadGame(sandbox: SandboxAccount | null) {
   }
 }
 
-void openSandbox()
-  .then(loadGame)
-  .then((game) => root.render(<StrictMode>{game}</StrictMode>))
-  .catch((error: unknown) =>
-    root.render(
-      <main className="client-startup">
-        <p role="alert">
-          {error instanceof Error ? error.message : 'Could not open the game session.'}
-        </p>
-      </main>,
-    ),
-  );
+void openSandbox().then(
+  (sandbox) =>
+    loadGame(sandbox)
+      .then((game) => render(<StrictMode>{game}</StrictMode>))
+      .catch(showStartupError),
+  (error: unknown) => {
+    if (operatorLaunch) {
+      render(
+        <GameLoadingScreen error="The game session could not be opened. Open a new launch link from your operator." />,
+      );
+    } else {
+      showStartupError(error);
+    }
+  },
+);

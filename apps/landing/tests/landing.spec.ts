@@ -14,7 +14,9 @@ test.beforeEach(async ({ page }) => {
     (route) =>
       route.fulfill({
         contentType: 'text/html',
-        body: '<html><body style="background:#111914;color:white">Demo client connected</body></html>',
+        body: `<html><body style="background:#111914;color:white">Demo client connected<script>
+          parent.postMessage('wagerweave:demo-mounted', '*');
+        </script></body></html>`,
       }),
   );
 });
@@ -151,6 +153,33 @@ for (const [id, name] of [
   });
 }
 
+test('the branded player recovers when the demo document never starts', async ({ page }) => {
+  let attempts = 0;
+  await page.route(
+    (url) => url.searchParams.get('game') === 'mines',
+    (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body:
+          ++attempts === 1
+            ? 'Game service unavailable'
+            : "<button>Bet</button><script>parent.postMessage('wagerweave:demo-mounted', '*');</script>",
+      }),
+  );
+  await page.clock.install();
+  await page.goto('/games/mines');
+  await page.getByRole('button', { name: 'Play demo', exact: true }).click();
+  const stage = page.locator('.player-stage');
+  await expect(stage.getByRole('img', { name: 'Wagerweave' })).toBeVisible();
+  await expect(stage.getByRole('status')).toHaveText('Loading game…');
+  await page.evaluate(() => window.postMessage('wagerweave:demo-mounted', window.location.origin));
+  await page.clock.fastForward(20_001);
+  await expect(stage.getByRole('alert')).toHaveText('The demo could not open.');
+  await stage.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.frameLocator('iframe').getByRole('button', { name: 'Bet' })).toBeEnabled();
+  await expect(stage.getByRole('img', { name: 'Wagerweave' })).toHaveCount(0);
+});
+
 test('season selection reloads the demo and fullscreen retains exit controls', async ({ page }) => {
   await page.goto('/games/tumble');
   await page.getByRole('button', { name: 'Frosted Feast' }).click();
@@ -188,6 +217,7 @@ test('fullscreen fallback keeps focus in the player and accepts Escape from the 
       route.fulfill({
         contentType: 'text/html',
         body: `<button>Bet</button><script>
+          parent.postMessage('wagerweave:demo-mounted', '*');
           document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') parent.postMessage('wagerweave:demo-escape', '*');
           });
