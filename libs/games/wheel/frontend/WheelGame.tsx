@@ -132,13 +132,17 @@ export function WheelGame({ sandbox }: { sandbox: SandboxAccount | null }) {
     try {
       if (sandbox) {
         if (!pending && stake === undefined) return;
-        const round = pending
+        const { round, balanceMinor } = pending
           ? await sandbox.resume()
-          : await sandbox.spin({ mode: GameMode.NORMAL, bet: dollars(stake!) });
+          : {
+              round: await sandbox.spin({ mode: GameMode.NORMAL, bet: dollars(stake!) }),
+              balanceMinor: undefined,
+            };
+        const latestBalance = balanceMinor ?? round.balanceAfterMinor;
         const status = round.summary?.status;
         const outcome = round.wheelPlayback;
         if (status !== RoundStatus.SETTLED) {
-          if (round.balanceAfterMinor !== undefined) setBalance(round.balanceAfterMinor);
+          if (latestBalance !== undefined) setBalance(latestBalance);
           setMessage(
             status === RoundStatus.PENDING
               ? 'Your spin is pending. Check its status to continue.'
@@ -157,7 +161,7 @@ export function WheelGame({ sandbox }: { sandbox: SandboxAccount | null }) {
         ) {
           throw new Error('Could not verify the settled spin.');
         }
-        animate(outcome, round.balanceAfterMinor);
+        animate(outcome, latestBalance);
       } else if (stake !== undefined) {
         const { outcome } = await createClient(WheelService, gameTransport()).spin(
           { betMinor: stake, mathFingerprint: paytable.mathFingerprint },
