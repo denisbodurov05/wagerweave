@@ -47,6 +47,7 @@ export function usePlinkoRounds({
   const [demoHistory, setDemoHistory] = useState<DemoRound[]>([]);
   const [landed, setLanded] = useState<Record<number, number>>({});
   const [error, setError] = useState<string>();
+  const [loadError, setLoadError] = useState<string>();
 
   const minBet = sandbox ? Math.min(...sandbox.bets) : 1;
   const maxBet = sandbox ? Math.max(...sandbox.bets) : 10;
@@ -82,7 +83,7 @@ export function usePlinkoRounds({
       .getBoard({}, { signal: abort.signal, timeoutMs: 5000 })
       .then(setRelease)
       .catch(() => {
-        if (!abort.signal.aborted) setError('Plinko is unavailable. Try again shortly.');
+        if (!abort.signal.aborted) setLoadError('Plinko is unavailable. Try again shortly.');
       });
     return () => abort.abort();
   }, [sandbox]);
@@ -273,6 +274,8 @@ export function usePlinkoRounds({
   return {
     board,
     playable,
+    startupError:
+      loadError ?? (release || sandbox ? 'The Plinko board is unavailable.' : undefined),
     outcome: flight?.outcome,
     landed,
     onBallsLand,

@@ -749,8 +749,7 @@ em {
   position: relative;
   aspect-ratio: 16 / 9;
 }
-.player-cover,
-.player-loading {
+.player-cover {
   position: absolute;
   inset: 0;
   display: flex;
@@ -779,22 +778,8 @@ em {
   border: 0;
 }
 .player-loading {
-  background: #17151d;
-  font-size: 14px;
-  pointer-events: none;
-}
-.loading-orbit {
-  width: 24px;
-  height: 24px;
-  border: 2px solid #fff4;
-  border-top-color: var(--orange);
-  border-radius: 50%;
-  animation: loading 800ms linear infinite;
-}
-@keyframes loading {
-  to {
-    transform: rotate(360deg);
-  }
+  position: absolute;
+  inset: 0;
 }
 .game-player.is-expanded,
 .game-player:fullscreen {
@@ -1086,9 +1071,6 @@ em {
   .button,
   .game-card-art .game-art {
     transition: none;
-  }
-  .loading-orbit {
-    animation: none;
   }
 }
 .card-banner-title {

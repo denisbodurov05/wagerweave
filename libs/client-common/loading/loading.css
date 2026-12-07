@@ -1,0 +1,65 @@
+.game-loading {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  padding: clamp(8px, 2vmin, 20px);
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 43%, #2c233c, #16131d 70%, #111019);
+  color: #f6f1fa;
+  font:
+    600 0.9375rem / 1.4 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.game-loading-content {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 24rem;
+}
+
+.game-loading-logo {
+  width: clamp(44px, 22cqb, 100px);
+  aspect-ratio: 1;
+  background: url('../../../apps/landing/public/brand/wagerweave-round.png') center / contain
+    no-repeat;
+}
+
+.game-loading p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.game-loading button {
+  min-height: 44px;
+  padding: 6px 20px;
+  border: 1px solid #ffc883;
+  border-radius: 8px;
+  background: #f5b879;
+  color: #241923;
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-loading button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.game-startup-content {
+  display: contents;
+}
+
+.game-startup-content[inert] {
+  visibility: hidden;
+}
+
+.game-startup-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+}

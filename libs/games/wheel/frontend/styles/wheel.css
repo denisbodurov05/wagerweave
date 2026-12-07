@@ -114,27 +114,6 @@
   opacity: 1;
 }
 
-.wheel-placeholder {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.7rem;
-  width: min(100%, var(--wheel-size));
-  aspect-ratio: 1;
-  border: 1px dashed #bb98f584;
-  border-radius: 50%;
-  color: var(--wheel-muted);
-}
-
-.wheel-placeholder button {
-  appearance: none;
-  padding: 0.45rem 1rem;
-  border: 1px solid var(--wheel-border);
-  border-radius: 0.6rem;
-  background: #372450;
-  color: var(--wheel-ink);
-}
-
 .wheel-controls {
   grid-area: controls;
   min-width: 0;

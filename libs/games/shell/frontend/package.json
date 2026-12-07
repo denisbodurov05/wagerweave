@@ -7,6 +7,7 @@
     ".": "./ShellGame.tsx"
   },
   "dependencies": {
+    "@wagerweave/client-common": "*",
     "three": "0.187.0"
   },
   "devDependencies": {

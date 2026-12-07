@@ -29,6 +29,11 @@
     },
     "build": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/apps/landing/public/brand/wagerweave-round.png"
+      ],
       "outputs": ["{workspaceRoot}/dist/apps/client"],
       "options": {
         "command": "vite build --config apps/gaming/client/vite.config.ts",

@@ -38,26 +38,3 @@ body,
 body {
   background: #071e1c;
 }
-.client-startup {
-  display: grid;
-  min-height: 100%;
-  place-items: center;
-  padding: 1.25rem;
-  color: #f3fbf9;
-  font:
-    600 1rem/1.5 system-ui,
-    sans-serif;
-  text-align: center;
-}
-.client-startup [role='alert'] {
-  max-width: 40ch;
-  color: #ffcece;
-}
-button,
-input,
-select {
-  font: inherit;
-}
-button {
-  -webkit-tap-highlight-color: transparent;
-}
