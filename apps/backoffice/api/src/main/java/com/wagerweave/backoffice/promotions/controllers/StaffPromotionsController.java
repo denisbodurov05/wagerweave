@@ -39,9 +39,9 @@ class StaffPromotionsController {
 
     @GetMapping
     Page promotions(@PathVariable UUID operator, @RequestParam(defaultValue = "") String game,
-            @RequestParam(required = false) UUID before) {
-        return rgs.read(PROMOTIONS + "?game={game}&before={before}", Page.class, operator, game,
-                before == null ? "" : before);
+            @RequestParam(defaultValue = "") String playerReference, @RequestParam(required = false) UUID before) {
+        return rgs.read(PROMOTIONS + "?game={game}&playerReference={playerReference}&before={before}", Page.class,
+                operator, game, playerReference, before == null ? "" : before);
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

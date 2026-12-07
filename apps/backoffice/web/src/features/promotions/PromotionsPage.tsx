@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Empty, Failure, Loading } from '../../components/Feedback';
 import { GameFilter } from '../../components/GameFilter';
 import { OperatorScope } from '../../components/OperatorScope';
@@ -26,19 +26,40 @@ export function PromotionsPage({
   playerReference: string;
 }) {
   const [filter, setFilter] = useState(playableGame(game)?.id ?? '');
+  const [player, setPlayer] = useState(playerReference);
+
+  function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPlayer(String(new FormData(event.currentTarget).get('playerReference')).trim());
+  }
+
   return (
     <>
       <PageHeading title="Promotions" />
       <OperatorScope
         initialOperator={operator}
-        filters={<GameFilter value={filter} onValueChange={setFilter} />}
+        submit={{ label: 'Apply filters', onSubmit: apply }}
+        filters={
+          <>
+            <GameFilter value={filter} onValueChange={setFilter} />
+            <label>
+              Player reference
+              <input
+                name="playerReference"
+                placeholder="Exact player reference"
+                maxLength={128}
+                defaultValue={playerReference}
+              />
+            </label>
+          </>
+        }
       >
         {(selected) => (
           <PromotionWorkspace
-            key={`${selected.id}:${filter}`}
+            key={`${selected.id}:${filter}:${player}`}
             operator={selected}
             game={filter}
-            player={playerReference}
+            player={player}
           />
         )}
       </OperatorScope>
@@ -73,14 +94,22 @@ function PromotionWorkspace({
           )}
         </section>
       )}
-      <GrantHistory key={version} operator={operator.id} game={game} />
+      <GrantHistory key={version} operator={operator.id} game={game} player={player} />
     </>
   );
 }
 
-function GrantHistory({ operator, game }: { operator: string; game: string }) {
+function GrantHistory({
+  operator,
+  game,
+  player,
+}: {
+  operator: string;
+  game: string;
+  player: string;
+}) {
   const cursor = useCursor();
-  const result = useResource(grantListPath(operator, game, cursor.cursor), readGrants);
+  const result = useResource(grantListPath(operator, game, player, cursor.cursor), readGrants);
   const next = result.data?.nextBefore;
 
   return (
