@@ -245,9 +245,6 @@ export interface SymbolDef {
 }
 
 export type SymbolCategory = 'standard' | 'scatter' | 'multiplier';
-export function isMultiplier(cat: SymbolCategory) {
-  return cat === 'multiplier';
-}
 export function isScatter(cat: SymbolCategory) {
   return cat === 'scatter';
 }

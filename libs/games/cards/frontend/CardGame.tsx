@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleHelp, Hand, Plus, Wallet, X } from 'lucide-react';
 import type { BlackjackSeatWager, SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { GameMode } from '@wagerweave/contracts';
@@ -62,6 +62,10 @@ function sandboxUpdate(round: Round, game: Game, balance = round.balanceAfterMin
 export function CardGame({ game, sandbox }: { game: Game; sandbox: SandboxAccount | null }) {
   const blackjack = game === 'blackjack';
   const title = blackjack ? 'Blackjack' : 'HiLo';
+  useEffect(() => {
+    document.title = `${title} | Wagerweave ${sandbox ? 'Sandbox' : 'Demo'}`;
+  }, [sandbox, title]);
+
   const [demo] = useState(() => (sandbox ? null : demoCards(game)));
   const stakes = useMemo(
     () => (sandbox ? sandbox.bets.map((bet) => Math.round(bet * 100)) : demoStakes),

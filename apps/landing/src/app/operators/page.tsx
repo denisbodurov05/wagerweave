@@ -21,8 +21,8 @@ export default function OperatorsPage() {
             <em>character.</em>
           </h1>
           <p>
-            Give your collection a fresh perspective. Meet four distinctive games from a studio that
-            cares about the small things.
+            Explore our public demos and talk with us about the games available for operator
+            launches.
           </p>
           <a className="button button-primary" href="#contact">
             Start a conversation <ArrowUpRight size={18} />
