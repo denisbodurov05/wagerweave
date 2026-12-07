@@ -1,6 +1,6 @@
 # K3s deployment
 
-The chart runs the virtual-credit sandbox and public demos on K3s. It installs PostgreSQL on a persistent volume, runs the database migrations before starting the RGS, and deploys the six engines, landing site, game client, and Backoffice. A NetworkPolicy restricts inbound connections to the internal services to pods in this release.
+The chart runs the virtual-credit sandbox and public demos on K3s. It installs PostgreSQL on a persistent volume, runs the database migrations before starting the RGS, and deploys the seven engines, landing site, game client, and Backoffice. A NetworkPolicy restricts inbound connections to the internal services to pods in this release.
 
 Use the DevOps repo's `bootstrap.sh --web` for Traefik and ServiceLB. Point the published hostnames at the server and allow TCP 80 and 443. Run the deployment commands with Helm, kubectl, and a kubeconfig that can reach the cluster through SSH or from the server. [K3s ingress documentation](https://docs.k3s.io/networking/networking-services)
 
@@ -28,7 +28,7 @@ Create the namespace on the target cluster and apply [the deployment account and
 
 The build publishes to `ghcr.io/<owner>/<repo>` by default. To use a different GHCR prefix, set `IMAGE_PREFIX` in both the repository variables for builds and the GitHub environment variables for releases. The workflow can use a pre-provisioned pull Secret in place of `GHCR_READ_TOKEN`.
 
-The first full release provisions the application Secret from the password and token secrets below. Set `BACKOFFICE_USERNAME` and `BACKOFFICE_PERMISSIONS` as environment variables. Later releases reuse that Secret. The development workflow defaults to private Backoffice access. Set `INGRESS_BACKOFFICE_ENABLED=true` and configure TLS when publishing the Backoffice hostname.
+The first full release provisions the application Secret from the password and token secrets below. Set `BACKOFFICE_USERNAME` and `BACKOFFICE_PERMISSIONS` as environment variables. Later releases reuse that Secret. On the first full release with Star Wheel, the workflow adds `WHEEL_ENGINE_TOKEN` to an existing application Secret if the key is missing. The development workflow defaults to private Backoffice access. Set `INGRESS_BACKOFFICE_ENABLED=true` and configure TLS when publishing the Backoffice hostname.
 
 ## Set the environment
 
@@ -71,6 +71,7 @@ MINES_ENGINE_TOKEN=
 SPIRE_ENGINE_TOKEN=
 BLACKJACK_ENGINE_TOKEN=
 HILO_ENGINE_TOKEN=
+WHEEL_ENGINE_TOKEN=
 BACKOFFICE_RGS_TOKEN=
 BACKOFFICE_USERNAME=
 BACKOFFICE_PASSWORD_HASH=
