@@ -5,8 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./CardGame.tsx",
-    "./playing-card": "./PlayingCard.tsx",
-    "./table-surface.css": "./table-surface.css"
+    "./playing-card": "./card/PlayingCard.tsx",
+    "./table-surface.css": "./card/table-surface.css"
   },
   "dependencies": {
     "@wagerweave/client-common": "*",
