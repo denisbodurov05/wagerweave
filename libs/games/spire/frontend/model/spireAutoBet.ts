@@ -2,7 +2,6 @@ import type { SpireRisk } from '@wagerweave/contracts/mines';
 import {
   defaultAutoBetFields,
   readAutoBetSettings,
-  settleAutoBet,
   type AutoBetFields,
   type AutoBetRun,
 } from '@wagerweave/client-common/reveal/model/autoBet';
@@ -37,4 +36,3 @@ export function readSpireAutoSettings(fields: SpireAutoFields, columns = 3) {
     return;
   return { ...limits, floor, path: fields.customPath ? fields.path.slice(0, floor) : undefined };
 }
-export const settleSpireAuto = settleAutoBet<SpireAutoRun>;

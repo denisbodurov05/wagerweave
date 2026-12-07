@@ -40,21 +40,17 @@ export function TransactionsPage({
       <PageHeading title="Transactions" />
       <OperatorScope
         initialOperator={operator}
+        submit={{ label: 'Apply filter', onSubmit: apply }}
         filters={
-          <form className="filters" onSubmit={apply}>
-            <label>
-              Player reference
-              <input
-                name="player"
-                placeholder="Exact player reference"
-                maxLength={128}
-                defaultValue={playerReference}
-              />
-            </label>
-            <button type="submit" className="button secondary">
-              Apply filter
-            </button>
-          </form>
+          <label>
+            Player reference
+            <input
+              name="player"
+              placeholder="Exact player reference"
+              maxLength={128}
+              defaultValue={playerReference}
+            />
+          </label>
         }
       >
         {(selected) => (
