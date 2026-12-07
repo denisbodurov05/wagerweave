@@ -48,10 +48,10 @@ class PolicyOperationsController {
 
     @GetMapping("/promotions")
     PromotionGrants.Page promotions(@PathVariable UUID operator, @RequestParam(defaultValue = "") String game,
-            @RequestParam(required = false) UUID before) {
+            @RequestParam(defaultValue = "") String playerReference, @RequestParam(required = false) UUID before) {
         operators.requireOperator(operator);
         OperationsController.requireGameFilter(game);
-        return promotions.list(operator, game, before);
+        return promotions.list(operator, game, playerReference, before);
     }
 
     @PostMapping("/promotions")

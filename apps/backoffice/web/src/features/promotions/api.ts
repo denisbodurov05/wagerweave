@@ -23,8 +23,13 @@ interface GrantPage {
 const promotionsPath = (operator: string) =>
   `/operators/${encodeURIComponent(operator)}/promotions`;
 
-export function grantListPath(operator: string, game: string, before?: string) {
-  const query = new URLSearchParams({ game });
+export function grantListPath(
+  operator: string,
+  game: string,
+  playerReference: string,
+  before?: string,
+) {
+  const query = new URLSearchParams({ game, playerReference });
   if (before) query.set('before', before);
   return `${promotionsPath(operator)}?${query}`;
 }

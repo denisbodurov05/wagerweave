@@ -41,15 +41,20 @@ class CreditPromotionService implements PromotionGrants {
     }
 
     @Override
-    public Page list(UUID operator, String game, UUID before) {
+    public Page list(UUID operator, String game, String playerReference, UUID before) {
         List<Grant> grants = db.sql(GRANTS + """
                 AND (:game = '' OR g.game_key = :game)
+                AND (:playerReference = '' OR p.external_reference = :playerReference)
                 AND (CAST(:before AS uuid) IS NULL OR (g.created_at, g.id) < (
-                    SELECT created_at, id FROM rgs.promotion_grants WHERE operator_id = :operator AND id = :before))
+                    SELECT anchor.created_at, anchor.id FROM rgs.promotion_grants anchor
+                    WHERE anchor.operator_id = :operator AND anchor.id = :before
+                      AND (:game = '' OR anchor.game_key = :game)
+                      AND (:playerReference = '' OR anchor.player_id = p.id)))
                 ORDER BY g.created_at DESC, g.id DESC LIMIT :limit
                 """)
             .param("operator", operator)
             .param("game", game)
+            .param("playerReference", playerReference)
             .param("before", before)
             .param("limit", PAGE_SIZE + 1)
             .query(Grant.class)

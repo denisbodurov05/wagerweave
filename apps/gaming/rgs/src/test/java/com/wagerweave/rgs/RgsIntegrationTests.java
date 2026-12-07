@@ -1269,6 +1269,8 @@ class RgsIntegrationTests {
                 var journal = staffRequest(http, operator + "/transactions?playerReference=ops-test-player");
                 assertEquals(200, journal.statusCode(), journal.body());
                 assertTrue(journal.body().contains("\"kind\":\"promotion\""));
+                launch(rgs, credential, "ops-test-player+history");
+                assertScopedPromotionHistory(http, mapper, operator + "/promotions", csrf);
 
                 var cap = staffJson(http, "PUT", operator + "/limits", """
                         {"game":"tumble","playerReference":"","maxWagerMinor":200,"blocked":false,"enabled":true,
@@ -1313,6 +1315,35 @@ class RgsIntegrationTests {
                 assertFalse(audit.contains(credential));
             }
         }
+    }
+
+    private static void assertScopedPromotionHistory(HttpClient http, JsonMapper mapper, String url, String csrf)
+            throws Exception {
+        String player = "ops-test-player+history";
+        for (int i = 0; i < 26; i++) {
+            String grant = """
+                    {"id":"%s","label":"History credit","game":"tumble","playerReference":"%s","amountMinor":1}
+                    """.formatted(UUID.randomUUID(), player);
+            var credited = staffJson(http, "POST", url, grant, csrf);
+            assertEquals(200, credited.statusCode(), credited.body());
+        }
+        String exact = url + "?game=tumble&playerReference=ops-test-player%2Bhistory";
+        var firstResponse = staffRequest(http, exact);
+        assertEquals(200, firstResponse.statusCode(), firstResponse.body());
+        var first = mapper.readTree(firstResponse.body());
+        assertEquals(25, first.get("grants").size());
+        first.get("grants").forEach(grant -> assertEquals(player, grant.get("playerReference").asString()));
+        String cursor = first.get("nextBefore").asString();
+        var next = mapper.readTree(staffRequest(http, exact + "&before=" + cursor).body());
+        assertEquals(1, next.get("grants").size());
+        assertEquals(player, next.get("grants").get(0).get("playerReference").asString());
+
+        String other = url + "?game=tumble&playerReference=ops-test-player";
+        var otherPage = mapper.readTree(staffRequest(http, other).body());
+        assertEquals(1, otherPage.get("grants").size());
+        assertEquals(0, mapper.readTree(staffRequest(http, other + "&before=" + cursor).body()).get("grants").size());
+        var unfiltered = mapper.readTree(staffRequest(http, url + "?game=tumble&before=" + cursor).body());
+        assertEquals(2, unfiltered.get("grants").size());
     }
 
     private static HttpResponse<String> staffJson(HttpClient http, String method, String url, String json, String csrf)

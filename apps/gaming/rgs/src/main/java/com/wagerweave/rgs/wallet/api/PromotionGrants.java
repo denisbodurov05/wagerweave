@@ -16,7 +16,7 @@ public interface PromotionGrants {
     record Page(List<Grant> grants, UUID nextBefore) {
     }
 
-    Page list(UUID operator, String game, UUID before);
+    Page list(UUID operator, String game, String playerReference, UUID before);
 
     Grant credit(UUID operator, Credit credit, String staff);
 
