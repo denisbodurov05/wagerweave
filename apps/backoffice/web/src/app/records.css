@@ -185,15 +185,10 @@ td pre {
   background: #fce8e8;
 }
 
-.lookup,
-.filters {
+.lookup {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.65rem;
   align-items: end;
-}
-.lookup {
-  flex-wrap: nowrap;
   width: min(100%, 410px);
 }
 .lookup input {
@@ -206,41 +201,44 @@ td pre {
   gap: 0.8rem;
   margin-bottom: 1rem;
 }
-.scope-toolbar-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.8rem;
-  margin-bottom: 1rem;
-}
-.scope-toolbar-row .scope-toolbar {
-  flex: 1 1 30rem;
-  min-width: 0;
-  margin: 0;
-}
-.scope-toolbar-row > .button {
-  margin-inline-start: auto;
-}
 .scope-toolbar > .select-field {
   flex: 1 1 12rem;
   max-width: 16rem;
 }
-.scope-toolbar .filters {
-  margin: 0;
+.scope-page-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.8rem;
 }
-.scope-toolbar > .round-filters {
-  flex: 1 1 31rem;
+.filter-card {
+  margin-bottom: 1rem;
+  padding: clamp(0.75rem, 2vw, 1.15rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.filter-form,
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.8rem;
+}
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 0.8rem;
   min-width: 0;
+}
+.filter-form .filter-fields {
+  flex: 1 1 32rem;
+}
+.filter-actions {
+  margin-inline-start: auto;
 }
 .table-frame .row-actions {
   gap: 0.4rem;
-}
-.filters {
-  margin-bottom: 1rem;
-}
-.filters > :is(label, .select-field) {
-  flex: 1 1 11rem;
-  max-width: 260px;
 }
 .pagination {
   display: flex;
@@ -327,9 +325,6 @@ td pre {
 
 @media (max-width: 450px) {
   .scope-toolbar > .select-field {
-    max-width: none;
-  }
-  .round-filters > :is(label, .select-field) {
     max-width: none;
   }
   .metrics dt {
