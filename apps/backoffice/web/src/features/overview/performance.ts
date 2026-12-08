@@ -13,7 +13,11 @@ export type Sample = {
 export const readPerformance = read<Day[]>;
 
 export function observedRtp(wagered: bigint, paid: bigint) {
-  return wagered > 0n ? (Number(paid) / Number(wagered)) * 100 : null;
+  if (wagered <= 0n) return null;
+  const halfWager = wagered / 2n;
+  const scaledPayout = paid * 10_000n;
+  const roundedHundredths = (scaledPayout + (paid < 0n ? -halfWager : halfWager)) / wagered;
+  return Number(roundedHundredths) / 100;
 }
 
 export function sample(day: Day): Sample {
