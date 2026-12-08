@@ -20,6 +20,7 @@ export function RoundDetailPage({ id }: { id: string }) {
   if (!result.data || !round || !summary) return <Failure message="This round is unavailable." />;
 
   const { operator, detail } = result.data;
+  const transactions = new URLSearchParams({ operator: operator.id, roundId: summary.id });
   return (
     <>
       <Link className="back-link" href={`/rounds?operator=${operator.id}`}>
@@ -77,6 +78,9 @@ export function RoundDetailPage({ id }: { id: string }) {
         </div>
       </dl>
       <RoundReplay key={id} round={round} />
+      <Link className="record-link" href={`/transactions?${transactions}`}>
+        View wallet transactions
+      </Link>
       <WalletEntries entries={detail.walletEntries} currency={summary.currency} />
     </>
   );

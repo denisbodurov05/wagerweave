@@ -10,6 +10,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Pag
       key={JSON.stringify(query)}
       operator={queryValue(query, 'operator')}
       playerReference={queryValue(query, 'playerReference')}
+      roundId={queryValue(query, 'roundId')}
     />
   );
 }

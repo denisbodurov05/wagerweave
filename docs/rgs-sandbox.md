@@ -143,3 +143,20 @@ PLAYWRIGHT_BASE_URL="$BROWSER_URL" PLAYWRIGHT_SANDBOX_OPERATOR_KEY="$RGS_SANDBOX
   PLAYWRIGHT_OPERATOR_SANDBOX_URL=http://127.0.0.1:5175 \
   npx playwright test tests/e2e/plinko-sandbox.spec.ts --workers=1
 ```
+
+## Rehearse the operator pilot
+
+Set `OPERATOR_PILOT_DATABASE_URL` to a dedicated disposable PostgreSQL 17 database. The pilot target builds the services, applies migrations, and starts the sandbox on loopback. Chromium must be installed before running it.
+
+```sh
+npx playwright install chromium
+npx nx run client:pilot-e2e --parallel=2
+```
+
+The browser check launches the published Plinko offer from the Operator Sandbox, drops the response to a tracked wager, and recovers it after reload. It plays the recorded round in Backoffice and uses **View wallet transactions** to check its debit and credit. The PostgreSQL RGS integration suite also verifies recovery from an incorrect credit acknowledgement after the mock wallet has applied the credit.
+
+For the [K3s development rehearsal](../infra/k3s/README.md), note the previous verified image tag before releasing the candidate. Use a synthetic player in an operator account backed by the sandbox database wallet.
+
+1. Publish a Plinko offer, issue an operator launch, and complete one Plinko wager with virtual credits.
+2. Verify the player balance and look up the same round in Backoffice. Play its replay and confirm the linked Transactions view shows one applied debit and one applied credit for the expected amounts.
+3. Record the release commit, round ID, and transaction references. If the rehearsal fails, release the previous verified tag through the same development workflow.

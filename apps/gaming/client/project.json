@@ -72,6 +72,20 @@
         "command": "playwright test",
         "cwd": "."
       }
+    },
+    "pilot-e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["rgs", "engine-tumble", "engine-plinko", "backoffice-api", "mock-operator"]
+        }
+      ],
+      "options": {
+        "command": "playwright test --config tests/operator-pilot/playwright.config.ts",
+        "cwd": "."
+      }
     }
   }
 }

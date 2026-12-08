@@ -28,10 +28,10 @@ test('uses the selected operator for scoped records as the operator changes', as
   renderScope('two');
   expect(await screen.findByRole('heading', { name: 'Records for second-operator' })).toBeTruthy();
 
-  await user.click(screen.getByRole('combobox', { name: 'Operator' }));
+  await user.click(await screen.findByRole('combobox', { name: 'Operator' }));
   await user.click(await screen.findByRole('option', { name: 'first-operator' }));
 
-  expect(screen.getByRole('heading', { name: 'Records for first-operator' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Records for first-operator' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Records for second-operator' })).toBeNull();
 });
 

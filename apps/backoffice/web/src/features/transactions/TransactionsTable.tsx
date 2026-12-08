@@ -10,9 +10,18 @@ import { useCursor } from '../../lib/useCursor';
 import { useResource } from '../../lib/useResource';
 import { readTransactions } from './api';
 
-export function TransactionsTable({ operator, player }: { operator: string; player: string }) {
+export function TransactionsTable({
+  operator,
+  player,
+  roundId,
+}: {
+  operator: string;
+  player: string;
+  roundId: string;
+}) {
   const cursor = useCursor();
   const query = new URLSearchParams({ playerReference: player, before: cursor.cursor });
+  if (roundId) query.set('roundId', roundId);
   const result = useResource(`/operators/${operator}/transactions?${query}`, readTransactions);
   const next = result.data?.cursor;
 
