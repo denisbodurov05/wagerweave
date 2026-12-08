@@ -28,3 +28,16 @@ test('distinguishes a day with no play from wagers with zero payout', () => {
   expect(loss.rtp).toBe(0);
   expect(rtpLabel(loss.rtp)).toBe('0.00%');
 });
+
+test('rounds observed RTP to two places using the original minor-unit totals', () => {
+  const tie = sample({ date: '2026-12-05', rounds: 20, wageredMinor: '20000', paidMinor: '18411' });
+  const justBelow = sample({
+    date: '2026-12-06',
+    rounds: 30,
+    wageredMinor: '100000000000000000',
+    paidMinor: '96294999999999999',
+  });
+
+  expect(rtpLabel(tie.rtp)).toBe('92.06%');
+  expect(rtpLabel(justBelow.rtp)).toBe('96.29%');
+});

@@ -31,7 +31,7 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint apps/backoffice/web/src apps/backoffice/web/*.ts",
+        "command": "eslint apps/backoffice/web/src apps/backoffice/web/e2e apps/backoffice/web/test apps/backoffice/web/*.ts",
         "cwd": "."
       }
     },
@@ -45,6 +45,20 @@
     "test": {
       "executor": "nx:run-commands",
       "options": { "command": "vitest run apps/backoffice/web", "cwd": "." }
+    },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["rgs", "engine-tumble", "engine-shell", "backoffice-api"]
+        }
+      ],
+      "options": {
+        "command": "playwright test --config apps/backoffice/web/playwright.config.ts",
+        "cwd": "."
+      }
     }
   }
 }

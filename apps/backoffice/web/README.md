@@ -63,3 +63,10 @@ npx nx build backoffice-api
 ```
 
 The RGS backoffice integration tests start the API JAR as a separate process. Build `backoffice-api` first and set `RGS_TEST_DATABASE_URL` and `RGS_TEST_ENGINE_BINARY` to a disposable database and the Tumble engine binary.
+
+Run the staff browser tests with a disposable PostgreSQL database. The test target builds the APIs and engines and starts a loopback sandbox with a dedicated staff login.
+
+```sh
+npx playwright install chromium
+BACKOFFICE_TEST_DATABASE_URL='postgres://postgres:example@127.0.0.1:5432/wagerweave_test?sslmode=disable' npx nx run backoffice:e2e
+```

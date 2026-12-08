@@ -83,3 +83,28 @@ test('returns the validation detail from a rejected write', async () => {
     message: detail,
   });
 });
+
+test('stops a write if the CSRF request fails', async () => {
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  await expect(write('/operators/one/limits', {}, 'PUT')).rejects.toMatchObject({ status: 503 });
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/backoffice/csrf', { cache: 'no-store' });
+});
+
+test('shows a missing record message when a 404 carries an unreadable problem response', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>().mockResolvedValue(
+      new Response('invalid response', {
+        status: 404,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }),
+    ),
+  );
+
+  await expect(read('/rounds/missing')).rejects.toMatchObject({
+    status: 404,
+    message: 'This record could not be found.',
+  });
+});
