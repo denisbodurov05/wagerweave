@@ -1,8 +1,12 @@
+import profile from '../../math/profile.json';
 import { slots } from './round';
 import type { BallCount, Slot } from './round';
 
-export const betAmounts = [50, 100, 200, 500, 1000, 2500] as const;
-export const payoutMultipliers = { 1: 288, 2: 144 };
+export const betAmounts: readonly number[] = profile.stakesMinor;
+export const payoutMultipliers = {
+  1: profile.hitMultipliersHundredths[0],
+  2: profile.hitMultipliersHundredths[1],
+};
 export const startingBalanceMinor = 10_000;
 const historyLimit = 20;
 const storageKey = 'wagerweave.shell.demo.v1';

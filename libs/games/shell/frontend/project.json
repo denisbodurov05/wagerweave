@@ -2,6 +2,7 @@
   "name": "shell-frontend",
   "projectType": "library",
   "tags": ["type:lib", "platform:browser"],
+  "implicitDependencies": ["shell-math"],
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

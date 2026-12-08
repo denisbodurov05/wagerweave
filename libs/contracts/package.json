@@ -9,6 +9,7 @@
     "./plinko": "./generated/ts/plinko/v1/plinko_pb.ts",
     "./mines": "./generated/ts/mines/v1/mines_pb.ts",
     "./cards": "./generated/ts/cards/v1/cards_pb.ts",
-    "./wheel": "./generated/ts/wheel/v1/wheel_pb.ts"
+    "./wheel": "./generated/ts/wheel/v1/wheel_pb.ts",
+    "./shell": "./generated/ts/shell/v1/shell_pb.ts"
   }
 }

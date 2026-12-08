@@ -1,3 +1,4 @@
+import shellProfile from '../../../libs/games/shell/math/profile.json';
 import profiles from './generated/profiles.json';
 
 export const percent = new Intl.NumberFormat('en', {
@@ -66,10 +67,10 @@ export function wheelOutcomes() {
     }));
 }
 
-export const shellCupCount = 3;
+export const shellCupCount = shellProfile.cupCount;
 export const shellModes = [
-  { balls: 1, label: '1 ball', multiplierHundredths: 288 },
-  { balls: 2, label: '2 balls', multiplierHundredths: 144 },
+  { balls: 1, label: '1 ball', multiplierHundredths: shellProfile.hitMultipliersHundredths[0] },
+  { balls: 2, label: '2 balls', multiplierHundredths: shellProfile.hitMultipliersHundredths[1] },
 ] as const;
 
 export function shellOutcomes({ balls, multiplierHundredths }: (typeof shellModes)[number]) {
