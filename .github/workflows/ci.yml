@@ -77,6 +77,8 @@ jobs:
           jq -r '.[]' <<< "$projects"
           rgs_integration="$(jq 'any(.[]; . == "rgs" or . == "backoffice-api" or . == "mock-operator" or startswith("engine-"))' <<< "$projects")"
           printf 'rgs-integration=%s\n' "$rgs_integration" >> "$GITHUB_OUTPUT"
+          backoffice_browser="$(jq 'any(.[]; . == "backoffice" or . == "backoffice-api" or . == "rgs" or . == "engine-tumble" or . == "engine-shell")' <<< "$projects")"
+          printf 'backoffice-browser=%s\n' "$backoffice_browser" >> "$GITHUB_OUTPUT"
 
       - name: Check changed file formatting
         run: npx nx format:check
@@ -127,6 +129,16 @@ jobs:
           RGS_TEST_MOCK_OPERATOR_JAR: ${{ github.workspace }}/stubs/operator/target/mock-operator.jar
           RGS_TEST_BACKOFFICE_API_JAR: ${{ github.workspace }}/apps/backoffice/api/target/backoffice-api.jar
         run: npx nx run rgs:test --output-style=static
+
+      - name: Install Chromium for Backoffice browser tests
+        if: steps.projects.outputs.backoffice-browser == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Test Backoffice in Chromium
+        if: steps.projects.outputs.backoffice-browser == 'true'
+        env:
+          BACKOFFICE_TEST_DATABASE_URL: postgres://postgres:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/wagerweave_test?sslmode=disable
+        run: npx nx run backoffice:e2e --parallel=2 --output-style=static
 
       - name: Build affected projects
         run: npx nx affected -t build --parallel=2 --output-style=static
