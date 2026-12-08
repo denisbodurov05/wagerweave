@@ -27,20 +27,30 @@ if [[ -z $("${kube[@]}" get secret "$pull_secret" --ignore-not-found --output na
     exit 1
 fi
 
-app_secret_state=$(
+app_secret_status=$(
     "${kube[@]}" get secret "$app_secret" --ignore-not-found --output json |
-        jq -r 'if (.data.WHEEL_ENGINE_TOKEN // "") != "" then "configured" else .metadata.resourceVersion // empty end'
+        jq -c '{version: .metadata.resourceVersion, missing: [
+            .data as $data | ["WHEEL_ENGINE_TOKEN", "SHELL_ENGINE_TOKEN"][] |
+            select(($data[.] // "") == "")
+        ]}'
 )
-if [[ $app_secret_state != configured && ! ${WHEEL_ENGINE_TOKEN:-} =~ ^[a-zA-Z0-9_-]{32,128}$ ]]; then
-    printf 'Set WHEEL_ENGINE_TOKEN to a URL-safe token of 32 to 128 characters in the release environment.\n' >&2
-    exit 1
+version=$(jq -r '.version // empty' <<< "$app_secret_status")
+if [[ -z $version ]]; then
+    app_secret_status='{"missing":["WHEEL_ENGINE_TOKEN","SHELL_ENGINE_TOKEN"]}'
 fi
 
-if [[ -z $app_secret_state ]]; then
+while IFS= read -r key; do
+    if [[ ! ${!key-} =~ ^[a-zA-Z0-9_-]{32,128}$ ]]; then
+        printf 'Set %s to a URL-safe token of 32 to 128 characters in the release environment.\n' "$key" >&2
+        exit 1
+    fi
+done < <(jq -r '.missing[]' <<< "$app_secret_status")
+
+if [[ -z $version ]]; then
     keys=(
         POSTGRES_PASSWORD
         TUMBLE_ENGINE_TOKEN PLINKO_ENGINE_TOKEN MINES_ENGINE_TOKEN SPIRE_ENGINE_TOKEN
-        BLACKJACK_ENGINE_TOKEN HILO_ENGINE_TOKEN WHEEL_ENGINE_TOKEN
+        BLACKJACK_ENGINE_TOKEN HILO_ENGINE_TOKEN WHEEL_ENGINE_TOKEN SHELL_ENGINE_TOKEN
         BACKOFFICE_RGS_TOKEN BACKOFFICE_USERNAME BACKOFFICE_PASSWORD_HASH BACKOFFICE_PERMISSIONS
     )
     entries=()
@@ -53,9 +63,9 @@ if [[ -z $app_secret_state ]]; then
         entries+=("$key=$value")
     done
     printf '%s\n' "${entries[@]}" | "${kube[@]}" create secret generic "$app_secret" --from-env-file=/dev/stdin
-elif [[ $app_secret_state != configured ]]; then
-    jq -n --arg version "$app_secret_state" '[
-        {op: "test", path: "/metadata/resourceVersion", value: $version},
-        {op: "add", path: "/data/WHEEL_ENGINE_TOKEN", value: (env.WHEEL_ENGINE_TOKEN | @base64)}
-    ]' | "${kube[@]}" patch secret "$app_secret" --type=json --patch-file=/dev/stdin
+elif jq -e '.missing | length > 0' <<< "$app_secret_status" >/dev/null; then
+    jq '[
+        {op: "test", path: "/metadata/resourceVersion", value: .version},
+        (.missing[] | {op: "add", path: ("/data/" + .), value: (env[.] | @base64)})
+    ]' <<< "$app_secret_status" | "${kube[@]}" patch secret "$app_secret" --type=json --patch-file=/dev/stdin
 fi

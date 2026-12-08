@@ -64,7 +64,7 @@ target "rgs" {
 
 target "engines" {
   matrix = {
-    game = ["tumble", "plinko", "mines", "spire", "blackjack", "hilo", "wheel"]
+    game = ["tumble", "plinko", "mines", "spire", "blackjack", "hilo", "wheel", "shell"]
   }
   name       = "${game}-engine"
   inherits   = ["_app"]

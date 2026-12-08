@@ -26,6 +26,7 @@ on:
           - blackjack-engine
           - hilo-engine
           - wheel-engine
+          - shell-engine
       image_tag:
         description: Release tag from the Build images run
         type: string
@@ -122,6 +123,7 @@ jobs:
           BLACKJACK_ENGINE_TOKEN: ${{ secrets.BLACKJACK_ENGINE_TOKEN }}
           HILO_ENGINE_TOKEN: ${{ secrets.HILO_ENGINE_TOKEN }}
           WHEEL_ENGINE_TOKEN: ${{ secrets.WHEEL_ENGINE_TOKEN }}
+          SHELL_ENGINE_TOKEN: ${{ secrets.SHELL_ENGINE_TOKEN }}
           BACKOFFICE_RGS_TOKEN: ${{ secrets.BACKOFFICE_RGS_TOKEN }}
           BACKOFFICE_PASSWORD_HASH: ${{ secrets.BACKOFFICE_PASSWORD_HASH }}
           BACKOFFICE_USERNAME: ${{ vars.BACKOFFICE_USERNAME }}

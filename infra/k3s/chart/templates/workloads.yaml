@@ -8,6 +8,7 @@
   (dict "name" "blackjack-engine" "port" 9096 "prefix" "BLACKJACK")
   (dict "name" "hilo-engine" "port" 9097 "prefix" "HILO")
   (dict "name" "wheel-engine" "port" 9098 "prefix" "WHEEL" "database" true)
+  (dict "name" "shell-engine" "port" 9099 "prefix" "SHELL")
 -}}
 {{- $apps := list
   (dict "name" "landing" "port" 8080 "uid" 101 "resources" "staticWeb" "health" "/")
