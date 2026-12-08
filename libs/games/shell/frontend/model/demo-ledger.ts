@@ -1,4 +1,5 @@
-import profile from '../../math/profile.json';
+import { dollars } from '@wagerweave/client-common/sandbox';
+import profile from '@wagerweave/shell-math/profile';
 import { slots } from './round';
 import type { BallCount, Slot } from './round';
 
@@ -28,8 +29,8 @@ export type DemoLedger = { balanceMinor: number; history: CompletedRound[] };
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-export function money(minor: number) {
-  return currency.format(minor / 100);
+export function money(minor: number | bigint) {
+  return currency.format(typeof minor === 'bigint' ? dollars(minor) : minor / 100);
 }
 
 export function winningPayout(betMinor: number, count: BallCount) {

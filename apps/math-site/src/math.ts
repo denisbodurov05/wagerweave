@@ -1,4 +1,4 @@
-import shellProfile from '../../../libs/games/shell/math/profile.json';
+import shellProfile from '@wagerweave/shell-math/profile';
 import profiles from './generated/profiles.json';
 
 export const percent = new Intl.NumberFormat('en', {

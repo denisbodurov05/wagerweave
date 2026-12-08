@@ -25,6 +25,7 @@ type Intent = {
   plinkoOptions?: PlinkoOptions;
   mineCount?: number;
   spireRisk?: SpireRisk;
+  shellBallCount?: number;
   blackjackWagers?: BlackjackSeatWager[];
 };
 
@@ -49,6 +50,9 @@ function storedIntent(): Intent | null {
         value.spireRisk === SpireRisk.LOW ||
         value.spireRisk === SpireRisk.MEDIUM ||
         value.spireRisk === SpireRisk.HIGH) &&
+      (value.shellBallCount === undefined ||
+        value.shellBallCount === 1 ||
+        value.shellBallCount === 2) &&
       (value.blackjackWagers === undefined ||
         (Array.isArray(value.blackjackWagers) &&
           value.blackjackWagers.length >= 1 &&
@@ -76,6 +80,7 @@ function storedIntent(): Intent | null {
         plinkoOptions: value.plinkoOptions,
         mineCount: value.mineCount,
         spireRisk: value.spireRisk,
+        shellBallCount: value.shellBallCount,
         blackjackWagers: value.blackjackWagers,
       };
     }
@@ -168,6 +173,7 @@ function account(token: string, session: Session & { offer: Offer }) {
       plinkoOptions?: PlinkoOptions;
       mineCount?: number;
       spireRisk?: SpireRisk;
+      shellBallCount?: number;
       blackjackWagers?: BlackjackSeatWager[];
     }) => {
       if (pendingRoundId || storedIntent())
@@ -179,6 +185,7 @@ function account(token: string, session: Session & { offer: Offer }) {
         plinkoOptions: request.plinkoOptions,
         mineCount: request.mineCount,
         spireRisk: request.spireRisk,
+        shellBallCount: request.shellBallCount,
         blackjackWagers: request.blackjackWagers,
       };
       sessionStorage.setItem(pendingKey, JSON.stringify(intent));
@@ -188,6 +195,8 @@ function account(token: string, session: Session & { offer: Offer }) {
       observe((await api.moveMines({ move }, options)).round),
     moveCards: async (move: Pick<CardMove, 'roundId' | 'version' | 'action'>) =>
       observe((await api.moveCards({ move }, options)).round),
+    moveShell: async (request: { roundId: string; cup: number }) =>
+      observe((await api.moveShell(request, options)).round),
     resume: async () => {
       let round: Round | undefined;
       if (pendingRoundId) {

@@ -8,10 +8,8 @@ export function gameForLaunch(requestedGame: string | null, offerGame?: string) 
     case 'blackjack':
     case 'hilo':
     case 'wheel':
-      return game;
     case 'shell':
-      if (!offerGame) return game;
-      break;
+      return game;
   }
   throw new Error('This game is unavailable.');
 }

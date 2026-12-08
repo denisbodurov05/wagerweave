@@ -47,7 +47,7 @@ async function loadGame(sandbox: SandboxAccount | null) {
   switch (game) {
     case 'shell': {
       const { ShellGame } = await import('@wagerweave/shell-frontend');
-      return <ShellGame />;
+      return <ShellGame sandbox={sandbox} />;
     }
     case 'plinko': {
       const { PlinkoGame } = await import('@wagerweave/plinko-frontend');
