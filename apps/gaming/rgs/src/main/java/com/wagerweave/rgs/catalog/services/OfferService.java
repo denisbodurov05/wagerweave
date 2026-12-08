@@ -7,6 +7,7 @@ import com.wagerweave.rgs.catalog.repositories.OfferRepository;
 import com.wagerweave.rgs.engine.api.CardsGateway;
 import com.wagerweave.rgs.engine.api.MinesGateway;
 import com.wagerweave.rgs.engine.api.PlinkoGateway;
+import com.wagerweave.rgs.engine.api.ShellGateway;
 import com.wagerweave.rgs.engine.api.TumbleGateway;
 import com.wagerweave.rgs.engine.api.WheelGateway;
 import io.grpc.Status;
@@ -26,6 +27,7 @@ import plinko.v1.Plinko.QuoteRequest;
 import rgs.v1.Rgs.Offer;
 import rgs.v1.Rgs.PublishOfferRequest;
 import rgs.v1.Rgs.WagerOption;
+import shell.v1.Shell;
 import tumble.v1.Tumble.GameMode;
 import tumble.v1.Tumble.QuoteWagerRequest;
 import tumble.v1.Tumble.QuoteWagerResponse;
@@ -50,10 +52,12 @@ class OfferService implements OfferCatalog {
 
     private final WheelGateway wheel;
 
+    private final ShellGateway shell;
+
     private final OperatorAudit audit;
 
     OfferService(OfferRepository offers, TransactionTemplate transactions, TumbleGateway engine, PlinkoGateway plinko,
-            MinesGateway mines, CardsGateway cards, WheelGateway wheel, OperatorAudit audit) {
+            MinesGateway mines, CardsGateway cards, WheelGateway wheel, ShellGateway shell, OperatorAudit audit) {
         this.offers = offers;
         this.transactions = transactions;
         this.engine = engine;
@@ -61,6 +65,7 @@ class OfferService implements OfferCatalog {
         this.minesEngine = mines;
         this.cards = cards;
         this.wheel = wheel;
+        this.shell = shell;
         this.audit = audit;
     }
 
@@ -82,10 +87,11 @@ class OfferService implements OfferCatalog {
         boolean minesOffer = game.equals("mines") || game.equals("spire");
         boolean cardOffer = CardsGateway.supports(game);
         boolean wheelOffer = game.equals("wheel");
+        boolean shellOffer = game.equals("shell");
         boolean tumbleOffer = game.equals("tumble");
         List<Long> bets = request.getBaseBetsMinorList().stream().distinct().sorted().toList();
         List<Integer> modes = request.getModesValueList().stream().distinct().sorted().toList();
-        if ((!tumbleOffer && !plinkoOffer && !minesOffer && !cardOffer && !wheelOffer)
+        if ((!tumbleOffer && !plinkoOffer && !minesOffer && !cardOffer && !wheelOffer && !shellOffer)
                 || !OfferCatalog.validKey(request.getKey()) || !OfferCatalog.validKey(request.getSkin())
                 || title.isEmpty() || title.getBytes(StandardCharsets.UTF_8).length > 100 || bets.isEmpty()
                 || bets.size() > (plinkoOffer || minesOffer ? 91 : 6) || bets.size() != request.getBaseBetsMinorCount()
@@ -144,6 +150,15 @@ class OfferService implements OfferCatalog {
                         .setWagerMinor(bet)
                         .setMathVersion(paytable.getMathVersion())
                         .setMathFingerprint(paytable.getMathFingerprint())
+                        .build();
+                }
+                else if (shellOffer) {
+                    var quoted = shell.quote(
+                            Shell.QuoteRequest.newBuilder().setBetMinor(bet).setMathFingerprint(fingerprint).build());
+                    quote = QuoteWagerResponse.newBuilder()
+                        .setWagerMinor(bet)
+                        .setMathVersion(quoted.getMathVersion())
+                        .setMathFingerprint(quoted.getMathFingerprint())
                         .build();
                 }
                 else if (minesOffer) {

@@ -17,6 +17,7 @@ import (
 	v14 "wagerweave/libs/contracts/generated/go/cards/v1"
 	v13 "wagerweave/libs/contracts/generated/go/mines/v1"
 	v11 "wagerweave/libs/contracts/generated/go/plinko/v1"
+	v15 "wagerweave/libs/contracts/generated/go/shell/v1"
 	v1 "wagerweave/libs/contracts/generated/go/tumble/v1"
 	v12 "wagerweave/libs/contracts/generated/go/wheel/v1"
 )
@@ -956,6 +957,7 @@ type RoundSummary struct {
 	MineCount       *uint32                `protobuf:"varint,17,opt,name=mine_count,json=mineCount,proto3,oneof" json:"mine_count,omitempty"`
 	SpireRisk       *v13.SpireRisk         `protobuf:"varint,18,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
 	BlackjackWagers *v14.BlackjackWagers   `protobuf:"bytes,19,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
+	ShellBallCount  *uint32                `protobuf:"varint,20,opt,name=shell_ball_count,json=shellBallCount,proto3,oneof" json:"shell_ball_count,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1123,6 +1125,13 @@ func (x *RoundSummary) GetBlackjackWagers() *v14.BlackjackWagers {
 	return nil
 }
 
+func (x *RoundSummary) GetShellBallCount() uint32 {
+	if x != nil && x.ShellBallCount != nil {
+		return *x.ShellBallCount
+	}
+	return 0
+}
+
 type Round struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Summary           *RoundSummary          `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
@@ -1132,6 +1141,8 @@ type Round struct {
 	Mines             *v13.Snapshot          `protobuf:"bytes,5,opt,name=mines,proto3" json:"mines,omitempty"`
 	Cards             *v14.Snapshot          `protobuf:"bytes,6,opt,name=cards,proto3" json:"cards,omitempty"`
 	WheelPlayback     *v12.Outcome           `protobuf:"bytes,7,opt,name=wheel_playback,json=wheelPlayback,proto3" json:"wheel_playback,omitempty"`
+	ShellPlayback     *v15.Outcome           `protobuf:"bytes,8,opt,name=shell_playback,json=shellPlayback,proto3" json:"shell_playback,omitempty"`
+	ShellCanPick      bool                   `protobuf:"varint,9,opt,name=shell_can_pick,json=shellCanPick,proto3" json:"shell_can_pick,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1215,6 +1226,20 @@ func (x *Round) GetWheelPlayback() *v12.Outcome {
 	return nil
 }
 
+func (x *Round) GetShellPlayback() *v15.Outcome {
+	if x != nil {
+		return x.ShellPlayback
+	}
+	return nil
+}
+
+func (x *Round) GetShellCanPick() bool {
+	if x != nil {
+		return x.ShellCanPick
+	}
+	return false
+}
+
 type SpinRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	RequestId       string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
@@ -1224,6 +1249,7 @@ type SpinRequest struct {
 	MineCount       *uint32                `protobuf:"varint,5,opt,name=mine_count,json=mineCount,proto3,oneof" json:"mine_count,omitempty"`
 	SpireRisk       *v13.SpireRisk         `protobuf:"varint,6,opt,name=spire_risk,json=spireRisk,proto3,enum=mines.v1.SpireRisk,oneof" json:"spire_risk,omitempty"`
 	BlackjackWagers *v14.BlackjackWagers   `protobuf:"bytes,7,opt,name=blackjack_wagers,json=blackjackWagers,proto3" json:"blackjack_wagers,omitempty"`
+	ShellBallCount  *uint32                `protobuf:"varint,8,opt,name=shell_ball_count,json=shellBallCount,proto3,oneof" json:"shell_ball_count,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1305,6 +1331,13 @@ func (x *SpinRequest) GetBlackjackWagers() *v14.BlackjackWagers {
 		return x.BlackjackWagers
 	}
 	return nil
+}
+
+func (x *SpinRequest) GetShellBallCount() uint32 {
+	if x != nil && x.ShellBallCount != nil {
+		return *x.ShellBallCount
+	}
+	return 0
 }
 
 type SpinResponse struct {
@@ -1439,6 +1472,103 @@ func (x *MoveCardsResponse) GetRound() *Round {
 	return nil
 }
 
+type MoveShellRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	RoundId string                 `protobuf:"bytes,1,opt,name=round_id,json=roundId,proto3" json:"round_id,omitempty"`
+	// Cup indexes are zero-based. The first accepted pick is final.
+	Cup           *uint32 `protobuf:"varint,2,opt,name=cup,proto3,oneof" json:"cup,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveShellRequest) Reset() {
+	*x = MoveShellRequest{}
+	mi := &file_rgs_v1_rgs_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveShellRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveShellRequest) ProtoMessage() {}
+
+func (x *MoveShellRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rgs_v1_rgs_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveShellRequest.ProtoReflect.Descriptor instead.
+func (*MoveShellRequest) Descriptor() ([]byte, []int) {
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *MoveShellRequest) GetRoundId() string {
+	if x != nil {
+		return x.RoundId
+	}
+	return ""
+}
+
+func (x *MoveShellRequest) GetCup() uint32 {
+	if x != nil && x.Cup != nil {
+		return *x.Cup
+	}
+	return 0
+}
+
+type MoveShellResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Round         *Round                 `protobuf:"bytes,1,opt,name=round,proto3" json:"round,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveShellResponse) Reset() {
+	*x = MoveShellResponse{}
+	mi := &file_rgs_v1_rgs_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveShellResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveShellResponse) ProtoMessage() {}
+
+func (x *MoveShellResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rgs_v1_rgs_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveShellResponse.ProtoReflect.Descriptor instead.
+func (*MoveShellResponse) Descriptor() ([]byte, []int) {
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *MoveShellResponse) GetRound() *Round {
+	if x != nil {
+		return x.Round
+	}
+	return nil
+}
+
 type ListRoundsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Limit         uint32                 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
@@ -1449,7 +1579,7 @@ type ListRoundsRequest struct {
 
 func (x *ListRoundsRequest) Reset() {
 	*x = ListRoundsRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[21]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1591,7 @@ func (x *ListRoundsRequest) String() string {
 func (*ListRoundsRequest) ProtoMessage() {}
 
 func (x *ListRoundsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[21]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1604,7 @@ func (x *ListRoundsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoundsRequest.ProtoReflect.Descriptor instead.
 func (*ListRoundsRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{21}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListRoundsRequest) GetLimit() uint32 {
@@ -1501,7 +1631,7 @@ type ListRoundsResponse struct {
 
 func (x *ListRoundsResponse) Reset() {
 	*x = ListRoundsResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[22]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1513,7 +1643,7 @@ func (x *ListRoundsResponse) String() string {
 func (*ListRoundsResponse) ProtoMessage() {}
 
 func (x *ListRoundsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[22]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1526,7 +1656,7 @@ func (x *ListRoundsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoundsResponse.ProtoReflect.Descriptor instead.
 func (*ListRoundsResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{22}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListRoundsResponse) GetRounds() []*RoundSummary {
@@ -1552,7 +1682,7 @@ type GetRoundRequest struct {
 
 func (x *GetRoundRequest) Reset() {
 	*x = GetRoundRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[23]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1564,7 +1694,7 @@ func (x *GetRoundRequest) String() string {
 func (*GetRoundRequest) ProtoMessage() {}
 
 func (x *GetRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[23]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1577,7 +1707,7 @@ func (x *GetRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundRequest.ProtoReflect.Descriptor instead.
 func (*GetRoundRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{23}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetRoundRequest) GetRoundId() string {
@@ -1596,7 +1726,7 @@ type GetRoundResponse struct {
 
 func (x *GetRoundResponse) Reset() {
 	*x = GetRoundResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[24]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1608,7 +1738,7 @@ func (x *GetRoundResponse) String() string {
 func (*GetRoundResponse) ProtoMessage() {}
 
 func (x *GetRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[24]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1621,7 +1751,7 @@ func (x *GetRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundResponse.ProtoReflect.Descriptor instead.
 func (*GetRoundResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{24}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetRoundResponse) GetRound() *Round {
@@ -1642,7 +1772,7 @@ type ListOperatorRoundsRequest struct {
 
 func (x *ListOperatorRoundsRequest) Reset() {
 	*x = ListOperatorRoundsRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[25]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1784,7 @@ func (x *ListOperatorRoundsRequest) String() string {
 func (*ListOperatorRoundsRequest) ProtoMessage() {}
 
 func (x *ListOperatorRoundsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[25]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1667,7 +1797,7 @@ func (x *ListOperatorRoundsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorRoundsRequest.ProtoReflect.Descriptor instead.
 func (*ListOperatorRoundsRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{25}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListOperatorRoundsRequest) GetLimit() uint32 {
@@ -1701,7 +1831,7 @@ type ListOperatorRoundsResponse struct {
 
 func (x *ListOperatorRoundsResponse) Reset() {
 	*x = ListOperatorRoundsResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[26]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1713,7 +1843,7 @@ func (x *ListOperatorRoundsResponse) String() string {
 func (*ListOperatorRoundsResponse) ProtoMessage() {}
 
 func (x *ListOperatorRoundsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[26]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1726,7 +1856,7 @@ func (x *ListOperatorRoundsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorRoundsResponse.ProtoReflect.Descriptor instead.
 func (*ListOperatorRoundsResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{26}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListOperatorRoundsResponse) GetRounds() []*RoundSummary {
@@ -1752,7 +1882,7 @@ type GetOperatorRoundRequest struct {
 
 func (x *GetOperatorRoundRequest) Reset() {
 	*x = GetOperatorRoundRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[27]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1764,7 +1894,7 @@ func (x *GetOperatorRoundRequest) String() string {
 func (*GetOperatorRoundRequest) ProtoMessage() {}
 
 func (x *GetOperatorRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[27]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1777,7 +1907,7 @@ func (x *GetOperatorRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOperatorRoundRequest.ProtoReflect.Descriptor instead.
 func (*GetOperatorRoundRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{27}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetOperatorRoundRequest) GetRoundId() string {
@@ -1798,7 +1928,7 @@ type GetOperatorRoundResponse struct {
 
 func (x *GetOperatorRoundResponse) Reset() {
 	*x = GetOperatorRoundResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[28]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1810,7 +1940,7 @@ func (x *GetOperatorRoundResponse) String() string {
 func (*GetOperatorRoundResponse) ProtoMessage() {}
 
 func (x *GetOperatorRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[28]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1823,7 +1953,7 @@ func (x *GetOperatorRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOperatorRoundResponse.ProtoReflect.Descriptor instead.
 func (*GetOperatorRoundResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{28}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetOperatorRoundResponse) GetRound() *Round {
@@ -1860,7 +1990,7 @@ type WalletEntry struct {
 
 func (x *WalletEntry) Reset() {
 	*x = WalletEntry{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[29]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1872,7 +2002,7 @@ func (x *WalletEntry) String() string {
 func (*WalletEntry) ProtoMessage() {}
 
 func (x *WalletEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[29]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1885,7 +2015,7 @@ func (x *WalletEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletEntry.ProtoReflect.Descriptor instead.
 func (*WalletEntry) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{29}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *WalletEntry) GetReference() string {
@@ -1933,7 +2063,7 @@ type VoidRoundRequest struct {
 
 func (x *VoidRoundRequest) Reset() {
 	*x = VoidRoundRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[30]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1945,7 +2075,7 @@ func (x *VoidRoundRequest) String() string {
 func (*VoidRoundRequest) ProtoMessage() {}
 
 func (x *VoidRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[30]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1958,7 +2088,7 @@ func (x *VoidRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoidRoundRequest.ProtoReflect.Descriptor instead.
 func (*VoidRoundRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{30}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *VoidRoundRequest) GetRoundId() string {
@@ -1984,7 +2114,7 @@ type VoidRoundResponse struct {
 
 func (x *VoidRoundResponse) Reset() {
 	*x = VoidRoundResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[31]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1996,7 +2126,7 @@ func (x *VoidRoundResponse) String() string {
 func (*VoidRoundResponse) ProtoMessage() {}
 
 func (x *VoidRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[31]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2009,7 +2139,7 @@ func (x *VoidRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoidRoundResponse.ProtoReflect.Descriptor instead.
 func (*VoidRoundResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{31}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *VoidRoundResponse) GetRound() *Round {
@@ -2028,7 +2158,7 @@ type RotateCredentialRequest struct {
 
 func (x *RotateCredentialRequest) Reset() {
 	*x = RotateCredentialRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[32]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2040,7 +2170,7 @@ func (x *RotateCredentialRequest) String() string {
 func (*RotateCredentialRequest) ProtoMessage() {}
 
 func (x *RotateCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[32]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2053,7 +2183,7 @@ func (x *RotateCredentialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCredentialRequest.ProtoReflect.Descriptor instead.
 func (*RotateCredentialRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{32}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RotateCredentialRequest) GetReplacementCredential() string {
@@ -2071,7 +2201,7 @@ type RotateCredentialResponse struct {
 
 func (x *RotateCredentialResponse) Reset() {
 	*x = RotateCredentialResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[33]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2083,7 +2213,7 @@ func (x *RotateCredentialResponse) String() string {
 func (*RotateCredentialResponse) ProtoMessage() {}
 
 func (x *RotateCredentialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[33]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2096,7 +2226,7 @@ func (x *RotateCredentialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCredentialResponse.ProtoReflect.Descriptor instead.
 func (*RotateCredentialResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{33}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{35}
 }
 
 type RevokePlayerSessionsRequest struct {
@@ -2108,7 +2238,7 @@ type RevokePlayerSessionsRequest struct {
 
 func (x *RevokePlayerSessionsRequest) Reset() {
 	*x = RevokePlayerSessionsRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[34]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2120,7 +2250,7 @@ func (x *RevokePlayerSessionsRequest) String() string {
 func (*RevokePlayerSessionsRequest) ProtoMessage() {}
 
 func (x *RevokePlayerSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[34]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2133,7 +2263,7 @@ func (x *RevokePlayerSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokePlayerSessionsRequest.ProtoReflect.Descriptor instead.
 func (*RevokePlayerSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{34}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RevokePlayerSessionsRequest) GetPlayerReference() string {
@@ -2152,7 +2282,7 @@ type RevokePlayerSessionsResponse struct {
 
 func (x *RevokePlayerSessionsResponse) Reset() {
 	*x = RevokePlayerSessionsResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[35]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2164,7 +2294,7 @@ func (x *RevokePlayerSessionsResponse) String() string {
 func (*RevokePlayerSessionsResponse) ProtoMessage() {}
 
 func (x *RevokePlayerSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[35]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2177,7 +2307,7 @@ func (x *RevokePlayerSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokePlayerSessionsResponse.ProtoReflect.Descriptor instead.
 func (*RevokePlayerSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{35}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *RevokePlayerSessionsResponse) GetRevokedCount() uint32 {
@@ -2197,7 +2327,7 @@ type ListOperatorEventsRequest struct {
 
 func (x *ListOperatorEventsRequest) Reset() {
 	*x = ListOperatorEventsRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[36]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2209,7 +2339,7 @@ func (x *ListOperatorEventsRequest) String() string {
 func (*ListOperatorEventsRequest) ProtoMessage() {}
 
 func (x *ListOperatorEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[36]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2222,7 +2352,7 @@ func (x *ListOperatorEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListOperatorEventsRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{36}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListOperatorEventsRequest) GetLimit() uint32 {
@@ -2249,7 +2379,7 @@ type ListOperatorEventsResponse struct {
 
 func (x *ListOperatorEventsResponse) Reset() {
 	*x = ListOperatorEventsResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[37]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2261,7 +2391,7 @@ func (x *ListOperatorEventsResponse) String() string {
 func (*ListOperatorEventsResponse) ProtoMessage() {}
 
 func (x *ListOperatorEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[37]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2274,7 +2404,7 @@ func (x *ListOperatorEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperatorEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListOperatorEventsResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{37}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListOperatorEventsResponse) GetEvents() []*OperatorEvent {
@@ -2304,7 +2434,7 @@ type OperatorEvent struct {
 
 func (x *OperatorEvent) Reset() {
 	*x = OperatorEvent{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[38]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +2446,7 @@ func (x *OperatorEvent) String() string {
 func (*OperatorEvent) ProtoMessage() {}
 
 func (x *OperatorEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[38]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +2459,7 @@ func (x *OperatorEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperatorEvent.ProtoReflect.Descriptor instead.
 func (*OperatorEvent) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{38}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *OperatorEvent) GetId() int64 {
@@ -2375,7 +2505,7 @@ type EndSessionRequest struct {
 
 func (x *EndSessionRequest) Reset() {
 	*x = EndSessionRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[39]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2387,7 +2517,7 @@ func (x *EndSessionRequest) String() string {
 func (*EndSessionRequest) ProtoMessage() {}
 
 func (x *EndSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[39]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2400,7 +2530,7 @@ func (x *EndSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndSessionRequest.ProtoReflect.Descriptor instead.
 func (*EndSessionRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{39}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{41}
 }
 
 type EndSessionResponse struct {
@@ -2411,7 +2541,7 @@ type EndSessionResponse struct {
 
 func (x *EndSessionResponse) Reset() {
 	*x = EndSessionResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[40]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2553,7 @@ func (x *EndSessionResponse) String() string {
 func (*EndSessionResponse) ProtoMessage() {}
 
 func (x *EndSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[40]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2436,7 +2566,7 @@ func (x *EndSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndSessionResponse.ProtoReflect.Descriptor instead.
 func (*EndSessionResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{40}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{42}
 }
 
 type MoveMinesRequest struct {
@@ -2448,7 +2578,7 @@ type MoveMinesRequest struct {
 
 func (x *MoveMinesRequest) Reset() {
 	*x = MoveMinesRequest{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[41]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2460,7 +2590,7 @@ func (x *MoveMinesRequest) String() string {
 func (*MoveMinesRequest) ProtoMessage() {}
 
 func (x *MoveMinesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[41]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2473,7 +2603,7 @@ func (x *MoveMinesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveMinesRequest.ProtoReflect.Descriptor instead.
 func (*MoveMinesRequest) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{41}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MoveMinesRequest) GetMove() *v13.MoveRequest {
@@ -2492,7 +2622,7 @@ type MoveMinesResponse struct {
 
 func (x *MoveMinesResponse) Reset() {
 	*x = MoveMinesResponse{}
-	mi := &file_rgs_v1_rgs_proto_msgTypes[42]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2504,7 +2634,7 @@ func (x *MoveMinesResponse) String() string {
 func (*MoveMinesResponse) ProtoMessage() {}
 
 func (x *MoveMinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rgs_v1_rgs_proto_msgTypes[42]
+	mi := &file_rgs_v1_rgs_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2517,7 +2647,7 @@ func (x *MoveMinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveMinesResponse.ProtoReflect.Descriptor instead.
 func (*MoveMinesResponse) Descriptor() ([]byte, []int) {
-	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{42}
+	return file_rgs_v1_rgs_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *MoveMinesResponse) GetRound() *Round {
@@ -2531,7 +2661,7 @@ var File_rgs_v1_rgs_proto protoreflect.FileDescriptor
 
 const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\n" +
-	"\x10rgs/v1/rgs.proto\x12\x06rgs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14cards/v1/cards.proto\x1a\x16plinko/v1/plinko.proto\x1a\x14mines/v1/mines.proto\x1a\x16tumble/v1/tumble.proto\x1a\x14wheel/v1/wheel.proto\"}\n" +
+	"\x10rgs/v1/rgs.proto\x12\x06rgs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x14cards/v1/cards.proto\x1a\x16plinko/v1/plinko.proto\x1a\x14mines/v1/mines.proto\x1a\x16tumble/v1/tumble.proto\x1a\x14wheel/v1/wheel.proto\x1a\x14shell/v1/shell.proto\"}\n" +
 	"\vWagerOption\x12'\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x13.tumble.v1.GameModeR\x04mode\x12$\n" +
 	"\x0ebase_bet_minor\x18\x02 \x01(\x03R\fbaseBetMinor\x12\x1f\n" +
@@ -2589,7 +2719,7 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\rbalance_minor\x18\x02 \x01(\x03R\fbalanceMinor\x129\n" +
 	"\n" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x129\n" +
-	"\rpending_round\x18\x04 \x01(\v2\x14.rgs.v1.RoundSummaryR\fpendingRound\"\xae\x06\n" +
+	"\rpending_round\x18\x04 \x01(\v2\x14.rgs.v1.RoundSummaryR\fpendingRound\"\xf2\x06\n" +
 	"\fRoundSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\toffer_key\x18\x02 \x01(\tR\bofferKey\x12%\n" +
@@ -2614,9 +2744,11 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"mine_count\x18\x11 \x01(\rH\x00R\tmineCount\x88\x01\x01\x127\n" +
 	"\n" +
 	"spire_risk\x18\x12 \x01(\x0e2\x13.mines.v1.SpireRiskH\x01R\tspireRisk\x88\x01\x01\x12D\n" +
-	"\x10blackjack_wagers\x18\x13 \x01(\v2\x19.cards.v1.BlackjackWagersR\x0fblackjackWagersB\r\n" +
+	"\x10blackjack_wagers\x18\x13 \x01(\v2\x19.cards.v1.BlackjackWagersR\x0fblackjackWagers\x12-\n" +
+	"\x10shell_ball_count\x18\x14 \x01(\rH\x02R\x0eshellBallCount\x88\x01\x01B\r\n" +
 	"\v_mine_countB\r\n" +
-	"\v_spire_risk\"\x89\x03\n" +
+	"\v_spire_riskB\x13\n" +
+	"\x11_shell_ball_count\"\xe9\x03\n" +
 	"\x05Round\x12.\n" +
 	"\asummary\x18\x01 \x01(\v2\x14.rgs.v1.RoundSummaryR\asummary\x123\n" +
 	"\bplayback\x18\x02 \x01(\v2\x17.tumble.v1.SpinResponseR\bplayback\x123\n" +
@@ -2624,8 +2756,10 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\x0fplinko_playback\x18\x04 \x01(\v2\x17.plinko.v1.DropResponseR\x0eplinkoPlayback\x12(\n" +
 	"\x05mines\x18\x05 \x01(\v2\x12.mines.v1.SnapshotR\x05mines\x12(\n" +
 	"\x05cards\x18\x06 \x01(\v2\x12.cards.v1.SnapshotR\x05cards\x128\n" +
-	"\x0ewheel_playback\x18\a \x01(\v2\x11.wheel.v1.OutcomeR\rwheelPlaybackB\x16\n" +
-	"\x14_balance_after_minor\"\xfb\x02\n" +
+	"\x0ewheel_playback\x18\a \x01(\v2\x11.wheel.v1.OutcomeR\rwheelPlayback\x128\n" +
+	"\x0eshell_playback\x18\b \x01(\v2\x11.shell.v1.OutcomeR\rshellPlayback\x12$\n" +
+	"\x0eshell_can_pick\x18\t \x01(\bR\fshellCanPickB\x16\n" +
+	"\x14_balance_after_minor\"\xbf\x03\n" +
 	"\vSpinRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12'\n" +
@@ -2636,14 +2770,22 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"mine_count\x18\x05 \x01(\rH\x00R\tmineCount\x88\x01\x01\x127\n" +
 	"\n" +
 	"spire_risk\x18\x06 \x01(\x0e2\x13.mines.v1.SpireRiskH\x01R\tspireRisk\x88\x01\x01\x12D\n" +
-	"\x10blackjack_wagers\x18\a \x01(\v2\x19.cards.v1.BlackjackWagersR\x0fblackjackWagersB\r\n" +
+	"\x10blackjack_wagers\x18\a \x01(\v2\x19.cards.v1.BlackjackWagersR\x0fblackjackWagers\x12-\n" +
+	"\x10shell_ball_count\x18\b \x01(\rH\x02R\x0eshellBallCount\x88\x01\x01B\r\n" +
 	"\v_mine_countB\r\n" +
-	"\v_spire_risk\"3\n" +
+	"\v_spire_riskB\x13\n" +
+	"\x11_shell_ball_count\"3\n" +
 	"\fSpinResponse\x12#\n" +
 	"\x05round\x18\x01 \x01(\v2\r.rgs.v1.RoundR\x05round\"=\n" +
 	"\x10MoveCardsRequest\x12)\n" +
 	"\x04move\x18\x01 \x01(\v2\x15.cards.v1.MoveRequestR\x04move\"8\n" +
 	"\x11MoveCardsResponse\x12#\n" +
+	"\x05round\x18\x01 \x01(\v2\r.rgs.v1.RoundR\x05round\"L\n" +
+	"\x10MoveShellRequest\x12\x19\n" +
+	"\bround_id\x18\x01 \x01(\tR\aroundId\x12\x15\n" +
+	"\x03cup\x18\x02 \x01(\rH\x00R\x03cup\x88\x01\x01B\x06\n" +
+	"\x04_cup\"8\n" +
+	"\x11MoveShellResponse\x12#\n" +
 	"\x05round\x18\x01 \x01(\v2\r.rgs.v1.RoundR\x05round\"Q\n" +
 	"\x11ListRoundsRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\rR\x05limit\x12&\n" +
@@ -2724,14 +2866,15 @@ const file_rgs_v1_rgs_proto_rawDesc = "" +
 	"\tVoidRound\x12\x18.rgs.v1.VoidRoundRequest\x1a\x19.rgs.v1.VoidRoundResponse\x12U\n" +
 	"\x10RotateCredential\x12\x1f.rgs.v1.RotateCredentialRequest\x1a .rgs.v1.RotateCredentialResponse\x12a\n" +
 	"\x14RevokePlayerSessions\x12#.rgs.v1.RevokePlayerSessionsRequest\x1a$.rgs.v1.RevokePlayerSessionsResponse\x12[\n" +
-	"\x12ListOperatorEvents\x12!.rgs.v1.ListOperatorEventsRequest\x1a\".rgs.v1.ListOperatorEventsResponse2\x9f\x04\n" +
+	"\x12ListOperatorEvents\x12!.rgs.v1.ListOperatorEventsRequest\x1a\".rgs.v1.ListOperatorEventsResponse2\xe1\x04\n" +
 	"\rPlayerService\x12I\n" +
 	"\fRedeemLaunch\x12\x1b.rgs.v1.RedeemLaunchRequest\x1a\x1c.rgs.v1.RedeemLaunchResponse\x12C\n" +
 	"\n" +
 	"GetSession\x12\x19.rgs.v1.GetSessionRequest\x1a\x1a.rgs.v1.GetSessionResponse\x121\n" +
 	"\x04Spin\x12\x13.rgs.v1.SpinRequest\x1a\x14.rgs.v1.SpinResponse\x12@\n" +
 	"\tMoveMines\x12\x18.rgs.v1.MoveMinesRequest\x1a\x19.rgs.v1.MoveMinesResponse\x12@\n" +
-	"\tMoveCards\x12\x18.rgs.v1.MoveCardsRequest\x1a\x19.rgs.v1.MoveCardsResponse\x12C\n" +
+	"\tMoveCards\x12\x18.rgs.v1.MoveCardsRequest\x1a\x19.rgs.v1.MoveCardsResponse\x12@\n" +
+	"\tMoveShell\x12\x18.rgs.v1.MoveShellRequest\x1a\x19.rgs.v1.MoveShellResponse\x12C\n" +
 	"\n" +
 	"ListRounds\x12\x19.rgs.v1.ListRoundsRequest\x1a\x1a.rgs.v1.ListRoundsResponse\x12=\n" +
 	"\bGetRound\x12\x17.rgs.v1.GetRoundRequest\x1a\x18.rgs.v1.GetRoundResponse\x12C\n" +
@@ -2751,7 +2894,7 @@ func file_rgs_v1_rgs_proto_rawDescGZIP() []byte {
 }
 
 var file_rgs_v1_rgs_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_rgs_v1_rgs_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_rgs_v1_rgs_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_rgs_v1_rgs_proto_goTypes = []any{
 	(RoundStatus)(0),                     // 0: rgs.v1.RoundStatus
 	(*WagerOption)(nil),                  // 1: rgs.v1.WagerOption
@@ -2775,132 +2918,139 @@ var file_rgs_v1_rgs_proto_goTypes = []any{
 	(*SpinResponse)(nil),                 // 19: rgs.v1.SpinResponse
 	(*MoveCardsRequest)(nil),             // 20: rgs.v1.MoveCardsRequest
 	(*MoveCardsResponse)(nil),            // 21: rgs.v1.MoveCardsResponse
-	(*ListRoundsRequest)(nil),            // 22: rgs.v1.ListRoundsRequest
-	(*ListRoundsResponse)(nil),           // 23: rgs.v1.ListRoundsResponse
-	(*GetRoundRequest)(nil),              // 24: rgs.v1.GetRoundRequest
-	(*GetRoundResponse)(nil),             // 25: rgs.v1.GetRoundResponse
-	(*ListOperatorRoundsRequest)(nil),    // 26: rgs.v1.ListOperatorRoundsRequest
-	(*ListOperatorRoundsResponse)(nil),   // 27: rgs.v1.ListOperatorRoundsResponse
-	(*GetOperatorRoundRequest)(nil),      // 28: rgs.v1.GetOperatorRoundRequest
-	(*GetOperatorRoundResponse)(nil),     // 29: rgs.v1.GetOperatorRoundResponse
-	(*WalletEntry)(nil),                  // 30: rgs.v1.WalletEntry
-	(*VoidRoundRequest)(nil),             // 31: rgs.v1.VoidRoundRequest
-	(*VoidRoundResponse)(nil),            // 32: rgs.v1.VoidRoundResponse
-	(*RotateCredentialRequest)(nil),      // 33: rgs.v1.RotateCredentialRequest
-	(*RotateCredentialResponse)(nil),     // 34: rgs.v1.RotateCredentialResponse
-	(*RevokePlayerSessionsRequest)(nil),  // 35: rgs.v1.RevokePlayerSessionsRequest
-	(*RevokePlayerSessionsResponse)(nil), // 36: rgs.v1.RevokePlayerSessionsResponse
-	(*ListOperatorEventsRequest)(nil),    // 37: rgs.v1.ListOperatorEventsRequest
-	(*ListOperatorEventsResponse)(nil),   // 38: rgs.v1.ListOperatorEventsResponse
-	(*OperatorEvent)(nil),                // 39: rgs.v1.OperatorEvent
-	(*EndSessionRequest)(nil),            // 40: rgs.v1.EndSessionRequest
-	(*EndSessionResponse)(nil),           // 41: rgs.v1.EndSessionResponse
-	(*MoveMinesRequest)(nil),             // 42: rgs.v1.MoveMinesRequest
-	(*MoveMinesResponse)(nil),            // 43: rgs.v1.MoveMinesResponse
-	(v1.GameMode)(0),                     // 44: tumble.v1.GameMode
-	(*v11.Board)(nil),                    // 45: plinko.v1.Board
-	(*v12.Paytable)(nil),                 // 46: wheel.v1.Paytable
-	(*timestamppb.Timestamp)(nil),        // 47: google.protobuf.Timestamp
-	(*v11.DropOptions)(nil),              // 48: plinko.v1.DropOptions
-	(v13.SpireRisk)(0),                   // 49: mines.v1.SpireRisk
-	(*v14.BlackjackWagers)(nil),          // 50: cards.v1.BlackjackWagers
-	(*v1.SpinResponse)(nil),              // 51: tumble.v1.SpinResponse
-	(*v11.DropResponse)(nil),             // 52: plinko.v1.DropResponse
-	(*v13.Snapshot)(nil),                 // 53: mines.v1.Snapshot
-	(*v14.Snapshot)(nil),                 // 54: cards.v1.Snapshot
-	(*v12.Outcome)(nil),                  // 55: wheel.v1.Outcome
-	(*v14.MoveRequest)(nil),              // 56: cards.v1.MoveRequest
-	(*structpb.Struct)(nil),              // 57: google.protobuf.Struct
-	(*v13.MoveRequest)(nil),              // 58: mines.v1.MoveRequest
+	(*MoveShellRequest)(nil),             // 22: rgs.v1.MoveShellRequest
+	(*MoveShellResponse)(nil),            // 23: rgs.v1.MoveShellResponse
+	(*ListRoundsRequest)(nil),            // 24: rgs.v1.ListRoundsRequest
+	(*ListRoundsResponse)(nil),           // 25: rgs.v1.ListRoundsResponse
+	(*GetRoundRequest)(nil),              // 26: rgs.v1.GetRoundRequest
+	(*GetRoundResponse)(nil),             // 27: rgs.v1.GetRoundResponse
+	(*ListOperatorRoundsRequest)(nil),    // 28: rgs.v1.ListOperatorRoundsRequest
+	(*ListOperatorRoundsResponse)(nil),   // 29: rgs.v1.ListOperatorRoundsResponse
+	(*GetOperatorRoundRequest)(nil),      // 30: rgs.v1.GetOperatorRoundRequest
+	(*GetOperatorRoundResponse)(nil),     // 31: rgs.v1.GetOperatorRoundResponse
+	(*WalletEntry)(nil),                  // 32: rgs.v1.WalletEntry
+	(*VoidRoundRequest)(nil),             // 33: rgs.v1.VoidRoundRequest
+	(*VoidRoundResponse)(nil),            // 34: rgs.v1.VoidRoundResponse
+	(*RotateCredentialRequest)(nil),      // 35: rgs.v1.RotateCredentialRequest
+	(*RotateCredentialResponse)(nil),     // 36: rgs.v1.RotateCredentialResponse
+	(*RevokePlayerSessionsRequest)(nil),  // 37: rgs.v1.RevokePlayerSessionsRequest
+	(*RevokePlayerSessionsResponse)(nil), // 38: rgs.v1.RevokePlayerSessionsResponse
+	(*ListOperatorEventsRequest)(nil),    // 39: rgs.v1.ListOperatorEventsRequest
+	(*ListOperatorEventsResponse)(nil),   // 40: rgs.v1.ListOperatorEventsResponse
+	(*OperatorEvent)(nil),                // 41: rgs.v1.OperatorEvent
+	(*EndSessionRequest)(nil),            // 42: rgs.v1.EndSessionRequest
+	(*EndSessionResponse)(nil),           // 43: rgs.v1.EndSessionResponse
+	(*MoveMinesRequest)(nil),             // 44: rgs.v1.MoveMinesRequest
+	(*MoveMinesResponse)(nil),            // 45: rgs.v1.MoveMinesResponse
+	(v1.GameMode)(0),                     // 46: tumble.v1.GameMode
+	(*v11.Board)(nil),                    // 47: plinko.v1.Board
+	(*v12.Paytable)(nil),                 // 48: wheel.v1.Paytable
+	(*timestamppb.Timestamp)(nil),        // 49: google.protobuf.Timestamp
+	(*v11.DropOptions)(nil),              // 50: plinko.v1.DropOptions
+	(v13.SpireRisk)(0),                   // 51: mines.v1.SpireRisk
+	(*v14.BlackjackWagers)(nil),          // 52: cards.v1.BlackjackWagers
+	(*v1.SpinResponse)(nil),              // 53: tumble.v1.SpinResponse
+	(*v11.DropResponse)(nil),             // 54: plinko.v1.DropResponse
+	(*v13.Snapshot)(nil),                 // 55: mines.v1.Snapshot
+	(*v14.Snapshot)(nil),                 // 56: cards.v1.Snapshot
+	(*v12.Outcome)(nil),                  // 57: wheel.v1.Outcome
+	(*v15.Outcome)(nil),                  // 58: shell.v1.Outcome
+	(*v14.MoveRequest)(nil),              // 59: cards.v1.MoveRequest
+	(*structpb.Struct)(nil),              // 60: google.protobuf.Struct
+	(*v13.MoveRequest)(nil),              // 61: mines.v1.MoveRequest
 }
 var file_rgs_v1_rgs_proto_depIdxs = []int32{
-	44, // 0: rgs.v1.WagerOption.mode:type_name -> tumble.v1.GameMode
+	46, // 0: rgs.v1.WagerOption.mode:type_name -> tumble.v1.GameMode
 	1,  // 1: rgs.v1.Offer.wagers:type_name -> rgs.v1.WagerOption
-	45, // 2: rgs.v1.Offer.plinko_board:type_name -> plinko.v1.Board
-	46, // 3: rgs.v1.Offer.wheel_paytable:type_name -> wheel.v1.Paytable
+	47, // 2: rgs.v1.Offer.plinko_board:type_name -> plinko.v1.Board
+	48, // 3: rgs.v1.Offer.wheel_paytable:type_name -> wheel.v1.Paytable
 	2,  // 4: rgs.v1.ListOffersResponse.offers:type_name -> rgs.v1.Offer
-	44, // 5: rgs.v1.PublishOfferRequest.modes:type_name -> tumble.v1.GameMode
+	46, // 5: rgs.v1.PublishOfferRequest.modes:type_name -> tumble.v1.GameMode
 	2,  // 6: rgs.v1.PublishOfferResponse.offer:type_name -> rgs.v1.Offer
 	2,  // 7: rgs.v1.SetOfferEnabledResponse.offer:type_name -> rgs.v1.Offer
-	47, // 8: rgs.v1.LaunchResponse.expires_at:type_name -> google.protobuf.Timestamp
+	49, // 8: rgs.v1.LaunchResponse.expires_at:type_name -> google.protobuf.Timestamp
 	15, // 9: rgs.v1.RedeemLaunchResponse.session:type_name -> rgs.v1.Session
 	15, // 10: rgs.v1.GetSessionResponse.session:type_name -> rgs.v1.Session
 	2,  // 11: rgs.v1.Session.offer:type_name -> rgs.v1.Offer
-	47, // 12: rgs.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
+	49, // 12: rgs.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
 	16, // 13: rgs.v1.Session.pending_round:type_name -> rgs.v1.RoundSummary
-	44, // 14: rgs.v1.RoundSummary.mode:type_name -> tumble.v1.GameMode
+	46, // 14: rgs.v1.RoundSummary.mode:type_name -> tumble.v1.GameMode
 	0,  // 15: rgs.v1.RoundSummary.status:type_name -> rgs.v1.RoundStatus
-	47, // 16: rgs.v1.RoundSummary.created_at:type_name -> google.protobuf.Timestamp
-	47, // 17: rgs.v1.RoundSummary.completed_at:type_name -> google.protobuf.Timestamp
-	48, // 18: rgs.v1.RoundSummary.plinko_options:type_name -> plinko.v1.DropOptions
-	49, // 19: rgs.v1.RoundSummary.spire_risk:type_name -> mines.v1.SpireRisk
-	50, // 20: rgs.v1.RoundSummary.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
+	49, // 16: rgs.v1.RoundSummary.created_at:type_name -> google.protobuf.Timestamp
+	49, // 17: rgs.v1.RoundSummary.completed_at:type_name -> google.protobuf.Timestamp
+	50, // 18: rgs.v1.RoundSummary.plinko_options:type_name -> plinko.v1.DropOptions
+	51, // 19: rgs.v1.RoundSummary.spire_risk:type_name -> mines.v1.SpireRisk
+	52, // 20: rgs.v1.RoundSummary.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
 	16, // 21: rgs.v1.Round.summary:type_name -> rgs.v1.RoundSummary
-	51, // 22: rgs.v1.Round.playback:type_name -> tumble.v1.SpinResponse
-	52, // 23: rgs.v1.Round.plinko_playback:type_name -> plinko.v1.DropResponse
-	53, // 24: rgs.v1.Round.mines:type_name -> mines.v1.Snapshot
-	54, // 25: rgs.v1.Round.cards:type_name -> cards.v1.Snapshot
-	55, // 26: rgs.v1.Round.wheel_playback:type_name -> wheel.v1.Outcome
-	44, // 27: rgs.v1.SpinRequest.mode:type_name -> tumble.v1.GameMode
-	48, // 28: rgs.v1.SpinRequest.plinko_options:type_name -> plinko.v1.DropOptions
-	49, // 29: rgs.v1.SpinRequest.spire_risk:type_name -> mines.v1.SpireRisk
-	50, // 30: rgs.v1.SpinRequest.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
-	17, // 31: rgs.v1.SpinResponse.round:type_name -> rgs.v1.Round
-	56, // 32: rgs.v1.MoveCardsRequest.move:type_name -> cards.v1.MoveRequest
-	17, // 33: rgs.v1.MoveCardsResponse.round:type_name -> rgs.v1.Round
-	16, // 34: rgs.v1.ListRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
-	17, // 35: rgs.v1.GetRoundResponse.round:type_name -> rgs.v1.Round
-	16, // 36: rgs.v1.ListOperatorRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
-	17, // 37: rgs.v1.GetOperatorRoundResponse.round:type_name -> rgs.v1.Round
-	30, // 38: rgs.v1.GetOperatorRoundResponse.wallet_entries:type_name -> rgs.v1.WalletEntry
-	47, // 39: rgs.v1.WalletEntry.created_at:type_name -> google.protobuf.Timestamp
-	17, // 40: rgs.v1.VoidRoundResponse.round:type_name -> rgs.v1.Round
-	39, // 41: rgs.v1.ListOperatorEventsResponse.events:type_name -> rgs.v1.OperatorEvent
-	57, // 42: rgs.v1.OperatorEvent.details:type_name -> google.protobuf.Struct
-	47, // 43: rgs.v1.OperatorEvent.created_at:type_name -> google.protobuf.Timestamp
-	58, // 44: rgs.v1.MoveMinesRequest.move:type_name -> mines.v1.MoveRequest
-	17, // 45: rgs.v1.MoveMinesResponse.round:type_name -> rgs.v1.Round
-	3,  // 46: rgs.v1.OperatorService.ListOffers:input_type -> rgs.v1.ListOffersRequest
-	5,  // 47: rgs.v1.OperatorService.PublishOffer:input_type -> rgs.v1.PublishOfferRequest
-	7,  // 48: rgs.v1.OperatorService.SetOfferEnabled:input_type -> rgs.v1.SetOfferEnabledRequest
-	9,  // 49: rgs.v1.OperatorService.Launch:input_type -> rgs.v1.LaunchRequest
-	26, // 50: rgs.v1.OperatorService.ListOperatorRounds:input_type -> rgs.v1.ListOperatorRoundsRequest
-	28, // 51: rgs.v1.OperatorService.GetOperatorRound:input_type -> rgs.v1.GetOperatorRoundRequest
-	31, // 52: rgs.v1.OperatorService.VoidRound:input_type -> rgs.v1.VoidRoundRequest
-	33, // 53: rgs.v1.OperatorService.RotateCredential:input_type -> rgs.v1.RotateCredentialRequest
-	35, // 54: rgs.v1.OperatorService.RevokePlayerSessions:input_type -> rgs.v1.RevokePlayerSessionsRequest
-	37, // 55: rgs.v1.OperatorService.ListOperatorEvents:input_type -> rgs.v1.ListOperatorEventsRequest
-	11, // 56: rgs.v1.PlayerService.RedeemLaunch:input_type -> rgs.v1.RedeemLaunchRequest
-	13, // 57: rgs.v1.PlayerService.GetSession:input_type -> rgs.v1.GetSessionRequest
-	18, // 58: rgs.v1.PlayerService.Spin:input_type -> rgs.v1.SpinRequest
-	42, // 59: rgs.v1.PlayerService.MoveMines:input_type -> rgs.v1.MoveMinesRequest
-	20, // 60: rgs.v1.PlayerService.MoveCards:input_type -> rgs.v1.MoveCardsRequest
-	22, // 61: rgs.v1.PlayerService.ListRounds:input_type -> rgs.v1.ListRoundsRequest
-	24, // 62: rgs.v1.PlayerService.GetRound:input_type -> rgs.v1.GetRoundRequest
-	40, // 63: rgs.v1.PlayerService.EndSession:input_type -> rgs.v1.EndSessionRequest
-	4,  // 64: rgs.v1.OperatorService.ListOffers:output_type -> rgs.v1.ListOffersResponse
-	6,  // 65: rgs.v1.OperatorService.PublishOffer:output_type -> rgs.v1.PublishOfferResponse
-	8,  // 66: rgs.v1.OperatorService.SetOfferEnabled:output_type -> rgs.v1.SetOfferEnabledResponse
-	10, // 67: rgs.v1.OperatorService.Launch:output_type -> rgs.v1.LaunchResponse
-	27, // 68: rgs.v1.OperatorService.ListOperatorRounds:output_type -> rgs.v1.ListOperatorRoundsResponse
-	29, // 69: rgs.v1.OperatorService.GetOperatorRound:output_type -> rgs.v1.GetOperatorRoundResponse
-	32, // 70: rgs.v1.OperatorService.VoidRound:output_type -> rgs.v1.VoidRoundResponse
-	34, // 71: rgs.v1.OperatorService.RotateCredential:output_type -> rgs.v1.RotateCredentialResponse
-	36, // 72: rgs.v1.OperatorService.RevokePlayerSessions:output_type -> rgs.v1.RevokePlayerSessionsResponse
-	38, // 73: rgs.v1.OperatorService.ListOperatorEvents:output_type -> rgs.v1.ListOperatorEventsResponse
-	12, // 74: rgs.v1.PlayerService.RedeemLaunch:output_type -> rgs.v1.RedeemLaunchResponse
-	14, // 75: rgs.v1.PlayerService.GetSession:output_type -> rgs.v1.GetSessionResponse
-	19, // 76: rgs.v1.PlayerService.Spin:output_type -> rgs.v1.SpinResponse
-	43, // 77: rgs.v1.PlayerService.MoveMines:output_type -> rgs.v1.MoveMinesResponse
-	21, // 78: rgs.v1.PlayerService.MoveCards:output_type -> rgs.v1.MoveCardsResponse
-	23, // 79: rgs.v1.PlayerService.ListRounds:output_type -> rgs.v1.ListRoundsResponse
-	25, // 80: rgs.v1.PlayerService.GetRound:output_type -> rgs.v1.GetRoundResponse
-	41, // 81: rgs.v1.PlayerService.EndSession:output_type -> rgs.v1.EndSessionResponse
-	64, // [64:82] is the sub-list for method output_type
-	46, // [46:64] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	53, // 22: rgs.v1.Round.playback:type_name -> tumble.v1.SpinResponse
+	54, // 23: rgs.v1.Round.plinko_playback:type_name -> plinko.v1.DropResponse
+	55, // 24: rgs.v1.Round.mines:type_name -> mines.v1.Snapshot
+	56, // 25: rgs.v1.Round.cards:type_name -> cards.v1.Snapshot
+	57, // 26: rgs.v1.Round.wheel_playback:type_name -> wheel.v1.Outcome
+	58, // 27: rgs.v1.Round.shell_playback:type_name -> shell.v1.Outcome
+	46, // 28: rgs.v1.SpinRequest.mode:type_name -> tumble.v1.GameMode
+	50, // 29: rgs.v1.SpinRequest.plinko_options:type_name -> plinko.v1.DropOptions
+	51, // 30: rgs.v1.SpinRequest.spire_risk:type_name -> mines.v1.SpireRisk
+	52, // 31: rgs.v1.SpinRequest.blackjack_wagers:type_name -> cards.v1.BlackjackWagers
+	17, // 32: rgs.v1.SpinResponse.round:type_name -> rgs.v1.Round
+	59, // 33: rgs.v1.MoveCardsRequest.move:type_name -> cards.v1.MoveRequest
+	17, // 34: rgs.v1.MoveCardsResponse.round:type_name -> rgs.v1.Round
+	17, // 35: rgs.v1.MoveShellResponse.round:type_name -> rgs.v1.Round
+	16, // 36: rgs.v1.ListRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
+	17, // 37: rgs.v1.GetRoundResponse.round:type_name -> rgs.v1.Round
+	16, // 38: rgs.v1.ListOperatorRoundsResponse.rounds:type_name -> rgs.v1.RoundSummary
+	17, // 39: rgs.v1.GetOperatorRoundResponse.round:type_name -> rgs.v1.Round
+	32, // 40: rgs.v1.GetOperatorRoundResponse.wallet_entries:type_name -> rgs.v1.WalletEntry
+	49, // 41: rgs.v1.WalletEntry.created_at:type_name -> google.protobuf.Timestamp
+	17, // 42: rgs.v1.VoidRoundResponse.round:type_name -> rgs.v1.Round
+	41, // 43: rgs.v1.ListOperatorEventsResponse.events:type_name -> rgs.v1.OperatorEvent
+	60, // 44: rgs.v1.OperatorEvent.details:type_name -> google.protobuf.Struct
+	49, // 45: rgs.v1.OperatorEvent.created_at:type_name -> google.protobuf.Timestamp
+	61, // 46: rgs.v1.MoveMinesRequest.move:type_name -> mines.v1.MoveRequest
+	17, // 47: rgs.v1.MoveMinesResponse.round:type_name -> rgs.v1.Round
+	3,  // 48: rgs.v1.OperatorService.ListOffers:input_type -> rgs.v1.ListOffersRequest
+	5,  // 49: rgs.v1.OperatorService.PublishOffer:input_type -> rgs.v1.PublishOfferRequest
+	7,  // 50: rgs.v1.OperatorService.SetOfferEnabled:input_type -> rgs.v1.SetOfferEnabledRequest
+	9,  // 51: rgs.v1.OperatorService.Launch:input_type -> rgs.v1.LaunchRequest
+	28, // 52: rgs.v1.OperatorService.ListOperatorRounds:input_type -> rgs.v1.ListOperatorRoundsRequest
+	30, // 53: rgs.v1.OperatorService.GetOperatorRound:input_type -> rgs.v1.GetOperatorRoundRequest
+	33, // 54: rgs.v1.OperatorService.VoidRound:input_type -> rgs.v1.VoidRoundRequest
+	35, // 55: rgs.v1.OperatorService.RotateCredential:input_type -> rgs.v1.RotateCredentialRequest
+	37, // 56: rgs.v1.OperatorService.RevokePlayerSessions:input_type -> rgs.v1.RevokePlayerSessionsRequest
+	39, // 57: rgs.v1.OperatorService.ListOperatorEvents:input_type -> rgs.v1.ListOperatorEventsRequest
+	11, // 58: rgs.v1.PlayerService.RedeemLaunch:input_type -> rgs.v1.RedeemLaunchRequest
+	13, // 59: rgs.v1.PlayerService.GetSession:input_type -> rgs.v1.GetSessionRequest
+	18, // 60: rgs.v1.PlayerService.Spin:input_type -> rgs.v1.SpinRequest
+	44, // 61: rgs.v1.PlayerService.MoveMines:input_type -> rgs.v1.MoveMinesRequest
+	20, // 62: rgs.v1.PlayerService.MoveCards:input_type -> rgs.v1.MoveCardsRequest
+	22, // 63: rgs.v1.PlayerService.MoveShell:input_type -> rgs.v1.MoveShellRequest
+	24, // 64: rgs.v1.PlayerService.ListRounds:input_type -> rgs.v1.ListRoundsRequest
+	26, // 65: rgs.v1.PlayerService.GetRound:input_type -> rgs.v1.GetRoundRequest
+	42, // 66: rgs.v1.PlayerService.EndSession:input_type -> rgs.v1.EndSessionRequest
+	4,  // 67: rgs.v1.OperatorService.ListOffers:output_type -> rgs.v1.ListOffersResponse
+	6,  // 68: rgs.v1.OperatorService.PublishOffer:output_type -> rgs.v1.PublishOfferResponse
+	8,  // 69: rgs.v1.OperatorService.SetOfferEnabled:output_type -> rgs.v1.SetOfferEnabledResponse
+	10, // 70: rgs.v1.OperatorService.Launch:output_type -> rgs.v1.LaunchResponse
+	29, // 71: rgs.v1.OperatorService.ListOperatorRounds:output_type -> rgs.v1.ListOperatorRoundsResponse
+	31, // 72: rgs.v1.OperatorService.GetOperatorRound:output_type -> rgs.v1.GetOperatorRoundResponse
+	34, // 73: rgs.v1.OperatorService.VoidRound:output_type -> rgs.v1.VoidRoundResponse
+	36, // 74: rgs.v1.OperatorService.RotateCredential:output_type -> rgs.v1.RotateCredentialResponse
+	38, // 75: rgs.v1.OperatorService.RevokePlayerSessions:output_type -> rgs.v1.RevokePlayerSessionsResponse
+	40, // 76: rgs.v1.OperatorService.ListOperatorEvents:output_type -> rgs.v1.ListOperatorEventsResponse
+	12, // 77: rgs.v1.PlayerService.RedeemLaunch:output_type -> rgs.v1.RedeemLaunchResponse
+	14, // 78: rgs.v1.PlayerService.GetSession:output_type -> rgs.v1.GetSessionResponse
+	19, // 79: rgs.v1.PlayerService.Spin:output_type -> rgs.v1.SpinResponse
+	45, // 80: rgs.v1.PlayerService.MoveMines:output_type -> rgs.v1.MoveMinesResponse
+	21, // 81: rgs.v1.PlayerService.MoveCards:output_type -> rgs.v1.MoveCardsResponse
+	23, // 82: rgs.v1.PlayerService.MoveShell:output_type -> rgs.v1.MoveShellResponse
+	25, // 83: rgs.v1.PlayerService.ListRounds:output_type -> rgs.v1.ListRoundsResponse
+	27, // 84: rgs.v1.PlayerService.GetRound:output_type -> rgs.v1.GetRoundResponse
+	43, // 85: rgs.v1.PlayerService.EndSession:output_type -> rgs.v1.EndSessionResponse
+	67, // [67:86] is the sub-list for method output_type
+	48, // [48:67] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_rgs_v1_rgs_proto_init() }
@@ -2911,13 +3061,14 @@ func file_rgs_v1_rgs_proto_init() {
 	file_rgs_v1_rgs_proto_msgTypes[15].OneofWrappers = []any{}
 	file_rgs_v1_rgs_proto_msgTypes[16].OneofWrappers = []any{}
 	file_rgs_v1_rgs_proto_msgTypes[17].OneofWrappers = []any{}
+	file_rgs_v1_rgs_proto_msgTypes[21].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rgs_v1_rgs_proto_rawDesc), len(file_rgs_v1_rgs_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   43,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

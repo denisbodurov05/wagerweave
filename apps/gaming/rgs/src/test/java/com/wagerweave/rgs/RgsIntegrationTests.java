@@ -34,6 +34,7 @@ import mines.v1.Mines;
 import plinko.v1.Plinko.DropOptions;
 import plinko.v1.Plinko.Risk;
 import rgs.v1.Rgs.*;
+import shell.v1.Shell;
 import tumble.v1.Tumble;
 import tumble.v1.Tumble.GameMode;
 import tumble.v1.TumbleServiceGrpc;
@@ -365,6 +366,111 @@ class RgsIntegrationTests {
                         SELECT count(*) FROM sandbox_wallet.accounts a
                         JOIN rgs.operators o ON o.id = a.operator_id WHERE o.seamless_wallet
                         """).query(Long.class).single());
+            }
+        }
+    }
+
+    @Test
+    void shellRecoversBothBallModesWithoutExposingTheDrawOrPayingTwice() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_SHELL_ENGINE_BINARY");
+        String stubJar = System.getenv("RGS_TEST_MOCK_OPERATOR_JAR");
+        assumeTrue(binary != null && !binary.isBlank() && stubJar != null && !stubJar.isBlank(),
+                "Set RGS_TEST_SHELL_ENGINE_BINARY and RGS_TEST_MOCK_OPERATOR_JAR for Shell settlement");
+        String engineToken = Tokens.issue();
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            String operator = Tokens.issue();
+            SandboxDatabaseSetup.bootstrapSeamlessOperator(jdbc, operator);
+            try (var tumble = sandbox.startEngine();
+                    var shell = RgsTestSupport.Engine.startShell(binary, engineToken);
+                    var wallet = RgsTestSupport.MockWallet.start(stubJar);
+                    var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                            sandbox.engineToken(), "--SHELL_ENGINE_URL=" + shell.endpoint(),
+                            "--SHELL_ENGINE_TOKEN=" + engineToken, "--RGS_SEAMLESS_WALLET_URL=" + wallet.endpoint(),
+                            "--RGS_SEAMLESS_WALLET_TOKEN=" + wallet.token())) {
+                var offer = rgs
+                    .call(getPublishOfferMethod(), operator,
+                            PublishOfferRequest.newBuilder()
+                                .setKey("shell")
+                                .setTitle("Shell")
+                                .setGame("shell")
+                                .setSkin("shell")
+                                .addBaseBetsMinor(100)
+                                .addModes(GameMode.GAME_MODE_NORMAL)
+                                .build())
+                    .getOffer();
+                assertEquals("shell-96-v1", offer.getMathVersion());
+                for (int count : List.of(1, 2)) {
+                    String reference = "shell-" + UUID.randomUUID();
+                    var launch = LaunchRequest.newBuilder().setOfferKey("shell").setPlayerReference(reference).build();
+                    var launched = redeem(rgs, rgs.call(getLaunchMethod(), operator, launch));
+                    String initial = launched.getSessionToken();
+                    long openingBalance = launched.getSession().getBalanceMinor();
+                    assertCode(Status.Code.INVALID_ARGUMENT, () -> spin(rgs, initial, standardSpin()));
+                    var wager = standardSpin().toBuilder().setShellBallCount(count).build();
+                    var pending = spin(rgs, initial, wager);
+                    String id = pending.getSummary().getId();
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, pending.getSummary().getStatus());
+                    assertFalse(pending.hasBalanceAfterMinor());
+                    assertFalse(pending.getShellCanPick());
+                    assertFalse(pending.hasShellPlayback());
+                    assertEquals(openingBalance - 100, wallet.balance(reference));
+                    assertCode(Status.Code.ALREADY_EXISTS,
+                            () -> spin(rgs, initial, wager.toBuilder().setShellBallCount(3 - count).build()));
+                    retryNow(jdbc, id);
+                    spin(rgs, initial, wager);
+                    var lookup = GetRoundRequest.newBuilder().setRoundId(id).build();
+                    long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+                    while (!rgs.call(getGetRoundMethod(), initial, lookup).getRound().getShellCanPick()) {
+                        assertTrue(System.nanoTime() < deadline, "Shell draw was not stored");
+                        Thread.sleep(50);
+                    }
+
+                    var resumed = redeem(rgs, rgs.call(getLaunchMethod(), operator, launch));
+                    assertEquals(id, resumed.getSession().getPendingRound().getId());
+                    assertEquals(count, resumed.getSession().getPendingRound().getShellBallCount());
+                    var opening = rgs.call(getGetRoundMethod(), resumed.getSessionToken(), lookup).getRound();
+                    assertTrue(opening.getShellCanPick());
+                    assertFalse(opening.hasShellPlayback());
+                    var staff = GetOperatorRoundRequest.newBuilder().setRoundId(id).build();
+                    assertFalse(rgs.call(getGetOperatorRoundMethod(), operator, staff).getRound().hasShellPlayback());
+
+                    byte[] privateDraw = jdbc.sql("SELECT shell_state FROM rgs.rounds WHERE id = ?")
+                        .param(UUID.fromString(id))
+                        .query(byte[].class)
+                        .single();
+                    var balls = Shell.State.parseFrom(privateDraw).getBallCupsList();
+                    assertEquals(count, balls.size());
+                    int cup = balls.getFirst();
+                    var pick = MoveShellRequest.newBuilder().setRoundId(id).setCup(cup).build();
+                    String session = resumed.getSessionToken();
+                    assertCode(Status.Code.INVALID_ARGUMENT,
+                            () -> rgs.call(getMoveShellMethod(), session, pick.toBuilder().clearCup().build()));
+                    var picked = rgs.call(getMoveShellMethod(), session, pick).getRound();
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, picked.getSummary().getStatus());
+                    assertFalse(picked.getShellCanPick());
+                    assertFalse(picked.hasShellPlayback());
+                    awaitWalletOperation(jdbc, id, "credit");
+                    retryNow(jdbc, id);
+
+                    rgs.call(getMoveShellMethod(), session, pick);
+                    var settled = awaitSettlement(rgs, session, lookup);
+                    long payout = count == 1 ? 288 : 144;
+                    assertEquals(payout, settled.getSummary().getPayoutMinor());
+                    assertEquals(payout, settled.getShellPlayback().getPayoutMinor());
+                    assertEquals(cup, settled.getShellPlayback().getPickedCup());
+                    assertEquals(balls, settled.getShellPlayback().getBallCupsList());
+                    assertEquals(openingBalance - 100 + payout, settled.getBalanceAfterMinor());
+                    assertEquals(settled.getBalanceAfterMinor(), wallet.balance(reference));
+                    assertEquals(settled, spin(rgs, session, wager));
+                    assertEquals(settled,
+                            rgs.call(getMoveShellMethod(), session, pick.toBuilder().setCup((cup + 1) % 3).build())
+                                .getRound());
+                    assertEquals(settled, rgs.call(getGetOperatorRoundMethod(), operator, staff).getRound());
+                    assertWalletEntries(rgs, operator, id, List.of("debit", "credit"));
+                }
             }
         }
     }

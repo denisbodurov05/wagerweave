@@ -90,12 +90,23 @@ func ValidBalls(count uint32, balls []uint32) bool {
 	return true
 }
 
+func HitPayout(bet int64, count uint32) (int64, error) {
+	if !ValidBet(bet) || !ValidBallCount(count) {
+		return 0, errors.New("invalid Shell wager")
+	}
+	return bet * release.HitMultipliersHundredths[count-1] / 100, nil
+}
+
 func Payout(bet int64, count uint32, balls []uint32, picked uint32) (int64, error) {
-	if !ValidBet(bet) || !ValidBalls(count, balls) || !ValidCup(picked) {
+	payout, err := HitPayout(bet, count)
+	if err != nil {
+		return 0, err
+	}
+	if !ValidBalls(count, balls) || !ValidCup(picked) {
 		return 0, errors.New("invalid Shell wager or cup selection")
 	}
 	if !slices.Contains(balls, picked) {
 		return 0, nil
 	}
-	return bet * release.HitMultipliersHundredths[count-1] / 100, nil
+	return payout, nil
 }

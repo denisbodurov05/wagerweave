@@ -48,6 +48,7 @@ message State {
   string math_fingerprint = 4;
   repeated uint32 ball_cups = 5;
   Outcome outcome = 6;
+  int64 hit_payout_minor = 7;
 }
 
 // The RGS publishes the outcome after wallet settlement.

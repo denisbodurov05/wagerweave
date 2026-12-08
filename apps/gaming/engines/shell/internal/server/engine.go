@@ -31,13 +31,17 @@ func (e engine) Open(ctx context.Context, req *connect.Request[pb.OpenRequest]) 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	hitPayout, err := shell.HitPayout(in.GetBetMinor(), in.GetBallCount())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	balls, err := shell.Draw(in.GetBallCount(), e.source)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("Shell draw unavailable"))
 	}
 	return connect.NewResponse(&pb.OpenResponse{State: &pb.State{
 		RoundId: in.GetRoundId(), BetMinor: in.GetBetMinor(), BallCount: in.GetBallCount(),
-		MathFingerprint: in.GetMathFingerprint(), BallCups: balls,
+		MathFingerprint: in.GetMathFingerprint(), BallCups: balls, HitPayoutMinor: hitPayout,
 	}}), nil
 }
 
@@ -49,6 +53,10 @@ func (e engine) Pick(_ context.Context, req *connect.Request[pb.PickRequest]) (*
 	}
 	if err := validateWager(state.GetBetMinor(), state.GetMathFingerprint()); err != nil {
 		return nil, err
+	}
+	hitPayout, err := shell.HitPayout(state.GetBetMinor(), state.GetBallCount())
+	if err != nil || hitPayout != state.GetHitPayoutMinor() {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid Shell payout quote"))
 	}
 	payout, err := shell.Payout(state.GetBetMinor(), state.GetBallCount(), state.GetBallCups(), in.GetCup())
 	if err != nil {

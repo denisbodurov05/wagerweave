@@ -342,6 +342,7 @@ type State struct {
 	MathFingerprint string                 `protobuf:"bytes,4,opt,name=math_fingerprint,json=mathFingerprint,proto3" json:"math_fingerprint,omitempty"`
 	BallCups        []uint32               `protobuf:"varint,5,rep,packed,name=ball_cups,json=ballCups,proto3" json:"ball_cups,omitempty"`
 	Outcome         *Outcome               `protobuf:"bytes,6,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	HitPayoutMinor  int64                  `protobuf:"varint,7,opt,name=hit_payout_minor,json=hitPayoutMinor,proto3" json:"hit_payout_minor,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -416,6 +417,13 @@ func (x *State) GetOutcome() *Outcome {
 		return x.Outcome
 	}
 	return nil
+}
+
+func (x *State) GetHitPayoutMinor() int64 {
+	if x != nil {
+		return x.HitPayoutMinor
+	}
+	return 0
 }
 
 // The RGS publishes the outcome after wallet settlement.
@@ -527,7 +535,7 @@ const file_shell_v1_shell_proto_rawDesc = "" +
 	"\x03cup\x18\x02 \x01(\rH\x00R\x03cup\x88\x01\x01B\x06\n" +
 	"\x04_cup\"5\n" +
 	"\fPickResponse\x12%\n" +
-	"\x05state\x18\x01 \x01(\v2\x0f.shell.v1.StateR\x05state\"\xd3\x01\n" +
+	"\x05state\x18\x01 \x01(\v2\x0f.shell.v1.StateR\x05state\"\xfd\x01\n" +
 	"\x05State\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\tR\aroundId\x12\x1b\n" +
 	"\tbet_minor\x18\x02 \x01(\x03R\bbetMinor\x12\x1d\n" +
@@ -535,7 +543,8 @@ const file_shell_v1_shell_proto_rawDesc = "" +
 	"ball_count\x18\x03 \x01(\rR\tballCount\x12)\n" +
 	"\x10math_fingerprint\x18\x04 \x01(\tR\x0fmathFingerprint\x12\x1b\n" +
 	"\tball_cups\x18\x05 \x03(\rR\bballCups\x12+\n" +
-	"\aoutcome\x18\x06 \x01(\v2\x11.shell.v1.OutcomeR\aoutcome\"\xcb\x01\n" +
+	"\aoutcome\x18\x06 \x01(\v2\x11.shell.v1.OutcomeR\aoutcome\x12(\n" +
+	"\x10hit_payout_minor\x18\a \x01(\x03R\x0ehitPayoutMinor\"\xcb\x01\n" +
 	"\aOutcome\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\tR\aroundId\x12\x1b\n" +
 	"\tbet_minor\x18\x02 \x01(\x03R\bbetMinor\x12\x1d\n" +
