@@ -21,6 +21,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import com.google.protobuf.util.JsonFormat;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import java.time.Duration;
 import java.util.List;
@@ -368,6 +369,114 @@ class RgsIntegrationTests {
                         SELECT count(*) FROM sandbox_wallet.accounts a
                         JOIN rgs.operators o ON o.id = a.operator_id WHERE o.seamless_wallet
                         """).query(Long.class).single());
+            }
+        }
+    }
+
+    @Test
+    void plinkoRecoversAnAppliedCreditWithAMismatchedAcknowledgement() throws Exception {
+        var sandbox = Sandbox.configured();
+        String binary = System.getenv("RGS_TEST_PLINKO_ENGINE_BINARY");
+        String stubJar = System.getenv("RGS_TEST_MOCK_OPERATOR_JAR");
+        assumeTrue(binary != null && !binary.isBlank() && stubJar != null && !stubJar.isBlank(),
+                "Set RGS_TEST_PLINKO_ENGINE_BINARY and RGS_TEST_MOCK_OPERATOR_JAR for Plinko wallet recovery");
+        String engineToken = Tokens.issue();
+        String operationsToken = Tokens.issue();
+        String credential = SEAMLESS_TEST_OPERATOR_KEY;
+        try (var pool = Database.openPool(sandbox.databaseUrl())) {
+            SandboxDatabaseSetup.migrate(pool);
+            var jdbc = JdbcClient.create(pool);
+            SandboxDatabaseSetup.bootstrapSeamlessOperator(jdbc, credential);
+            UUID operatorId = operatorId(jdbc, credential);
+            String otherCredential = operator(jdbc);
+            UUID otherOperatorId = operatorId(jdbc, otherCredential);
+            try (var tumble = sandbox.startEngine();
+                    var plinko = RgsTestSupport.Engine.startPlinko(binary, sandbox.databaseUrl(), engineToken);
+                    var wallet = RgsTestSupport.MockWallet.start(stubJar, false);
+                    var fault = new RgsTestSupport.CreditReplyFault(wallet)) {
+                var options = new String[] { "--PLINKO_ENGINE_URL=" + plinko.endpoint(),
+                        "--PLINKO_ENGINE_TOKEN=" + engineToken, "--RGS_SEAMLESS_WALLET_URL=" + fault.endpoint(),
+                        "--RGS_SEAMLESS_WALLET_TOKEN=" + wallet.token(), "--rgs.operations.enabled=true",
+                        "--BACKOFFICE_RGS_TOKEN=" + operationsToken };
+                var offer = PublishOfferRequest.newBuilder()
+                    .setGame("plinko")
+                    .setSkin("plinko")
+                    .setKey("plinko-recovery")
+                    .setTitle("Plinko recovery")
+                    .addBaseBetsMinor(100)
+                    .addModes(GameMode.GAME_MODE_NORMAL)
+                    .build();
+                String player = "plinko-recovery-" + UUID.randomUUID();
+                var launch = LaunchRequest.newBuilder().setOfferKey(offer.getKey()).setPlayerReference(player).build();
+                var wager = standardSpin();
+                var http = HttpClient.newHttpClient();
+                String session;
+                String roundId;
+                long opening;
+                long payout;
+                try (var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                        sandbox.engineToken(), options)) {
+                    rgs.call(getPublishOfferMethod(), otherCredential, offer);
+                    redeem(rgs, rgs.call(getLaunchMethod(), otherCredential, launch));
+                    rgs.call(getPublishOfferMethod(), credential, offer);
+                    var launched = redeem(rgs, rgs.call(getLaunchMethod(), credential, launch));
+                    session = launched.getSessionToken();
+                    opening = launched.getSession().getBalanceMinor();
+
+                    var pending = spin(rgs, session, wager);
+                    roundId = pending.getSummary().getId();
+                    assertEquals(RoundStatus.ROUND_STATUS_PENDING, pending.getSummary().getStatus());
+                    assertTrue(fault.awaitCreditReply(), "Mock wallet did not acknowledge the credit");
+                    assertFalse(rgs
+                        .call(getGetRoundMethod(), session, GetRoundRequest.newBuilder().setRoundId(roundId).build())
+                        .getRound()
+                        .hasPlinkoPlayback());
+                    assertWalletEntries(rgs, credential, roundId, List.of("debit"));
+
+                    String filter = "roundId=" + roundId + "&playerReference=" + player;
+                    var rows = walletJournal(http, rgs, operationsToken, operatorId, filter);
+                    assertEquals(2, rows.size());
+                    var credit = rows.valueStream()
+                        .filter(row -> row.get("reference").asString().equals(roundId + ":credit"))
+                        .findFirst()
+                        .orElseThrow();
+                    assertEquals("pending", credit.get("state").asString());
+                    assertTrue(credit.get("balanceAfterMinor").isNull());
+                    payout = credit.get("amountMinor").asLong();
+                    assertTrue(payout > 0);
+                    assertEquals(opening - wager.getBaseBetMinor() + payout, wallet.balance(player));
+                    assertEquals(1,
+                            walletJournal(http, rgs, operationsToken, otherOperatorId, "playerReference=" + player)
+                                .size());
+                    assertTrue(walletJournal(http, rgs, operationsToken, otherOperatorId, filter).isEmpty());
+                }
+
+                fault.restoreCreditReplies();
+                try (var rgs = new RgsTestSupport("sandbox", sandbox.databaseUrl(), tumble.endpoint(),
+                        sandbox.engineToken(), options)) {
+                    retryNow(jdbc, roundId);
+                    var round = awaitSettlement(rgs, session, GetRoundRequest.newBuilder().setRoundId(roundId).build());
+                    long expectedBalance = opening - wager.getBaseBetMinor() + payout;
+                    assertEquals(payout, round.getPlinkoPlayback().getPayoutMinor());
+                    assertEquals(expectedBalance, round.getBalanceAfterMinor());
+                    assertEquals(expectedBalance, wallet.balance(player));
+                    assertEquals(round, spin(rgs, session, wager));
+                    assertWalletEntries(rgs, credential, roundId, List.of("debit", "credit"));
+                    var references = fault.creditReferences();
+                    assertTrue(references.size() >= 2, "Credit was never retried");
+                    assertTrue(references.stream().allMatch(reference -> reference.equals(roundId + ":credit")));
+
+                    var rows = walletJournal(http, rgs, operationsToken, operatorId, "roundId=" + roundId);
+                    assertEquals(2, rows.size());
+                    assertTrue(rows.valueStream().allMatch(row -> row.get("state").asString().equals("applied")));
+                    var next = spin(rgs, session, standardSpin());
+                    var outside = awaitSettlement(rgs, session,
+                            GetRoundRequest.newBuilder().setRoundId(next.getSummary().getId()).build());
+                    String cursor = outside.getSummary().getId() + ":credit";
+                    assertTrue(walletJournal(http, rgs, operationsToken, operatorId,
+                            "roundId=" + roundId + "&before=" + cursor)
+                        .isEmpty());
+                }
             }
         }
     }
@@ -1096,6 +1205,24 @@ class RgsIntegrationTests {
         assertEquals(kinds, entries.stream().map(WalletEntry::getKind).toList());
         assertEquals(kinds.stream().map(kind -> round + ":" + kind).toList(),
                 entries.stream().map(WalletEntry::getReference).toList());
+    }
+
+    private static JsonNode walletJournal(HttpClient http, RgsTestSupport rgs, String token, UUID operator,
+            String filter) throws Exception {
+        var uri = URI.create(rgs.endpoint() + "/internal/operations/operators/" + operator + "/transactions?" + filter);
+        var response = http.send(HttpRequest.newBuilder(uri)
+            .timeout(Duration.ofSeconds(5))
+            .header("Authorization", "Bearer " + token)
+            .build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode(), response.body());
+        return new JsonMapper().readTree(response.body()).get("rows");
+    }
+
+    private static UUID operatorId(JdbcClient jdbc, String credential) {
+        return jdbc.sql("SELECT id FROM rgs.operators WHERE credential_digest = ?")
+            .param(Tokens.digest(credential))
+            .query(UUID.class)
+            .single();
     }
 
     private static String operator(JdbcClient jdbc) {

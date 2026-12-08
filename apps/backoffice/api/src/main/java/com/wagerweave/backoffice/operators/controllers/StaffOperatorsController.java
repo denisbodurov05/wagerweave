@@ -73,9 +73,10 @@ class StaffOperatorsController {
 
     @GetMapping("/{operator}/transactions")
     TransactionPage transactions(@PathVariable UUID operator, @RequestParam(defaultValue = "") String playerReference,
-            @RequestParam(defaultValue = "") String before) {
-        return rgs.read("/operators/{operator}/transactions?playerReference={playerReference}&before={before}",
-                TransactionPage.class, operator, playerReference, before);
+            @RequestParam(defaultValue = "") String roundId, @RequestParam(defaultValue = "") String before) {
+        return rgs.read(
+                "/operators/{operator}/transactions?playerReference={playerReference}&roundId={roundId}&before={before}",
+                TransactionPage.class, operator, playerReference, roundId, before);
     }
 
 }

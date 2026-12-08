@@ -79,6 +79,12 @@ jobs:
           printf 'rgs-integration=%s\n' "$rgs_integration" >> "$GITHUB_OUTPUT"
           backoffice_browser="$(jq 'any(.[]; . == "backoffice" or . == "backoffice-api" or . == "rgs" or . == "engine-tumble" or . == "engine-shell")' <<< "$projects")"
           printf 'backoffice-browser=%s\n' "$backoffice_browser" >> "$GITHUB_OUTPUT"
+          operator_pilot="$(jq 'any(.[]; . == "client" or . == "operator-sandbox" or . == "mock-operator" or . == "rgs" or . == "engine-tumble" or . == "engine-plinko" or . == "backoffice" or . == "backoffice-api")' <<< "$projects")"
+          if [[ "$GITHUB_EVENT_NAME" == push ]] || ! git diff --quiet "$NX_BASE" "$NX_HEAD" -- \
+            tests/operator-pilot tests/e2e/plinko-sandbox.spec.ts tests/e2e/support/plinko-sandbox.ts; then
+            operator_pilot=true
+          fi
+          printf 'operator-pilot=%s\n' "$operator_pilot" >> "$GITHUB_OUTPUT"
 
       - name: Check changed file formatting
         run: npx nx format:check
@@ -128,10 +134,21 @@ jobs:
           RGS_TEST_SHELL_ENGINE_BINARY: ${{ github.workspace }}/dist/apps/engine/shell/server
           RGS_TEST_MOCK_OPERATOR_JAR: ${{ github.workspace }}/stubs/operator/target/mock-operator.jar
           RGS_TEST_BACKOFFICE_API_JAR: ${{ github.workspace }}/apps/backoffice/api/target/backoffice-api.jar
-        run: npx nx run rgs:test --output-style=static
+        run: |
+          npx nx run rgs:test --output-style=static
+          python3 - <<'PY'
+          from xml.etree import ElementTree
 
-      - name: Install Chromium for Backoffice browser tests
-        if: steps.projects.outputs.backoffice-browser == 'true'
+          report = "apps/gaming/rgs/target/surefire-reports/TEST-com.wagerweave.rgs.RgsIntegrationTests.xml"
+          suite = ElementTree.parse(report).getroot()
+          runs = int(suite.get("tests", "0"))
+          if runs == 0 or suite.get("skipped") != "0":
+              raise SystemExit("The PostgreSQL RGS integration suite must run with zero skips.")
+          print(f"Verified {runs} PostgreSQL RGS integration cases with zero skips.")
+          PY
+
+      - name: Install Chromium for browser tests
+        if: steps.projects.outputs.backoffice-browser == 'true' || steps.projects.outputs.operator-pilot == 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Test Backoffice in Chromium
@@ -139,6 +156,18 @@ jobs:
         env:
           BACKOFFICE_TEST_DATABASE_URL: postgres://postgres:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/wagerweave_test?sslmode=disable
         run: npx nx run backoffice:e2e --parallel=2 --output-style=static
+
+      - name: Create the disposable operator pilot database
+        if: steps.projects.outputs.operator-pilot == 'true'
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec "$POSTGRES_CONTAINER" createdb --username postgres wagerweave_operator_pilot
+
+      - name: Test the operator pilot in Chromium
+        if: steps.projects.outputs.operator-pilot == 'true'
+        env:
+          OPERATOR_PILOT_DATABASE_URL: postgres://postgres:ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/wagerweave_operator_pilot?sslmode=disable
+        run: npx nx run client:pilot-e2e --parallel=2 --output-style=static
 
       - name: Build affected projects
         run: npx nx affected -t build --parallel=2 --output-style=static

@@ -3,10 +3,13 @@ package com.wagerweave.rgs;
 import com.google.protobuf.Message;
 import com.google.protobuf.Struct;
 import com.google.protobuf.util.JsonFormat;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 import io.grpc.MethodDescriptor;
 import io.grpc.Status;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,12 +20,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.server.context.ConfigurableWebServerApplicationContext;
 import rgs.v1.OperatorServiceGrpc;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -119,6 +128,10 @@ final class RgsTestSupport implements AutoCloseable {
     record MockWallet(String endpoint, String token, Process process) implements AutoCloseable {
 
         static MockWallet start(String jar) throws Exception {
+            return start(jar, true);
+        }
+
+        static MockWallet start(String jar, boolean loseResponse) throws Exception {
             String token = Tokens.issue();
             int port;
             try (var listener = new ServerSocket(0)) {
@@ -129,7 +142,7 @@ final class RgsTestSupport implements AutoCloseable {
                     "--spring.main.banner-mode=off", "--logging.level.root=ERROR")
                 .redirectError(ProcessBuilder.Redirect.INHERIT);
             command.environment().put("RGS_SEAMLESS_WALLET_TOKEN", token);
-            command.environment().put("MOCK_WALLET_LOSE_RESPONSE", "true");
+            command.environment().put("MOCK_WALLET_LOSE_RESPONSE", Boolean.toString(loseResponse));
             var wallet = new MockWallet("http://127.0.0.1:" + port, token, command.start());
             try {
                 for (int attempt = 0; attempt < 120 && wallet.process.isAlive(); attempt++) {
@@ -170,6 +183,83 @@ final class RgsTestSupport implements AutoCloseable {
             if (!process.waitFor(3, TimeUnit.SECONDS)) {
                 process.destroyForcibly().waitFor();
             }
+        }
+
+    }
+
+    static final class CreditReplyFault implements AutoCloseable {
+
+        private final HttpServer server;
+
+        private final JsonMapper json = new JsonMapper();
+
+        private final AtomicBoolean changeAmount = new AtomicBoolean(true);
+
+        private final List<String> creditReferences = new CopyOnWriteArrayList<>();
+
+        private final CountDownLatch firstCredit = new CountDownLatch(1);
+
+        CreditReplyFault(MockWallet wallet) throws IOException {
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/wallet/", exchange -> forward(wallet.endpoint(), exchange));
+            server.start();
+        }
+
+        String endpoint() {
+            return "http://127.0.0.1:" + server.getAddress().getPort();
+        }
+
+        void restoreCreditReplies() {
+            changeAmount.set(false);
+        }
+
+        boolean awaitCreditReply() throws InterruptedException {
+            return firstCredit.await(5, TimeUnit.SECONDS);
+        }
+
+        List<String> creditReferences() {
+            return List.copyOf(creditReferences);
+        }
+
+        private void forward(String endpoint, HttpExchange exchange) throws IOException {
+            try (exchange) {
+                byte[] requestBody = exchange.getRequestBody().readAllBytes();
+                var request = HttpRequest.newBuilder(URI.create(endpoint + exchange.getRequestURI()))
+                    .timeout(Duration.ofSeconds(2))
+                    .header("Authorization", exchange.getRequestHeaders().getFirst("Authorization"));
+                boolean transaction = "POST".equals(exchange.getRequestMethod());
+                if (transaction) {
+                    request.header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(requestBody));
+                }
+                var response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+                byte[] body = response.body();
+                if (transaction && response.statusCode() == 200) {
+                    var sent = json.readTree(requestBody);
+                    if ("CREDIT".equals(sent.path("operation").asString())) {
+                        creditReferences.add(sent.path("transactionId").asString());
+                        if (changeAmount.get()) {
+                            var reply = json.readTree(body);
+                            var echoed = (ObjectNode) reply.get("transaction");
+                            echoed.put("amountMinor", echoed.get("amountMinor").asLong() + 1);
+                            body = json.writeValueAsBytes(reply);
+                        }
+                        firstCredit.countDown();
+                    }
+                }
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(response.statusCode(), body.length);
+                exchange.getResponseBody().write(body);
+            }
+            catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new IOException("Wallet fixture interrupted", error);
+            }
+        }
+
+        @Override
+        public void close() {
+            server.stop(0);
         }
 
     }

@@ -64,7 +64,7 @@ public class StaffRecordRepository {
                 : new Page<>(rows.subList(0, PAGE_SIZE), rows.get(PAGE_SIZE - 1).reference());
     }
 
-    public Page<Transaction> transactions(UUID operator, String playerReference, String before) {
+    public Page<Transaction> transactions(UUID operator, String playerReference, UUID roundId, String before) {
         List<Transaction> rows = db.sql("""
                 WITH journal AS NOT MATERIALIZED (
                     SELECT e.reference, p.external_reference AS player_reference, e.round_id, e.kind,
@@ -82,15 +82,19 @@ public class StaffRecordRepository {
                     JOIN rgs.rounds r ON r.id = e.round_id
                     JOIN rgs.players p ON p.operator_id = r.operator_id AND p.id = r.player_id
                     WHERE r.operator_id = :operator
+                ), filtered AS NOT MATERIALIZED (
+                    SELECT * FROM journal
+                    WHERE (:player = '' OR player_reference = :player)
+                      AND (CAST(:roundId AS uuid) IS NULL OR round_id = :roundId)
                 )
-                SELECT * FROM journal
-                WHERE (:player = '' OR player_reference = :player)
-                  AND (:before = '' OR (created_at, reference) <
-                       (SELECT created_at, reference FROM journal WHERE reference = :before))
+                SELECT * FROM filtered
+                WHERE (:before = '' OR (created_at, reference) <
+                       (SELECT created_at, reference FROM filtered WHERE reference = :before))
                 ORDER BY created_at DESC, reference DESC LIMIT :limit
                 """)
             .param("operator", operator)
             .param("player", playerReference)
+            .param("roundId", roundId)
             .param("before", before)
             .param("limit", PAGE_SIZE + 1)
             .query(Transaction.class)

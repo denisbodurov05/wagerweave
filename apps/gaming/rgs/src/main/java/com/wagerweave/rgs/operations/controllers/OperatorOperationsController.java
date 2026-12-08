@@ -10,6 +10,7 @@ import com.wagerweave.rgs.operations.repositories.StaffRecordRepository.Transact
 import com.wagerweave.rgs.sessions.api.PlayerSessions;
 import java.security.Principal;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/internal/operations/operators")
 @ConditionalOnProperty(name = "rgs.operations.enabled", havingValue = "true")
 class OperatorOperationsController {
+
+    private static final Pattern ROUND_ID = Pattern.compile("[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",
+            Pattern.CASE_INSENSITIVE);
 
     private final OperationsReadRepository operators;
 
@@ -75,11 +79,15 @@ class OperatorOperationsController {
 
     @GetMapping("/{operator}/transactions")
     Page<Transaction> transactions(@PathVariable UUID operator, @RequestParam(defaultValue = "") String playerReference,
-            @RequestParam(defaultValue = "") String before) {
+            @RequestParam(defaultValue = "") String roundId, @RequestParam(defaultValue = "") String before) {
         operators.requireOperator(operator);
         requireFilter(playerReference, 128);
         requireFilter(before, 128);
-        return records.transactions(operator, playerReference, before);
+        if (!roundId.isEmpty() && !ROUND_ID.matcher(roundId).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid round ID.");
+        }
+        return records.transactions(operator, playerReference, roundId.isEmpty() ? null : UUID.fromString(roundId),
+                before);
     }
 
     private static void requireFilter(String value, int maximum) {
