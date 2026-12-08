@@ -21,6 +21,7 @@ on:
           - blackjack-engine
           - hilo-engine
           - wheel-engine
+          - shell-engine
       platforms:
         description: Container platforms
         type: choice

@@ -57,6 +57,8 @@ services:
       HILO_ENGINE_TOKEN: ${HILO_ENGINE_TOKEN:-}
       WHEEL_ENGINE_URL: ${WHEEL_ENGINE_URL:-}
       WHEEL_ENGINE_TOKEN: ${WHEEL_ENGINE_TOKEN:-}
+      SHELL_ENGINE_URL: ${SHELL_ENGINE_URL:-}
+      SHELL_ENGINE_TOKEN: ${SHELL_ENGINE_TOKEN:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -78,6 +80,9 @@ services:
         condition: service_started
         required: false
       wheel-engine:
+        condition: service_started
+        required: false
+      shell-engine:
         condition: service_started
         required: false
   client:
@@ -196,6 +201,21 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  shell-engine:
+    profiles: ['shell']
+    build:
+      context: ../..
+      dockerfile: infra/deploy/Dockerfile.engine
+      args:
+        GAME: shell
+    environment:
+      SHELL_ENGINE_TOKEN: ${SHELL_ENGINE_TOKEN:-}
+    expose: ['9099']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    init: true
 
 volumes:
   sandbox_pgdata:

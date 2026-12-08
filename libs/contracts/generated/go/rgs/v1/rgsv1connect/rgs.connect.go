@@ -76,6 +76,8 @@ const (
 	PlayerServiceMoveMinesProcedure = "/rgs.v1.PlayerService/MoveMines"
 	// PlayerServiceMoveCardsProcedure is the fully-qualified name of the PlayerService's MoveCards RPC.
 	PlayerServiceMoveCardsProcedure = "/rgs.v1.PlayerService/MoveCards"
+	// PlayerServiceMoveShellProcedure is the fully-qualified name of the PlayerService's MoveShell RPC.
+	PlayerServiceMoveShellProcedure = "/rgs.v1.PlayerService/MoveShell"
 	// PlayerServiceListRoundsProcedure is the fully-qualified name of the PlayerService's ListRounds
 	// RPC.
 	PlayerServiceListRoundsProcedure = "/rgs.v1.PlayerService/ListRounds"
@@ -397,6 +399,7 @@ type PlayerServiceClient interface {
 	Spin(context.Context, *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error)
 	MoveMines(context.Context, *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error)
 	MoveCards(context.Context, *connect.Request[v1.MoveCardsRequest]) (*connect.Response[v1.MoveCardsResponse], error)
+	MoveShell(context.Context, *connect.Request[v1.MoveShellRequest]) (*connect.Response[v1.MoveShellResponse], error)
 	ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error)
 	GetRound(context.Context, *connect.Request[v1.GetRoundRequest]) (*connect.Response[v1.GetRoundResponse], error)
 	EndSession(context.Context, *connect.Request[v1.EndSessionRequest]) (*connect.Response[v1.EndSessionResponse], error)
@@ -443,6 +446,12 @@ func NewPlayerServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(playerServiceMethods.ByName("MoveCards")),
 			connect.WithClientOptions(opts...),
 		),
+		moveShell: connect.NewClient[v1.MoveShellRequest, v1.MoveShellResponse](
+			httpClient,
+			baseURL+PlayerServiceMoveShellProcedure,
+			connect.WithSchema(playerServiceMethods.ByName("MoveShell")),
+			connect.WithClientOptions(opts...),
+		),
 		listRounds: connect.NewClient[v1.ListRoundsRequest, v1.ListRoundsResponse](
 			httpClient,
 			baseURL+PlayerServiceListRoundsProcedure,
@@ -471,6 +480,7 @@ type playerServiceClient struct {
 	spin         *connect.Client[v1.SpinRequest, v1.SpinResponse]
 	moveMines    *connect.Client[v1.MoveMinesRequest, v1.MoveMinesResponse]
 	moveCards    *connect.Client[v1.MoveCardsRequest, v1.MoveCardsResponse]
+	moveShell    *connect.Client[v1.MoveShellRequest, v1.MoveShellResponse]
 	listRounds   *connect.Client[v1.ListRoundsRequest, v1.ListRoundsResponse]
 	getRound     *connect.Client[v1.GetRoundRequest, v1.GetRoundResponse]
 	endSession   *connect.Client[v1.EndSessionRequest, v1.EndSessionResponse]
@@ -501,6 +511,11 @@ func (c *playerServiceClient) MoveCards(ctx context.Context, req *connect.Reques
 	return c.moveCards.CallUnary(ctx, req)
 }
 
+// MoveShell calls rgs.v1.PlayerService.MoveShell.
+func (c *playerServiceClient) MoveShell(ctx context.Context, req *connect.Request[v1.MoveShellRequest]) (*connect.Response[v1.MoveShellResponse], error) {
+	return c.moveShell.CallUnary(ctx, req)
+}
+
 // ListRounds calls rgs.v1.PlayerService.ListRounds.
 func (c *playerServiceClient) ListRounds(ctx context.Context, req *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error) {
 	return c.listRounds.CallUnary(ctx, req)
@@ -523,6 +538,7 @@ type PlayerServiceHandler interface {
 	Spin(context.Context, *connect.Request[v1.SpinRequest]) (*connect.Response[v1.SpinResponse], error)
 	MoveMines(context.Context, *connect.Request[v1.MoveMinesRequest]) (*connect.Response[v1.MoveMinesResponse], error)
 	MoveCards(context.Context, *connect.Request[v1.MoveCardsRequest]) (*connect.Response[v1.MoveCardsResponse], error)
+	MoveShell(context.Context, *connect.Request[v1.MoveShellRequest]) (*connect.Response[v1.MoveShellResponse], error)
 	ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error)
 	GetRound(context.Context, *connect.Request[v1.GetRoundRequest]) (*connect.Response[v1.GetRoundResponse], error)
 	EndSession(context.Context, *connect.Request[v1.EndSessionRequest]) (*connect.Response[v1.EndSessionResponse], error)
@@ -565,6 +581,12 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(playerServiceMethods.ByName("MoveCards")),
 		connect.WithHandlerOptions(opts...),
 	)
+	playerServiceMoveShellHandler := connect.NewUnaryHandler(
+		PlayerServiceMoveShellProcedure,
+		svc.MoveShell,
+		connect.WithSchema(playerServiceMethods.ByName("MoveShell")),
+		connect.WithHandlerOptions(opts...),
+	)
 	playerServiceListRoundsHandler := connect.NewUnaryHandler(
 		PlayerServiceListRoundsProcedure,
 		svc.ListRounds,
@@ -595,6 +617,8 @@ func NewPlayerServiceHandler(svc PlayerServiceHandler, opts ...connect.HandlerOp
 			playerServiceMoveMinesHandler.ServeHTTP(w, r)
 		case PlayerServiceMoveCardsProcedure:
 			playerServiceMoveCardsHandler.ServeHTTP(w, r)
+		case PlayerServiceMoveShellProcedure:
+			playerServiceMoveShellHandler.ServeHTTP(w, r)
 		case PlayerServiceListRoundsProcedure:
 			playerServiceListRoundsHandler.ServeHTTP(w, r)
 		case PlayerServiceGetRoundProcedure:
@@ -628,6 +652,10 @@ func (UnimplementedPlayerServiceHandler) MoveMines(context.Context, *connect.Req
 
 func (UnimplementedPlayerServiceHandler) MoveCards(context.Context, *connect.Request[v1.MoveCardsRequest]) (*connect.Response[v1.MoveCardsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rgs.v1.PlayerService.MoveCards is not implemented"))
+}
+
+func (UnimplementedPlayerServiceHandler) MoveShell(context.Context, *connect.Request[v1.MoveShellRequest]) (*connect.Response[v1.MoveShellResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("rgs.v1.PlayerService.MoveShell is not implemented"))
 }
 
 func (UnimplementedPlayerServiceHandler) ListRounds(context.Context, *connect.Request[v1.ListRoundsRequest]) (*connect.Response[v1.ListRoundsResponse], error) {

@@ -74,6 +74,16 @@ export const playableGames: readonly Game[] = [
     ],
   },
   {
+    id: 'shell',
+    name: 'Shell',
+    type: 'Table',
+    facts: [
+      ['Cups', '3'],
+      ['Modes', 'One or two balls'],
+      ['Theoretical RTP', '96%'],
+    ],
+  },
+  {
     id: 'hilo',
     name: 'HiLo',
     type: 'Table',

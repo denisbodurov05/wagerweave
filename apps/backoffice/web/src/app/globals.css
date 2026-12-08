@@ -317,3 +317,48 @@ code {
     transition-duration: 0.01ms !important;
   }
 }
+
+.shell-replay {
+  display: grid;
+  gap: 12px;
+}
+
+.shell-replay-cups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 420px;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-replay-cups li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.shell-replay-cups li[data-picked] {
+  border-color: #b893ed;
+}
+
+.shell-replay-cup {
+  position: relative;
+  width: 40px;
+  height: 32px;
+  border-radius: 12px 12px 5px 5px;
+  background: linear-gradient(120deg, #9b64d8, #59368a);
+}
+
+.shell-replay-cup i {
+  position: absolute;
+  inset: auto calc(50% - 5px) 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fa6681;
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@wagerweave/shell-math",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./profile": "./profile.json"
+  }
+}

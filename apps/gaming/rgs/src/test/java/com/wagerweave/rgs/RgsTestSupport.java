@@ -282,6 +282,10 @@ final class RgsTestSupport implements AutoCloseable {
                     false);
         }
 
+        static Engine startShell(String binary, String token) throws Exception {
+            return start(binary, "", token, "SHELL_ENGINE_ADDR", "SHELL_DATABASE_URL", "SHELL_ENGINE_TOKEN", false);
+        }
+
         static Engine startMines(String binary, String token) throws Exception {
             return start(binary, "", token, "MINES_ENGINE_ADDR", "MINES_DATABASE_URL", "MINES_ENGINE_TOKEN", false);
         }

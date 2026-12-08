@@ -1,6 +1,7 @@
 import { History, Info, Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import type { SandboxAccount } from '@wagerweave/client-common/sandbox';
 import { GameStartup } from '@wagerweave/client-common/loading/startup';
 import { ShellHistory, ShellRules } from './components/ShellDialogs';
 import { ShellTable } from './components/ShellTable';
@@ -15,6 +16,8 @@ const stagePrompts = {
   shuffling: 'Shuffling cups',
   pick: 'Choose a cup',
   reveal: 'Revealing the cups',
+  check: 'Check pending round',
+  checking: 'Checking the round…',
 };
 
 const shuffleLabels = {
@@ -23,9 +26,11 @@ const shuffleLabels = {
   pick: 'Choose a cup',
   reveal: 'Revealing…',
   result: 'Shuffle cups',
+  check: 'Check pending round',
+  checking: 'Checking…',
 };
 
-export function ShellGame() {
+export function ShellGame({ sandbox }: { sandbox: SandboxAccount | null }) {
   const game = useRef<HTMLElement>(null);
   const table = useRef<ShellTableHandle>(null);
   const middleCup = useRef<HTMLButtonElement>(null);
@@ -34,7 +39,7 @@ export function ShellGame() {
   const [ready, setReady] = useState(false);
   const onTableReady = useCallback(() => setReady(true), []);
   const [expanded, setExpanded] = useState(false);
-  const round = useShellRound((frame) => table.current?.draw(frame));
+  const round = useShellRound((frame) => table.current?.draw(frame), sandbox);
   const { phase, selection } = round;
   const payout = selection?.payoutMinor ?? 0;
   const fullscreenSupported = document.fullscreenEnabled;
@@ -87,6 +92,7 @@ export function ShellGame() {
         className="shell-game"
         aria-label="Shell"
         data-game="shell"
+        data-sandbox={sandbox ? true : undefined}
         ref={game}
         onKeyDown={chooseWithKeyboard}
       >
@@ -163,14 +169,19 @@ export function ShellGame() {
                 <button
                   type="button"
                   className="shell-button shell-play"
-                  disabled={!round.idle}
-                  onClick={() => void round.shuffle()}
+                  disabled={!round.canShuffle && phase !== 'check'}
+                  onClick={() => void (phase === 'check' ? round.checkRound() : round.shuffle())}
                 >
                   {round.idle && round.refillNeeded ? 'Refill demo credits' : shuffleLabels[phase]}
                 </button>
                 <p className="shell-quote">
                   <strong>{money(winningPayout(round.betMinor, round.ballCount))}</strong> on a hit
                 </p>
+                {round.notice && (
+                  <p className="shell-notice" role="status">
+                    {round.notice}
+                  </p>
+                )}
               </div>
               <footer className="shell-footer">
                 <dl className="shell-account">
@@ -193,7 +204,10 @@ export function ShellGame() {
                 type="button"
                 className="shell-button"
                 aria-label="Open round history"
-                onClick={() => historyDialog.current?.showModal()}
+                onClick={() => {
+                  historyDialog.current?.showModal();
+                  void round.refreshHistory();
+                }}
               >
                 <History size={22} aria-hidden="true" />
               </button>
@@ -222,7 +236,11 @@ export function ShellGame() {
           </div>
         </div>
 
-        <ShellHistory dialogRef={historyDialog} rounds={round.history} />
+        <ShellHistory
+          dialogRef={historyDialog}
+          rounds={round.history}
+          status={round.historyStatus}
+        />
         <ShellRules dialogRef={rulesDialog} />
       </main>
     </GameStartup>

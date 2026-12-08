@@ -21,7 +21,7 @@ compose_sandbox run --rm --no-deps -e RGS_SANDBOX_OPERATOR_KEY migrate db bootst
 
 The `migrate` service uses the RGS image to apply Flyway migrations before Compose starts the Spring Boot RGS and Go engine. The migrator recognizes existing Goose versions and preserves data on existing sandbox volumes. Check readiness at [sandbox readiness](http://127.0.0.1:8080/rpc/readyz). Use `compose_sandbox down` to stop the services and keep the volume.
 
-To serve the landing page and guest demos from the same local stack, set `RGS_DEMO_ENABLED=true`, enable the `landing` profile, and enable the game profiles and credentials described below. Each game uses one engine process for both kinds of play. Landing links identify guest play with `demo=1`. The RGS serves those games through its public demo RPCs, and operator launches redeem a token for the authenticated player RPCs. Guest credits stay in the browser, outside the sandbox wallet and Backoffice reporting. Landing uses `CLIENT_PORT` by default. Set `DEMO_CLIENT_PORT` to publish the same client on a second local port for existing demo links.
+To serve the landing page and guest demos from the same local stack, set `RGS_DEMO_ENABLED=true`, enable the `landing` profile, and enable the game profiles and credentials described below. Engine-backed guest games and operator sessions share the same engine services. The Shell guest demo handles its virtual balance and outcomes locally. Landing links identify guest play with `demo=1`. The RGS serves those games through its public demo RPCs, and operator launches redeem a token for the authenticated player RPCs. Guest credits stay in the browser, outside the sandbox wallet and Backoffice reporting. Landing uses `CLIENT_PORT` by default. Set `DEMO_CLIENT_PORT` to publish the same client on a second local port for existing demo links.
 
 For native development, export `RGS_DATABASE_URL` and `TUMBLE_DATABASE_URL` with the same PostgreSQL URL and export the engine and operator tokens. Build the RGS with `mvn -B -ntp -f apps/gaming/rgs/pom.xml package`, then run `java -jar apps/gaming/rgs/target/rgs.jar db migrate` and `java -jar apps/gaming/rgs/target/rgs.jar db bootstrap-sandbox`. Set `ENGINE_MODE=sandbox` and `RGS_MODE=sandbox`, then run `npm run dev` with JDK 21 and Maven available. The native client's default port is 5174.
 
@@ -89,6 +89,14 @@ operator_rpc PublishOffer '{"key":"hilo","game":"hilo","title":"HiLo","skin":"hi
 ```
 
 Blackjack uses a fresh six-deck shuffle for each round. The dealer stands on soft 17, and a natural pays 3 to 2. HiLo uses an independent draw each time. Ties lose, and five correct picks collect the payout automatically. While a Blackjack round is active, only the dealer’s upcard is visible in the client or Backoffice.
+
+Shell operator sessions use the Shell engine at `http://127.0.0.1:9099`. Set `SHELL_ENGINE_URL` on the RGS, set a distinct `SHELL_ENGINE_TOKEN` on the RGS and engine, apply migration V16, and start `npx nx serve engine-shell`. For Compose, enable `--profile shell` and use `SHELL_ENGINE_URL=http://shell-engine:9099`.
+
+```sh
+operator_rpc PublishOffer '{"key":"shell","game":"shell","title":"Shell","skin":"shell","baseBetsMinor":["50","100","200","500","1000","2500"],"modes":["GAME_MODE_NORMAL"]}'
+```
+
+The engine draws the final ball positions before the player picks a cup. The RGS keeps them private until the wallet settles the round. Both ball counts use the same published offer stakes. Use **Check pending round** after an interrupted request or reload.
 
 ## Data and recovery
 

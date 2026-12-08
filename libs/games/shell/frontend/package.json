@@ -8,6 +8,8 @@
   },
   "dependencies": {
     "@wagerweave/client-common": "*",
+    "@wagerweave/contracts": "*",
+    "@wagerweave/shell-math": "*",
     "three": "0.187.0"
   },
   "devDependencies": {

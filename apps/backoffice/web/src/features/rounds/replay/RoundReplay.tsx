@@ -2,6 +2,7 @@ import type { Round } from '@wagerweave/contracts/rgs';
 import { Empty } from '../../../components/Feedback';
 import { PlinkoReplay } from './PlinkoReplay';
 import { RevealReplay } from './RevealReplay';
+import { ShellReplay } from './ShellReplay';
 import { TumbleReplay } from './TumbleReplay';
 import { WheelReplay } from './WheelReplay';
 
@@ -19,6 +20,8 @@ export function RoundReplay({ round }: { round: Round }) {
           playback={round.wheelPlayback}
           paytable={round.wheelPlayback.paytable}
         />
+      ) : round.shellPlayback ? (
+        <ShellReplay key={round.shellPlayback.roundId} outcome={round.shellPlayback} />
       ) : round.mines ? (
         <RevealReplay snapshot={round.mines} />
       ) : round.cards ? (

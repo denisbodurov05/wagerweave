@@ -17,8 +17,8 @@ test('routes a sandbox launch to the game on the accepted offer', () => {
   expect(gameForLaunch('shell', 'plinko')).toBe('plinko');
 });
 
-test('allows Shell for guest play only', () => {
-  expect(() => gameForLaunch('shell', 'shell')).toThrow('This game is unavailable.');
+test('routes a Shell operator offer to Shell', () => {
+  expect(gameForLaunch('tumble', 'shell')).toBe('shell');
 });
 
 test('rejects an unsupported guest game or sandbox offer', () => {

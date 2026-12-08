@@ -11,7 +11,8 @@
     "plinko-math",
     "spire-math",
     "tumble-math",
-    "wheel-math"
+    "wheel-math",
+    "shell-math"
   ],
   "targets": {
     "serve": {

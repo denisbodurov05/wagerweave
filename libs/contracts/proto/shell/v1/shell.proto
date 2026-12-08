@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package shell.v1;
+
+option go_package = "wagerweave/libs/contracts/generated/go/shell/v1;shellv1";
+
+service ShellEngineService {
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  rpc Open(OpenRequest) returns (OpenResponse);
+  rpc Pick(PickRequest) returns (PickResponse);
+}
+
+message QuoteRequest {
+  int64 bet_minor = 1;
+  string math_fingerprint = 2;
+}
+
+message QuoteResponse {
+  string math_version = 1;
+  string math_fingerprint = 2;
+}
+
+message OpenRequest {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  uint32 ball_count = 3;
+  string math_fingerprint = 4;
+}
+
+message OpenResponse {
+  State state = 1;
+}
+
+message PickRequest {
+  State state = 1;
+  optional uint32 cup = 2;
+}
+
+message PickResponse {
+  State state = 1;
+}
+
+// The RGS stores this state privately. Cup indexes are zero-based.
+message State {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  uint32 ball_count = 3;
+  string math_fingerprint = 4;
+  repeated uint32 ball_cups = 5;
+  Outcome outcome = 6;
+  int64 hit_payout_minor = 7;
+}
+
+// The RGS publishes the outcome after wallet settlement.
+message Outcome {
+  string round_id = 1;
+  int64 bet_minor = 2;
+  uint32 picked_cup = 3;
+  repeated uint32 ball_cups = 4;
+  int64 payout_minor = 5;
+  string math_fingerprint = 6;
+}
