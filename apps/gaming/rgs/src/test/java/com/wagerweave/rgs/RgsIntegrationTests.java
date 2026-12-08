@@ -47,6 +47,8 @@ import static rgs.v1.PlayerServiceGrpc.*;
 
 class RgsIntegrationTests {
 
+    private static final String SEAMLESS_TEST_OPERATOR_KEY = "test-only-seamless-operator-credential";
+
     @Test
     void demoRoundPassesThroughRgs() throws Exception {
         var result = Tumble.SpinResponse.newBuilder()
@@ -303,7 +305,7 @@ class RgsIntegrationTests {
         try (var pool = Database.openPool(sandbox.databaseUrl())) {
             SandboxDatabaseSetup.migrate(pool);
             var jdbc = JdbcClient.create(pool);
-            String operator = "test-only-seamless-operator-credential";
+            String operator = SEAMLESS_TEST_OPERATOR_KEY;
             SandboxDatabaseSetup.bootstrapSeamlessOperator(jdbc, operator);
             String reference = "Test/José + #" + UUID.randomUUID();
             var wager = standardSpin().toBuilder().setMode(GameMode.GAME_MODE_FEATURE_BUY).build();
@@ -381,7 +383,7 @@ class RgsIntegrationTests {
         try (var pool = Database.openPool(sandbox.databaseUrl())) {
             SandboxDatabaseSetup.migrate(pool);
             var jdbc = JdbcClient.create(pool);
-            String operator = Tokens.issue();
+            String operator = SEAMLESS_TEST_OPERATOR_KEY;
             SandboxDatabaseSetup.bootstrapSeamlessOperator(jdbc, operator);
             try (var tumble = sandbox.startEngine();
                     var shell = RgsTestSupport.Engine.startShell(binary, engineToken);
@@ -1313,7 +1315,11 @@ class RgsIntegrationTests {
                     .statusCode());
                 csrf = mapper.readTree(staffRequest(http, api + "/csrf").body()).get("token").asString();
                 assertTrue(staffRequest(http, api + "/session").body().contains("promotions.manage"));
-                assertEquals(7, mapper.readTree(staffRequest(http, api + "/games").body()).size());
+                var games = mapper.readTree(staffRequest(http, api + "/games").body());
+                assertEquals(8, games.size());
+                assertTrue(java.util.stream.IntStream.range(0, games.size())
+                    .mapToObj(games::get)
+                    .anyMatch(game -> game.get("key").asString().equals("shell")));
                 String plannedKey = "roadmap-" + UUID.randomUUID();
                 String plan = """
                         {"key":"%s","title":"Test road map game","family":"Arcade"}

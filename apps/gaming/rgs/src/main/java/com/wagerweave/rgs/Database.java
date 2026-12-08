@@ -27,7 +27,7 @@ class Database {
         HikariDataSource pool = openPool(env.getProperty("RGS_DATABASE_URL", ""));
         try {
             new JdbcTemplate(pool).execute("""
-                    SELECT rgs.rounds.plinko_options, rgs.math_releases.wheel_paytable
+                    SELECT rgs.rounds.plinko_options, rgs.rounds.shell_ball_count, rgs.math_releases.wheel_paytable
                     FROM rgs.rounds, rgs.math_releases, sandbox_wallet.accounts, rgs.seamless_wallet_operations,
                         plinko_engine.round_resolutions, wheel_engine.round_resolutions, rgs.wager_limits,
                         rgs.promotion_grants LIMIT 0

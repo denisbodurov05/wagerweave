@@ -112,9 +112,16 @@ class RoundSettlementService implements RoundSettlement {
         if (request.getBaseBetMinor() <= 0 || request.getMode() == GameMode.UNRECOGNIZED) {
             throw Status.INVALID_ARGUMENT.withDescription(invalid).asRuntimeException();
         }
-        UUID round = transactions.execute(transaction -> accept(actor, request, requestId));
-        processPending(round);
-        return history.read(history.find(actor.operator(), actor.player(), round));
+        var round = transactions.execute(transaction -> {
+            UUID id = accept(actor, request, requestId);
+            UUID claim = request.hasShellBallCount() ? rounds.claimAttempt(id).orElse(null) : null;
+            return new AcceptedRound(id, claim);
+        });
+        processPending(round.id(), round.claim());
+        return history.read(history.find(actor.operator(), actor.player(), round.id()));
+    }
+
+    private record AcceptedRound(UUID id, UUID claim) {
     }
 
     private UUID accept(PlayerIdentity actor, SpinRequest request, UUID requestId) {
@@ -250,15 +257,19 @@ class RoundSettlementService implements RoundSettlement {
     }
 
     private void processPending(UUID round) {
+        processPending(round, null);
+    }
+
+    private void processPending(UUID round, UUID claim) {
         try {
-            Optional<UUID> operator = rounds.claimAttempt(round);
-            if (operator.isEmpty()) {
+            UUID operator = claim == null ? rounds.claimAttempt(round).orElse(null) : claim;
+            if (operator == null) {
                 return;
             }
-            StoredRound stored = history.find(operator.get(), null, round);
+            StoredRound stored = history.find(operator, null, round);
             if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_PENDING && stored.balance() == null) {
                 confirmDebit(stored);
-                stored = history.find(operator.get(), null, round);
+                stored = history.find(operator, null, round);
             }
             if (stored.summary().getStatus() == RoundStatus.ROUND_STATUS_PENDING) {
                 if (isMines(stored.summary().getGame())) {
@@ -424,27 +435,29 @@ class RoundSettlementService implements RoundSettlement {
         if (!request.hasCup() || cup < 0 || cup > 2) {
             throw Status.INVALID_ARGUMENT.withDescription("choose one of the three cups").asRuntimeException();
         }
-        transactions.executeWithoutResult(transaction -> {
+        UUID claim = transactions.execute(transaction -> {
             StoredRound stored = lockPlayerRound(actor, id);
             if (!stored.summary().getGame().equals("shell") || !stored.offer().equals(actor.offer())) {
                 throw Status.FAILED_PRECONDITION.withDescription("round belongs to a different offer")
                     .asRuntimeException();
             }
             if (stored.summary().getStatus() != RoundStatus.ROUND_STATUS_PENDING) {
-                return;
+                return null;
             }
             var state = stored.shell();
             if (state == null) {
                 throw Status.FAILED_PRECONDITION.withDescription("Shell round is still opening").asRuntimeException();
             }
             if (state.hasOutcome()) {
-                return;
+                return null;
             }
             var next = shell.pick(Shell.PickRequest.newBuilder().setState(state).setCup(cup).build());
             verifyShellPick(state, next, cup);
             rounds.saveShellPick(id, next.toByteArray());
+            // Reserve settlement before the recovery worker can claim the new pick.
+            return rounds.claimAttempt(id).orElse(null);
         });
-        processPending(id);
+        processPending(id, claim);
         return history.read(history.find(actor.operator(), actor.player(), id));
     }
 
