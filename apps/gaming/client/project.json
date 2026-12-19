@@ -32,7 +32,7 @@
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/apps/landing/public/brand/wagerweave-cards-micro.svg"
+        "{workspaceRoot}/apps/landing/public/brand/wagerweave-cards.svg"
       ],
       "outputs": ["{workspaceRoot}/dist/apps/client"],
       "options": {

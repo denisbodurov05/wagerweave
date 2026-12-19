@@ -1,6 +1,6 @@
 # Wagerweave artwork
 
-The site uses the [Open Hand lockup](../public/brand/wagerweave-emblem-with-label-light.svg) from Weaver Labs’ Wagerweave brand identity experiment (`domains/brand-identity/experiments/002-wagerweave`). The simplified card pair is used for the [favicon](../src/app/icon.svg) and [game loading screens](../public/brand/wagerweave-cards-micro.svg).
+The site uses the [Open Hand lockup](../public/brand/wagerweave-emblem-with-label-light.svg) from Weaver Labs’ Wagerweave brand identity experiment (`domains/brand-identity/experiments/002-wagerweave`). The [game loading screen](../public/brand/wagerweave-cards.svg) uses the full-detail white-front cards, and the [favicon](../src/app/icon.svg) uses the simplified card pair.
 
 The four [game banners](../public/images/banners) were generated with the built-in ImageGen tool and exported as WebP. See [the prompts and references](banner-prompts.json).
 
