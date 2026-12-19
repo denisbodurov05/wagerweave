@@ -17,7 +17,7 @@ export function GameLoadingScreen({ error, onRetry }: { error?: string; onRetry?
         ) : (
           <>
             <div className="game-loading-progress" role="progressbar" aria-label="Game startup" />
-            <p role="status">Loading game…</p>
+            <p role="status">Loading</p>
           </>
         )}
       </div>
