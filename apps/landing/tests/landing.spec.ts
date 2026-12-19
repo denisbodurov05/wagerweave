@@ -54,7 +54,7 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   const games = page.locator('.game-card');
   await expect(games).toHaveCount(8);
   const banners = games.locator('.banner-image');
-  await expect(banners).toHaveCount(5);
+  await expect(banners).toHaveCount(7);
   for (const banner of await banners.all()) {
     await banner.scrollIntoViewIfNeeded();
     await expect
@@ -79,8 +79,8 @@ test('visitors can browse artwork, filter games, and contact the studio', async 
   await expect(games.getByRole('heading', { name: 'Tumble' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Table games', exact: true }).click();
   await expect(games.getByRole('heading')).toHaveText(['Blackjack', 'HiLo']);
-  await expect(games.locator('[data-card-table="blackjack"]')).toBeVisible();
-  await expect(games.locator('[data-card-table="hilo"]')).toBeVisible();
+  await expect(games.locator('.art-blackjack .banner-image')).toBeVisible();
+  await expect(games.locator('.art-hilo .banner-image')).toBeVisible();
   await page.getByRole('button', { name: 'All games', exact: true }).click();
   await expect(games).toHaveCount(8);
 
@@ -116,9 +116,30 @@ test('each slot card opens its own demo with the matching skin', async ({ page }
   }
 });
 
+test('the featured game uses the matching desktop and mobile artwork', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Featured games' });
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const name of ['Mines', 'Shell', 'Blackjack', 'HiLo']) {
+      await hero.getByRole('button', { name, exact: true }).click();
+      const file = `${name.toLowerCase()}-title${width === 375 ? '-mobile' : ''}.webp`;
+      await expect
+        .poll(() =>
+          hero
+            .locator('.banner-image')
+            .evaluate((image: HTMLImageElement) =>
+              image.complete && image.naturalWidth ? image.currentSrc : '',
+            ),
+        )
+        .toContain(`/images/banners/${file}`);
+    }
+  }
+});
+
 test('a catalogue Play demo link opens the selected game immediately', async ({ page }) => {
   await page.goto('/games');
-  await page.getByRole('link', { name: 'Play Casino Mines demo' }).click();
+  await page.getByRole('link', { name: 'Play Mines demo' }).click();
   await expect(page).toHaveURL(/\/games\/mines\?play=1#demo$/);
   await expect(page.locator('iframe')).toHaveAttribute('src', /game=mines/);
   await expect(page.frameLocator('iframe').getByText('Demo client connected')).toBeVisible();
@@ -129,7 +150,7 @@ test('a catalogue Play demo link opens the selected game immediately', async ({ 
 for (const [id, name] of [
   ['tumble', 'Tumble'],
   ['plinko', 'Plinko'],
-  ['mines', 'Casino Mines'],
+  ['mines', 'Mines'],
   ['spire', 'Moon Spire'],
   ['blackjack', 'Blackjack'],
   ['hilo', 'HiLo'],
@@ -171,7 +192,7 @@ test('the branded player recovers when the demo document never starts', async ({
   await page.getByRole('button', { name: 'Play demo', exact: true }).click();
   const stage = page.locator('.player-stage');
   await expect(stage.getByRole('img', { name: 'Wagerweave' })).toBeVisible();
-  await expect(stage.getByRole('status')).toHaveText('Loading game…');
+  await expect(stage.getByRole('status')).toHaveText('Loading');
   await page.evaluate(() => window.postMessage('wagerweave:demo-mounted', window.location.origin));
   await page.clock.fastForward(20_001);
   await expect(stage.getByRole('alert')).toHaveText('The demo could not open.');
@@ -227,7 +248,7 @@ test('fullscreen fallback keeps focus in the player and accepts Escape from the 
   await page.goto('/games/mines');
   await page.getByRole('button', { name: 'Play demo', exact: true }).click();
   await page.getByRole('button', { name: 'Enter fullscreen' }).press('Enter');
-  const player = page.getByRole('dialog', { name: 'Casino Mines demo' });
+  const player = page.getByRole('dialog', { name: 'Mines demo' });
   await expect(player.getByRole('button', { name: 'Exit fullscreen' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');

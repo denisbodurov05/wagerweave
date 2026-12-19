@@ -7,7 +7,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Wagerweave — Independent game studio', template: '%s | Wagerweave' },
   description:
-    'Discover Wagerweave, an independent game studio. Explore Tumble, Plinko, Casino Mines and Moon Spire, and play free demos with virtual credits.',
+    'Discover Wagerweave, an independent game studio. Explore Tumble, Plinko, Mines and Moon Spire, and play free demos with virtual credits.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

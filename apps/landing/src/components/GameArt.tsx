@@ -21,17 +21,20 @@ export function GameArt({
   game,
   theme = 'blossom-bounty',
   branded = false,
-  eager = false,
+  featured = false,
 }: {
   game: GameId;
   theme?: ThemeKey;
   branded?: boolean;
-  eager?: boolean;
+  featured?: boolean;
 }) {
   const seasonalPreview = game === 'tumble' && theme !== 'blossom-bounty';
-  const cardGame = game === 'blackjack' || game === 'hilo';
-  const banner =
-    cardGame || game === 'wheel'
+  const titled =
+    branded && (game === 'mines' || game === 'shell' || game === 'blackjack' || game === 'hilo');
+  const cardGame = !branded && (game === 'blackjack' || game === 'hilo');
+  const banner = titled
+    ? `/images/banners/${game}-title.webp`
+    : game === 'blackjack' || game === 'hilo' || game === 'wheel'
       ? undefined
       : seasonalPreview
         ? `/images/${theme}.webp`
@@ -39,20 +42,28 @@ export function GameArt({
 
   return (
     <div
-      className={`game-art art-${game}`}
+      className={`game-art art-${game}${titled ? ' titled-art' : ''}`}
       data-card-table={cardGame ? game : undefined}
       aria-hidden="true"
     >
       {banner && (
-        <img
-          className="banner-image"
-          src={banner}
-          alt=""
-          loading={eager ? 'eager' : 'lazy'}
-          fetchPriority={eager ? 'high' : undefined}
-        />
+        <picture>
+          {titled && featured && (
+            <source
+              media="(max-width: 560px)"
+              srcSet={`/images/banners/${game}-title-mobile.webp`}
+            />
+          )}
+          <img
+            className="banner-image"
+            src={banner}
+            alt=""
+            loading={featured ? 'eager' : 'lazy'}
+            fetchPriority={featured ? 'high' : undefined}
+          />
+        </picture>
       )}
-      {game === 'wheel' && <WheelArt branded={branded} eager={eager} />}
+      {game === 'wheel' && <WheelArt branded={branded} eager={featured} />}
       {branded && game === 'tumble' && (
         <img
           className="banner-logo tumble-game-logo"
@@ -77,15 +88,10 @@ export function GameArt({
         />
       )}
       {cardGame && (
-        <>
-          {branded && (
-            <span className="card-banner-title">{game === 'blackjack' ? 'Blackjack' : 'HiLo'}</span>
-          )}
-          <div className="card-banner-hand">
-            <span>{game === 'blackjack' ? 'A♠' : '7♣'}</span>
-            <span>{game === 'blackjack' ? 'K♥' : 'Q♦'}</span>
-          </div>
-        </>
+        <div className="card-banner-hand">
+          <span>{game === 'blackjack' ? 'A♠' : '7♣'}</span>
+          <span>{game === 'blackjack' ? 'K♥' : 'Q♦'}</span>
+        </div>
       )}
     </div>
   );
