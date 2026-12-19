@@ -1,31 +1,13 @@
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
+  width: 194px;
+  max-width: 100%;
 }
 
 .brand img {
-  object-fit: contain;
-  flex: none;
-}
-.wordmark {
-  --wordmark-art: url('/brand/wagerweave-wordmark.png');
   display: block;
-  position: relative;
-  width: 153px;
-  max-width: 100%;
-  aspect-ratio: 520 / 49;
-  background: var(--wordmark-art) center / contain no-repeat;
-}
-
-.wordmark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #ea570c;
-  mask: var(--wordmark-art) center / contain no-repeat;
-  clip-path: polygon(51.1% 0, 66.55% 0, 66.55% 100%, 52.7% 100%);
+  width: 100%;
+  height: auto;
 }
 
 .console {
@@ -195,13 +177,8 @@
   background: radial-gradient(ellipse at 22% 25%, #5b2b16, #201713 67%, #171410);
 }
 .sign-in-art img {
-  width: min(52%, 272px);
+  width: min(64%, 352px);
   height: auto;
-  padding: clamp(1rem, 4vw, 2.5rem);
-  border-radius: 50%;
-  box-sizing: content-box;
-  background: #fff9f1;
-  box-shadow: 0 32px 100px #0006;
 }
 
 @media (max-width: 820px) {

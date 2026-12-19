@@ -1,12 +1,12 @@
 # Wagerweave artwork
 
-The [Round logo study](explorations/2026-11-27/stacked-w-studies/01-round.png) supplies the site’s [emblem](../public/brand/wagerweave-round.png) and [wordmark](../public/brand/wagerweave-wordmark.png). The emblem also supplies the favicon.
+The site uses the [Open Hand lockup](../public/brand/wagerweave-emblem-with-label-light.svg) from Weaver Labs’ Wagerweave brand identity experiment (`domains/brand-identity/experiments/002-wagerweave`). The simplified card pair is used for the [favicon](../src/app/icon.svg) and [game loading screens](../public/brand/wagerweave-cards-micro.svg).
 
 The four [game banners](../public/images/banners) were generated with the built-in ImageGen tool and exported as WebP. See [the prompts and references](banner-prompts.json).
 
-## Previous mark
+## Previous marks
 
-Generated on 2026-11-15 with the built-in image generation tool. The selected transparent master is `wagerweave-mark.png`. A cropped, resized derivative is served from `public/brand/wagerweave-mark.png`, and was used for the initial site favicon. The initial wordmark used live text.
+The [Round logo study](explorations/2026-11-27/stacked-w-studies/01-round.png) supplied the previous emblem and wordmark. The [initial mark](wagerweave-mark.png) was generated on 2026-11-15 with the built-in image generation tool. A cropped derivative was used for the initial favicon, and the wordmark used live text.
 
 ## Initial prompt
 
