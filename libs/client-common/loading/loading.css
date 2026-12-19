@@ -29,6 +29,40 @@
     no-repeat;
 }
 
+.game-loading-progress {
+  width: min(48cqi, 10rem);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffffff30;
+}
+
+.game-loading-progress::before {
+  content: '';
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: inherit;
+  background: #f2650a;
+  animation: game-loading-progress 1.2s ease-in-out infinite;
+}
+
+@keyframes game-loading-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-loading-progress::before {
+    margin-inline: auto;
+    animation: none;
+  }
+}
+
 .game-loading p {
   margin: 0;
   overflow-wrap: anywhere;
