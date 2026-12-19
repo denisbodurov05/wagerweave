@@ -24,8 +24,8 @@
 
 .game-loading-logo {
   width: clamp(44px, 22cqb, 100px);
-  aspect-ratio: 1;
-  background: url('../../../apps/landing/public/brand/wagerweave-round.png') center / contain
+  aspect-ratio: 164 / 156;
+  background: url('../../../apps/landing/public/brand/wagerweave-cards-micro.svg') center / contain
     no-repeat;
 }
 

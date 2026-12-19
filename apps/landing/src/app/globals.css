@@ -176,31 +176,12 @@ em {
 }
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
   flex-shrink: 0;
 }
-.brand-mark {
+.brand img {
   display: block;
-  width: 30px;
+  width: clamp(184px, 23vw, 256px);
   height: auto;
-}
-.brand-wordmark {
-  --wordmark: url('/brand/wagerweave-wordmark.png');
-  position: relative;
-  display: block;
-  width: clamp(148px, 19vw, 216px);
-  aspect-ratio: 520 / 49;
-  background: var(--wordmark) center / contain no-repeat;
-}
-.brand-wordmark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #ea570c;
-  mask: var(--wordmark) center / contain no-repeat;
-  /* Follow the gap between the R and second W. */
-  clip-path: polygon(51.1% 0, 66.55% 0, 66.55% 100%, 52.7% 100%);
 }
 .site-nav,
 .footer-top nav {
@@ -589,11 +570,8 @@ em {
   align-items: center;
   gap: 12px;
 }
-.footer-top .brand-mark {
-  width: 24px;
-}
-.footer-top .brand-wordmark {
-  width: 150px;
+.footer-top .brand img {
+  width: 184px;
 }
 .footer-top nav {
   font-size: 12px;
@@ -978,9 +956,6 @@ em {
 }
 
 @media (max-width: 560px) {
-  .brand-mark {
-    width: 26px;
-  }
   .featured-games {
     aspect-ratio: 1.6;
   }

@@ -52,7 +52,7 @@ export function Login({ onSignIn }: { onSignIn: (staff: Staff) => void }) {
         </form>
       </section>
       <div className="sign-in-art" aria-hidden="true">
-        <img src="/brand/wagerweave-round.png" alt="" width="192" height="194" />
+        <img src="/brand/wagerweave-emblem.svg" alt="" width="1024" height="1024" />
       </div>
     </main>
   );

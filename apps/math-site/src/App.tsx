@@ -37,8 +37,7 @@ export function App({ gameId }: { gameId: GameId }) {
       <header className="site-header">
         <div className="shell header-inner">
           <a className="brand" href="/" aria-label="Wagerweave Game Mathematics home">
-            <span className="brand-mark" aria-hidden="true" />
-            <span>Wagerweave</span>
+            <span className="brand-lockup" aria-hidden="true" />
           </a>
           <a className="header-link" href="https://wagerweave.com/">
             Studio site <ArrowUpRight size={16} aria-hidden="true" />

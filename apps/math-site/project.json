@@ -27,7 +27,8 @@
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/apps/landing/public/brand/wagerweave-round.png",
+        "{workspaceRoot}/apps/landing/public/brand/wagerweave-emblem-with-label-light.svg",
+        "{workspaceRoot}/apps/landing/src/app/icon.svg",
         "{workspaceRoot}/apps/landing/public/fonts/manrope-variable.ttf"
       ],
       "outputs": ["{workspaceRoot}/dist/apps/math-site"],

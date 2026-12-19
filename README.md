@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="docs/assets/wagerweave-readme-logo.png" alt="Wagerweave" width="380" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wagerweave-emblem-with-label.svg" />
+    <img src="apps/landing/public/brand/wagerweave-emblem-with-label-light.svg" alt="Wagerweave" width="380" />
+  </picture>
 </h1>
 
 <p align="center">

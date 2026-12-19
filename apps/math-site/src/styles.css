@@ -123,18 +123,12 @@ select:focus-visible {
   gap: 8px;
 }
 
-.brand {
-  gap: 10px;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-}
-
-.brand-mark {
-  width: 35px;
-  height: 35px;
+.brand-lockup {
+  width: clamp(140px, 46vw, 194px);
+  aspect-ratio: 1010 / 176;
   flex: none;
-  background: url('../../landing/public/brand/wagerweave-round.png') center / contain no-repeat;
+  background: url('../../landing/public/brand/wagerweave-emblem-with-label-light.svg') center /
+    contain no-repeat;
 }
 
 .header-link,
