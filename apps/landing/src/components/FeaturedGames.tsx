@@ -17,7 +17,7 @@ export function FeaturedGames() {
 
   return (
     <section className="featured-games" aria-label="Featured games" aria-roledescription="carousel">
-      <GameArt game={game.id} branded eager />
+      <GameArt game={game.id} branded featured />
       <button
         className="feature-arrow feature-prev"
         type="button"

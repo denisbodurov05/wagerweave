@@ -54,7 +54,7 @@ export const games = [
   },
   {
     id: 'mines',
-    name: 'Casino Mines',
+    name: 'Mines',
     family: 'arcade',
     category: 'Pick & cash out',
     description:
