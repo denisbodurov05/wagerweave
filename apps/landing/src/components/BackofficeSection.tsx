@@ -30,7 +30,7 @@ export function BackofficeSection() {
         <figure className="backoffice-preview">
           <div className="backoffice-screens">
             <img
-              src="/backoffice/overview.webp"
+              src="/backoffice/overview.webp?v=2"
               width="1800"
               height="1118"
               alt="Backoffice overview with its navigation sidebar and charts for daily RTP, stakes and payouts"
@@ -38,7 +38,7 @@ export function BackofficeSection() {
             />
             <img
               className="backoffice-rounds"
-              src="/backoffice/rounds.webp"
+              src="/backoffice/rounds.webp?v=2"
               width="1800"
               height="1118"
               alt="Backoffice Rounds view with its navigation sidebar, round lookup, filters, and settlement table"
